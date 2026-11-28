@@ -60,6 +60,14 @@ namespace
         REQUIRE(column != results.GetContinuousColumns().cend());
         return column->GetValue(row);
         }
+
+    // the name of the column summarized in a row of the results
+    wxString GetVariable(const Dataset& results, const size_t row)
+        {
+        const auto column = results.GetCategoricalColumn(L"Variable");
+        REQUIRE(column != results.GetCategoricalColumns().cend());
+        return column->GetValueAsLabel(row);
+        }
     } // namespace
 
 // Expected values are from R 4.x: mean(), sd() (sample, N - 1), and fivenum() (Tukey's hinges).
@@ -102,15 +110,17 @@ TEST_CASE("DescriptiveStatistics: ungrouped", "[analyses][descriptive-statistics
     REQUIRE(results.front().m_data != nullptr);
     const auto& table = *results.front().m_data;
     REQUIRE(table.GetRowCount() == 4);
-    CHECK(table.GetCategoricalColumns().empty());
+    // just the Variable column
+    CHECK(table.GetCategoricalColumns().size() == 1);
+    CHECK_FALSE(table.HasValidIdData());
     CHECK(table.GetContinuousColumns().size() == 9);
 
-    SECTION("Variable names are the row IDs")
+    SECTION("Variable names label the rows")
         {
-        CHECK(table.GetIdColumn().GetValue(0) == L"x");
-        CHECK(table.GetIdColumn().GetValue(1) == L"y");
-        CHECK(table.GetIdColumn().GetValue(2) == L"z");
-        CHECK(table.GetIdColumn().GetValue(3) == L"w");
+        CHECK(GetVariable(table, 0) == L"x");
+        CHECK(GetVariable(table, 1) == L"y");
+        CHECK(GetVariable(table, 2) == L"z");
+        CHECK(GetVariable(table, 3) == L"w");
         }
 
     SECTION("Values with a missing value")
@@ -176,7 +186,11 @@ TEST_CASE("DescriptiveStatistics: grouped", "[analyses][descriptive-statistics]"
     const auto groupColumn = table.GetCategoricalColumn(L"Group");
     REQUIRE(groupColumn != table.GetCategoricalColumns().cend());
 
-    CHECK(table.GetIdColumn().GetValue(0) == L"x");
+    // Variable comes before the group column
+    REQUIRE(table.GetCategoricalColumns().size() == 2);
+    CHECK(table.GetCategoricalColumns()[0].GetName() == L"Variable");
+    CHECK(GetVariable(table, 0) == L"x");
+    CHECK(GetVariable(table, 1) == L"x");
     CHECK(groupColumn->GetValueAsLabel(0) == L"A");
     CHECK_THAT(GetStat(table, L"N", 0), WithinAbs(5, 1e-9));
     CHECK_THAT(GetStat(table, L"Missing", 0), WithinAbs(0, 1e-9));
@@ -230,7 +244,7 @@ TEST_CASE("DescriptiveStatistics: options", "[analyses][descriptive-statistics]"
         REQUIRE(results.size() == 1);
         const auto& table = *results.front().m_data;
         REQUIRE(table.GetRowCount() == 1);
-        CHECK(table.GetIdColumn().GetValue(0) == L"x");
+        CHECK(GetVariable(table, 0) == L"x");
         // the column stays in the options
         CHECK(analysis.GetColumns() == std::vector<wxString>{ L"x", L"nope" });
         }
@@ -412,5 +426,115 @@ TEST_CASE("ReportBuilder loads analyses", "[reportbuilder][analyses]")
         builder.RemoveAnalysis(L"abc-123");
         CHECK(builder.GetAnalyses().size() == 1);
         CHECK_FALSE(builder.FindAnalysis(L"abc-123").has_value());
+        }
+    }
+
+TEST_CASE("ReportBuilder tables show analysis results", "[reportbuilder][analyses]")
+    {
+    wxLogNull noLog;
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-analysis-table-test.csv" };
+    const wxString configPath{ tempDir + L"wisteria-analysis-table-test.json" };
+
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"Region,Sales\nEast,1\nEast,2\nEast,3\nWest,4\nWest,5\n");
+        }
+        {
+        wxFile configFile{ configPath, wxFile::write };
+        REQUIRE(configFile.IsOpened());
+        configFile.Write(LR"({
+  "name": "Analysis table test",
+  "datasets": [
+    {
+      "name": "Sales",
+      "path": "wisteria-analysis-table-test.csv",
+      "categorical-columns": [ { "name": "Region" } ],
+      "continuous-columns": [ "Sales" ]
+    }
+  ],
+  "analyses": [
+    {
+      "type": "descriptive-statistics",
+      "name": "Sales summary",
+      "dataset": "Sales",
+      "variables": [ "Sales" ],
+      "statistics": { "missing": false }
+    }
+  ],
+  "pages": [
+    {
+      "rows": [
+        {
+          "items": [
+            {
+              "type": "table",
+              "dataset": "Sales summary",
+              "variables": "{{Everything()}}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+})");
+        }
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfigurationFile(configPath, wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    wxRemoveFile(configPath);
+
+    REQUIRE(builder.GetAnalyses().size() == 1);
+    const auto& analysis = *builder.GetAnalyses().front();
+    REQUIRE(analysis.GetResults().size() == 1);
+    const auto& results = analysis.GetResults().front().m_data;
+
+    SECTION("Results are found by the analysis's name")
+        {
+        CHECK(ReportBuilder::GetAnalysisResultName(analysis, 0) == L"Sales summary");
+        CHECK(builder.GetAnalysisResultNames() == std::vector<wxString>{ L"Sales summary" });
+        CHECK(builder.FindDataset(L"sales SUMMARY") == results);
+        CHECK(builder.FindDataset(L"Sales") == builder.GetDatasets().at(L"Sales"));
+        CHECK(builder.FindDataset(L"Nope") == nullptr);
+        // results are not added to the datasets
+        CHECK_FALSE(builder.GetDatasets().contains(L"Sales summary"));
+        }
+
+    SECTION("A new dataset name can't match an analysis's name")
+        {
+        CHECK(builder.GenerateUniqueDatasetName(L"Sales summary") == L"Sales summary (2)");
+        }
+
+    SECTION("The page table shows the results")
+        {
+        REQUIRE(pages.size() == 1);
+        const auto* table =
+            dynamic_cast<const Graphs::Table*>(pages.front()->GetFixedObject(0, 0).get());
+        REQUIRE(table != nullptr);
+        CHECK(table->GetPropertyTemplate(L"dataset") == L"Sales summary");
+        CHECK(table->GetDataset() == results);
+        // the header row and the one row of results
+        CHECK(table->GetRowCount() == 2);
+        // Variable, N, Mean, Std. Dev., Min, Q1, Median, Q3, and Max
+        CHECK(table->GetColumnCount() == 9);
+
+        // in memory, the table is linked by the analysis's GUID
+        const auto linkedResult = ReportBuilder::GetLinkedAnalysisResult(*table);
+        REQUIRE(linkedResult.has_value());
+        CHECK(linkedResult->m_guid == analysis.GetGuid());
+        CHECK(linkedResult->m_tableIndex == 0);
+        // so renaming the analysis doesn't break the link
+        builder.GetAnalyses().front()->SetName(L"Renamed summary");
+        CHECK(builder.GetAnalysisResultName(linkedResult.value()) == L"Renamed summary");
+        }
+
+    SECTION("Dataset names aren't analysis results")
+        {
+        CHECK_FALSE(builder.FindAnalysisResult(L"Sales").has_value());
+        const auto ref = builder.FindAnalysisResult(L"Sales summary");
+        REQUIRE(ref.has_value());
+        CHECK(ref->m_guid == analysis.GetGuid());
         }
     }
