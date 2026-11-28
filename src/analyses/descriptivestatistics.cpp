@@ -57,7 +57,20 @@ namespace Wisteria::Analyses
             }
 
         auto results = std::make_shared<Data::Dataset>();
-        results->GetIdColumn().SetName(_(L"Variable"));
+        // the names of the summarized columns, which label the rows
+        Data::ColumnWithStringTable::StringTableType variableNames;
+        for (const auto& colName : foundColumns)
+            {
+            variableNames.insert(
+                std::make_pair(static_cast<Data::GroupIdType>(variableNames.size()), colName));
+            }
+        // a column isn't added if its name is taken, so this can't match the group column's name
+        wxString variableLabel{ _(L"Variable") };
+        if (isGrouped && groupColumn->GetName().CmpNoCase(variableLabel) == 0)
+            {
+            variableLabel = wxString::Format(_(L"%s (summarized)"), variableLabel);
+            }
+        results->AddCategoricalColumn(variableLabel, variableNames);
         if (isGrouped)
             {
             results->AddCategoricalColumn(groupColumn->GetName(), groupColumn->GetStringTable());
@@ -150,14 +163,16 @@ namespace Wisteria::Analyses
             return stats;
         };
 
-        for (const auto& colName : foundColumns)
+        for (size_t colIndex = 0; colIndex < foundColumns.size(); ++colIndex)
             {
-            const auto& column = *source.GetContinuousColumn(colName);
+            const auto& column = *source.GetContinuousColumn(foundColumns[colIndex]);
+            // the code of this column's name in the Variable column's string table
+            const auto variableCode = static_cast<Data::GroupIdType>(colIndex);
             if (!isGrouped)
                 {
                 // analyze full column
                 results->AddRow(Data::RowInfo{}
-                                    .Id(column.GetName())
+                                    .Categoricals({ variableCode })
                                     .Continuous(calcStatistics(column.GetValues())));
                 continue;
                 }
@@ -170,8 +185,7 @@ namespace Wisteria::Analyses
             for (const auto& [groupCode, groupValues] : valuesByGroup)
                 {
                 results->AddRow(Data::RowInfo{}
-                                    .Id(column.GetName())
-                                    .Categoricals({ groupCode })
+                                    .Categoricals({ variableCode, groupCode })
                                     .Continuous(calcStatistics(groupValues)));
                 }
             }
