@@ -75,6 +75,7 @@
 #include "wisteriadoc.h"
 #include <algorithm>
 #include <array>
+#include <wx/clipbrd.h>
 #include <wx/dir.h>
 #include <wx/ffile.h>
 #include <wx/file.h>
@@ -243,25 +244,21 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     // enabled states for commands sent from outside the ribbon (e.g., Tell Me),
     // matching UpdateDatasetButtonStates() and UpdateGraphButtonStates()
     const std::initializer_list<std::pair<wxWindowID, std::function<bool()>>> commandStates{
-        { ID_EDIT_DATASET, [this]() { return IsDatasetSelected(); } },
         { ID_EDIT_DATASET_FILE, [this]()
           { return IsDatasetSelected() && GetSelectedDatasetLocalFilePath().has_value(); } },
-        { ID_DELETE_DATASET, [this]() { return IsDatasetSelected(); } },
         { ID_EDIT_PAGE, [this]() { return IsPageSelected(); } },
-        { ID_DELETE_PAGE, [this]() { return IsPageSelected(); } },
         { ID_REARRANGE_PAGES, [this]() { return m_pages.size() >= 2; } },
-        { wxID_COPY, [this]() { return IsCanvasItemSelected(); } },
-        { wxID_PASTE, [this]() { return IsPageSelected(); } },
-        { ID_EDIT_ITEM, [this]() { return IsPageItemSelected(); } },
-        { ID_DELETE_ITEM, [this]() { return IsPageItemSelected(); } },
-        { ID_EDIT_GRAPH, [this]() { return GetSelectedGraphCanvas() != nullptr; } },
-        { ID_DELETE_GRAPH, [this]() { return GetSelectedGraphCanvas() != nullptr; } },
         { ID_COPY_GRAPH_TO_PAGE, [this]() { return CanCopyGraphToPage(); } },
         { ID_GOTO_DATASOURCE, [this]() { return IsGraphSelected(); } },
         { ID_FILTER_CHOICES, [this]() { return GetSelectedFilterableGraph() != nullptr; } },
-        { ID_EDIT_ANALYSIS, [this]() { return GetSelectedAnalysisWindow() != nullptr; } },
-        { ID_DELETE_ANALYSIS, [this]() { return GetSelectedAnalysisWindow() != nullptr; } },
-        { ID_EXPORT_ANALYSIS, [this]() { return GetSelectedAnalysisWindow() != nullptr; } }
+        { ID_EXPORT_ANALYSIS, [this]() { return GetSelectedAnalysisWindow() != nullptr; } },
+        { ID_EDIT_SELECTION,
+          [this]()
+          {
+              const auto target = GetEditTarget();
+              return target != EditTarget::None && target != EditTarget::Constant;
+          } },
+        { ID_DELETE_SELECTION, [this]() { return GetEditTarget() != EditTarget::None; } }
     };
     for (const auto& [commandId, isEnabled] : commandStates)
         {
@@ -269,6 +266,18 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
             wxEVT_UPDATE_UI, [isEnabled](wxUpdateUIEvent& event) { event.Enable(isEnabled()); },
             commandId);
         }
+
+    // A ribbon button click (including one from Tell Me) acts on the selection,
+    // whereas the menu bar and keyboard shortcuts act on the focused text control first.
+    // Ribbon button bars (and Tell Me) send their update events from the button bar.
+    const auto isFromRibbon = [](const wxUpdateUIEvent& event)
+    { return dynamic_cast<const wxRibbonButtonBar*>(event.GetEventObject()) != nullptr; };
+    m_frame->Bind(
+        wxEVT_UPDATE_UI, [this, isFromRibbon](wxUpdateUIEvent& event)
+        { event.Enable(CanCopy(!isFromRibbon(event))); }, wxID_COPY);
+    m_frame->Bind(
+        wxEVT_UPDATE_UI, [this, isFromRibbon](wxUpdateUIEvent& event)
+        { event.Enable(CanPaste(!isFromRibbon(event))); }, wxID_PASTE);
 
 #if defined(__WXOSX__)
     // macOS always shows a native menu bar, which mirrors the project's ribbon
@@ -363,10 +372,10 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
         dynamic_cast<wxRibbonButtonBar*>(wxDocChildFrame::FindWindowById(ID_OBJECTS_BUTTONBAR));
     m_sourcesButtonBar =
         dynamic_cast<wxRibbonButtonBar*>(wxDocChildFrame::FindWindowById(ID_SOURCES_BUTTONBAR));
-    m_analysisButtonBar =
-        dynamic_cast<wxRibbonButtonBar*>(wxDocChildFrame::FindWindowById(ID_ANALYSIS_BUTTONBAR));
-    m_graphsSectionButtonBar = dynamic_cast<wxRibbonButtonBar*>(
-        wxDocChildFrame::FindWindowById(ID_GRAPHS_SECTION_BUTTONBAR));
+    m_editingButtonBar =
+        dynamic_cast<wxRibbonButtonBar*>(wxDocChildFrame::FindWindowById(ID_EDITING_BUTTONBAR));
+    m_projectButtonBar =
+        dynamic_cast<wxRibbonButtonBar*>(wxDocChildFrame::FindWindowById(ID_PROJECT_BUTTONBAR));
 
     // build the graph dropdown menus
     BuildGraphMenus();
@@ -494,15 +503,11 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, toggleAutoRefresh, ID_AUTO_REFRESH);
     m_frame->Bind(wxEVT_MENU, toggleAutoRefresh, ID_AUTO_REFRESH);
 
-    // bind insert and edit dataset buttons
+    // bind dataset buttons
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnInsertDataset, this,
                   ID_INSERT_DATASET);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditDataset, this,
-                  ID_EDIT_DATASET);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditDatasetFile, this,
                   ID_EDIT_DATASET_FILE);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDeleteDataset, this,
-                  ID_DELETE_DATASET);
 
     // bind pivot and subset buttons
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnPivotWider, this, ID_PIVOT_WIDER);
@@ -516,35 +521,23 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     // bind analysis buttons
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDescriptiveStatistics, this,
                   ID_DESCRIPTIVE_STATISTICS);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditAnalysis, this,
-                  ID_EDIT_ANALYSIS);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDeleteAnalysis, this,
-                  ID_DELETE_ANALYSIS);
 
     // bind add constant button
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnRibbonAddConstant, this,
                   ID_ADD_CONSTANT);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnRibbonAddConstant, this, ID_ADD_CONSTANT);
-    const auto deleteConstant = [this]([[maybe_unused]]
-                                       wxCommandEvent& event)
-    {
-        // select the Constants folder (index 1) in the sidebar
-        m_sideBar->SelectFolder(1, true);
-        // trigger the sidebar click so the constants grid is shown
-        wxCommandEvent sidebarEvt(Wisteria::UI::wxEVT_SIDEBAR_CLICK);
-        sidebarEvt.SetInt(m_constantsGrid->GetId());
-        OnSidebarClick(sidebarEvt);
-        // delete selected constant
-        wxCommandEvent delEvt(wxEVT_MENU, wxID_DELETE);
-        OnDeleteConstant(delEvt);
-    };
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, deleteConstant, ID_DELETE_CONSTANT);
-    m_frame->Bind(wxEVT_MENU, deleteConstant, ID_DELETE_CONSTANT);
+
+    // bind the shared Edit and Delete buttons
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditSelection, this,
+                  ID_EDIT_SELECTION);
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDeleteSelection, this,
+                  ID_DELETE_SELECTION);
+    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditSelection, this, ID_EDIT_SELECTION);
+    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDeleteSelection, this, ID_DELETE_SELECTION);
 
     // bind page buttons
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnInsertPage, this, ID_INSERT_PAGE);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditPage, this, ID_EDIT_PAGE);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDeletePage, this, ID_DELETE_PAGE);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnRearrangePages, this,
                   ID_REARRANGE_PAGES);
 
@@ -635,12 +628,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertDivider, this, ID_NEW_DIVIDER_VERTICAL_SINGLE);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertDivider, this, ID_NEW_DIVIDER_VERTICAL_DOUBLE);
 
-    // bind edit/delete item buttons
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditItem, this, ID_EDIT_ITEM);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDeleteItem, this, ID_DELETE_ITEM);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditGraph, this, ID_EDIT_GRAPH);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDeleteGraph, this,
-                  ID_DELETE_GRAPH);
+    // bind graph and source buttons
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnCopyGraphToPage, this,
                   ID_COPY_GRAPH_TO_PAGE);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnGoToDatasource, this,
@@ -653,21 +641,16 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     // commands that the ribbon handles as ribbon events but the menu bar sends
     // as menu events
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertDataset, this, ID_INSERT_DATASET);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditDataset, this, ID_EDIT_DATASET);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditDatasetFile, this, ID_EDIT_DATASET_FILE);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDeleteDataset, this, ID_DELETE_DATASET);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnPivotWider, this, ID_PIVOT_WIDER);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnPivotLonger, this, ID_PIVOT_LONGER);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnSubsetDataset, this, ID_SUBSET_DATASET);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnJoinDataset, this, ID_JOIN_DATASET);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDescriptiveStatistics, this,
                   ID_DESCRIPTIVE_STATISTICS);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditAnalysis, this, ID_EDIT_ANALYSIS);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDeleteAnalysis, this, ID_DELETE_ANALYSIS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnExportAnalysis, this, ID_EXPORT_ANALYSIS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertPage, this, ID_INSERT_PAGE);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditPage, this, ID_EDIT_PAGE);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDeletePage, this, ID_DELETE_PAGE);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnRearrangePages, this, ID_REARRANGE_PAGES);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertFilteredGraph, this, ID_NEW_FILTERED_GRAPH);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertLabel, this, ID_NEW_LABEL);
@@ -676,10 +659,6 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertShape, this, ID_NEW_SHAPE);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertCommonAxis, this, ID_NEW_COMMON_AXIS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertSpacer, this, ID_NEW_SPACER);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditItem, this, ID_EDIT_ITEM);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDeleteItem, this, ID_DELETE_ITEM);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditGraph, this, ID_EDIT_GRAPH);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDeleteGraph, this, ID_DELETE_GRAPH);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnCopyGraphToPage, this, ID_COPY_GRAPH_TO_PAGE);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnGoToDatasource, this, ID_GOTO_DATASOURCE);
     m_frame->Bind(
@@ -988,7 +967,7 @@ bool WisteriaView::LoadProject(const wxString& filename)
     // add the "Analysis" folder (its analyses are added as subitems below)
     m_analysisFolderId = nextId;
     nextId = wxNewId();
-    m_sideBar->InsertItem(ANALYSIS_FOLDER_INDEX, _(L"Analysis"), m_analysisFolderId,
+    m_sideBar->InsertItem(ANALYSIS_FOLDER_INDEX, _(L"Analyses"), m_analysisFolderId,
                           ANALYSIS_ICON_INDEX);
 
     // add the "Graphs" folder (its graphs are added as subitems below)
@@ -1469,9 +1448,9 @@ void WisteriaView::SetAutoRefresh(bool enable, const bool userInitiated)
         m_autoRefreshTimer.Stop();
         }
 
-    if (m_pagesButtonBar != nullptr)
+    if (m_projectButtonBar != nullptr)
         {
-        m_pagesButtonBar->ToggleButton(ID_AUTO_REFRESH, m_autoRefresh);
+        m_projectButtonBar->ToggleButton(ID_AUTO_REFRESH, m_autoRefresh);
         }
     if (wxMenuBar* const menuBar = (m_frame != nullptr) ? m_frame->GetMenuBar() : nullptr;
         menuBar != nullptr)
@@ -1573,8 +1552,27 @@ void WisteriaView::OnOptions([[maybe_unused]] wxCommandEvent& event)
     }
 
 //-------------------------------------------
-void WisteriaView::OnCopyItem([[maybe_unused]] wxCommandEvent& event)
+void WisteriaView::OnCopyItem(wxCommandEvent& event)
     {
+    // Ctrl+C in a text control (e.g., Tell Me or a cell being edited) copies its text
+    if (event.GetEventType() == wxEVT_MENU)
+        {
+        if (auto* textEntry = GetFocusedTextEntry(); textEntry != nullptr)
+            {
+            if (textEntry->CanCopy())
+                {
+                textEntry->Copy();
+                }
+            return;
+            }
+        }
+
+    if (const auto* grid = GetShownGrid(); grid != nullptr)
+        {
+        CopyGridSelection(grid);
+        return;
+        }
+
     auto* canvas = GetActiveCanvas();
     if (canvas == nullptr)
         {
@@ -1585,8 +1583,148 @@ void WisteriaView::OnCopyItem([[maybe_unused]] wxCommandEvent& event)
     }
 
 //-------------------------------------------
-void WisteriaView::OnPasteItem([[maybe_unused]] wxCommandEvent& event)
+wxTextEntry* WisteriaView::GetFocusedTextEntry()
     {
+    return dynamic_cast<wxTextEntry*>(wxWindow::FindFocus());
+    }
+
+//-------------------------------------------
+wxGrid* WisteriaView::GetShownGrid() const
+    {
+    if (const auto* analysisWindow = GetSelectedAnalysisWindow(); analysisWindow != nullptr)
+        {
+        return analysisWindow->GetCurrentGrid();
+        }
+    if (m_workArea == nullptr)
+        {
+        return nullptr;
+        }
+    // dataset grids and the constants grid
+    for (auto* child : m_workArea->GetChildren())
+        {
+        if (auto* grid = dynamic_cast<wxGrid*>(child); grid != nullptr && grid->IsShown())
+            {
+            return grid;
+            }
+        }
+    return nullptr;
+    }
+
+//-------------------------------------------
+bool WisteriaView::CanCopy(const bool includeFocusedText) const
+    {
+    if (includeFocusedText)
+        {
+        if (const auto* textEntry = GetFocusedTextEntry(); textEntry != nullptr)
+            {
+            return textEntry->CanCopy();
+            }
+        }
+    if (const auto* grid = GetShownGrid(); grid != nullptr)
+        {
+        return grid->GetNumberRows() > 0 && grid->GetNumberCols() > 0;
+        }
+    return IsCanvasItemSelected();
+    }
+
+//-------------------------------------------
+bool WisteriaView::CanPaste(const bool includeFocusedText) const
+    {
+    if (includeFocusedText)
+        {
+        if (const auto* textEntry = GetFocusedTextEntry(); textEntry != nullptr)
+            {
+            return textEntry->CanPaste();
+            }
+        }
+    return IsPageSelected();
+    }
+
+//-------------------------------------------
+void WisteriaView::CopyGridSelection(const wxGrid* grid)
+    {
+    if (grid == nullptr || grid->GetNumberRows() == 0 || grid->GetNumberCols() == 0)
+        {
+        return;
+        }
+
+    // the area to copy (the bounds of all the selected blocks, or else the current cell)
+    int topRow{ grid->GetGridCursorRow() };
+    int bottomRow{ topRow };
+    int leftCol{ grid->GetGridCursorCol() };
+    int rightCol{ leftCol };
+    bool hasSelection{ false };
+    for (const auto& block : grid->GetSelectedBlocks())
+        {
+        if (!hasSelection)
+            {
+            topRow = block.GetTopRow();
+            bottomRow = block.GetBottomRow();
+            leftCol = block.GetLeftCol();
+            rightCol = block.GetRightCol();
+            hasSelection = true;
+            }
+        else
+            {
+            topRow = std::min(topRow, block.GetTopRow());
+            bottomRow = std::max(bottomRow, block.GetBottomRow());
+            leftCol = std::min(leftCol, block.GetLeftCol());
+            rightCol = std::max(rightCol, block.GetRightCol());
+            }
+        }
+    if (topRow < 0 || leftCol < 0)
+        {
+        return;
+        }
+
+    wxString text;
+    // include the column names when entire columns are selected
+    // (e.g., by clicking a column header, or selecting all)
+    if (hasSelection && !grid->GetSelectedCols().empty())
+        {
+        for (int col = leftCol; col <= rightCol; ++col)
+            {
+            text += grid->GetColLabelValue(col);
+            text += (col < rightCol) ? L"\t" : L"\n";
+            }
+        }
+    for (int row = topRow; row <= bottomRow; ++row)
+        {
+        for (int col = leftCol; col <= rightCol; ++col)
+            {
+            // cells between separate selected blocks are left empty
+            if (!hasSelection || grid->IsInSelection(row, col))
+                {
+                text += grid->GetCellValue(row, col);
+                }
+            text += (col < rightCol) ? L"\t" : L"\n";
+            }
+        }
+
+    if (wxTheClipboard->Open())
+        {
+        wxTheClipboard->Clear();
+        wxTheClipboard->SetData(new wxTextDataObject(text));
+        wxTheClipboard->Close();
+        }
+    }
+
+//-------------------------------------------
+void WisteriaView::OnPasteItem(wxCommandEvent& event)
+    {
+    // Ctrl+V in a text control pastes into it
+    if (event.GetEventType() == wxEVT_MENU)
+        {
+        if (auto* textEntry = GetFocusedTextEntry(); textEntry != nullptr)
+            {
+            if (textEntry->CanPaste())
+                {
+                textEntry->Paste();
+                }
+            return;
+            }
+        }
+
     auto* canvas = GetActivePage();
     if (canvas == nullptr)
         {
@@ -3115,31 +3253,127 @@ void WisteriaView::UpdateDatasetButtonStates() const
 
     if (m_datasetButtonBar != nullptr)
         {
-        m_datasetButtonBar->EnableButton(ID_EDIT_DATASET, enabled);
         m_datasetButtonBar->EnableButton(ID_EDIT_DATASET_FILE, fileEnabled);
-        m_datasetButtonBar->EnableButton(ID_DELETE_DATASET, enabled);
         }
 
     if (wxMenuBar* const menuBar = (m_frame != nullptr) ? m_frame->GetMenuBar() : nullptr;
         menuBar != nullptr)
         {
-        menuBar->Enable(ID_EDIT_DATASET, enabled);
         menuBar->Enable(ID_EDIT_DATASET_FILE, fileEnabled);
-        menuBar->Enable(ID_DELETE_DATASET, enabled);
+        }
+
+    UpdateEditingButtonStates();
+    }
+
+//-------------------------------------------
+WisteriaView::EditTarget WisteriaView::GetEditTarget() const
+    {
+    if (IsPageItemSelected())
+        {
+        return EditTarget::PageItem;
+        }
+    if (IsPageSelected())
+        {
+        return EditTarget::Page;
+        }
+    if (GetSelectedGraphCanvas() != nullptr)
+        {
+        return EditTarget::Graph;
+        }
+    if (GetSelectedAnalysisWindow() != nullptr)
+        {
+        return EditTarget::Analysis;
+        }
+    if (IsDatasetSelected())
+        {
+        return EditTarget::Dataset;
+        }
+    if (m_constantsGrid != nullptr && m_constantsGrid->IsShown())
+        {
+        return EditTarget::Constant;
+        }
+    return EditTarget::None;
+    }
+
+//-------------------------------------------
+void WisteriaView::UpdateEditingButtonStates() const
+    {
+    if (m_editingButtonBar == nullptr)
+        {
+        return;
+        }
+    m_editingButtonBar->EnableButton(wxID_COPY, CanCopy(false));
+    // pasting only places items onto a page
+    m_editingButtonBar->EnableButton(wxID_PASTE, CanPaste(false));
+    m_editingButtonBar->EnableButton(ID_COPY_GRAPH_TO_PAGE, CanCopyGraphToPage());
+    const auto target = GetEditTarget();
+    // constants are edited directly in their grid
+    m_editingButtonBar->EnableButton(ID_EDIT_SELECTION,
+                                     target != EditTarget::None && target != EditTarget::Constant);
+    m_editingButtonBar->EnableButton(ID_DELETE_SELECTION, target != EditTarget::None);
+    }
+
+//-------------------------------------------
+void WisteriaView::OnEditSelection(wxCommandEvent& event)
+    {
+    switch (GetEditTarget())
+        {
+    case EditTarget::PageItem:
+        OnEditItem(event);
+        break;
+    case EditTarget::Page:
+        OnEditPage(event);
+        break;
+    case EditTarget::Graph:
+        OnEditGraph(event);
+        break;
+    case EditTarget::Analysis:
+        OnEditAnalysis(event);
+        break;
+    case EditTarget::Dataset:
+        OnEditDataset(event);
+        break;
+    case EditTarget::Constant:
+        [[fallthrough]];
+    case EditTarget::None:
+        break;
+        }
+    }
+
+//-------------------------------------------
+void WisteriaView::OnDeleteSelection(wxCommandEvent& event)
+    {
+    switch (GetEditTarget())
+        {
+    case EditTarget::PageItem:
+        OnDeleteItem(event);
+        break;
+    case EditTarget::Page:
+        OnDeletePage(event);
+        break;
+    case EditTarget::Graph:
+        OnDeleteGraph(event);
+        break;
+    case EditTarget::Analysis:
+        OnDeleteAnalysis(event);
+        break;
+    case EditTarget::Dataset:
+        OnDeleteDataset(event);
+        break;
+    case EditTarget::Constant:
+        OnDeleteConstant(event);
+        break;
+    case EditTarget::None:
+        break;
         }
     }
 
 //-------------------------------------------
 void WisteriaView::UpdateGraphButtonStates() const
     {
-    const bool enabled = IsPageSelected();
-
     if (m_pagesButtonBar != nullptr)
         {
-        m_pagesButtonBar->EnableButton(ID_EDIT_PAGE, enabled);
-        m_pagesButtonBar->EnableButton(ID_DELETE_PAGE, enabled);
-        m_pagesButtonBar->EnableButton(ID_EDIT_ITEM, enabled);
-        m_pagesButtonBar->EnableButton(ID_DELETE_ITEM, enabled);
+        m_pagesButtonBar->EnableButton(ID_EDIT_PAGE, IsPageSelected());
         m_pagesButtonBar->EnableButton(ID_REARRANGE_PAGES, m_pages.size() >= 2);
         }
 
@@ -3167,24 +3401,13 @@ void WisteriaView::UpdateGraphButtonStates() const
         m_objectsButtonBar->EnableButton(ID_NEW_COMMON_AXIS, true);
         m_objectsButtonBar->EnableButton(ID_NEW_SPACER, true);
         m_objectsButtonBar->EnableButton(ID_NEW_DIVIDER, true);
-        m_objectsButtonBar->EnableButton(wxID_COPY, IsCanvasItemSelected());
-        m_objectsButtonBar->EnableButton(wxID_PASTE, IsPageSelected());
-        m_objectsButtonBar->EnableButton(ID_EDIT_ITEM, IsPageItemSelected());
-        m_objectsButtonBar->EnableButton(ID_DELETE_ITEM, IsPageItemSelected());
         }
 
-    // the graph shown from the Graphs section
-    if (m_graphsSectionButtonBar != nullptr)
-        {
-        const bool graphShown = (GetSelectedGraphCanvas() != nullptr);
-        m_graphsSectionButtonBar->EnableButton(ID_EDIT_GRAPH, graphShown);
-        m_graphsSectionButtonBar->EnableButton(ID_COPY_GRAPH_TO_PAGE, CanCopyGraphToPage());
-        m_graphsSectionButtonBar->EnableButton(ID_DELETE_GRAPH, graphShown);
-        }
+    UpdateEditingButtonStates();
 
     if (m_quickToolbar != nullptr)
         {
-        m_quickToolbar->EnableTool(wxID_COPY, IsCanvasItemSelected());
+        m_quickToolbar->EnableTool(wxID_COPY, CanCopy(false));
         m_quickToolbar->Refresh();
         }
 
@@ -3209,15 +3432,14 @@ void WisteriaView::UpdateMenuBarStates() const
 
     // mirror the ribbon buttons' enabled states
     menuBar->Enable(ID_EDIT_PAGE, IsPageSelected());
-    menuBar->Enable(ID_DELETE_PAGE, IsPageSelected());
     menuBar->Enable(ID_REARRANGE_PAGES, m_pages.size() >= 2);
-    menuBar->Enable(wxID_COPY, IsCanvasItemSelected());
-    menuBar->Enable(wxID_PASTE, IsPageSelected());
-    menuBar->Enable(ID_EDIT_ITEM, IsPageItemSelected());
-    menuBar->Enable(ID_DELETE_ITEM, IsPageItemSelected());
-    menuBar->Enable(ID_EDIT_GRAPH, GetSelectedGraphCanvas() != nullptr);
-    menuBar->Enable(ID_DELETE_GRAPH, GetSelectedGraphCanvas() != nullptr);
+    menuBar->Enable(wxID_COPY, CanCopy(true));
+    menuBar->Enable(wxID_PASTE, CanPaste(true));
     menuBar->Enable(ID_COPY_GRAPH_TO_PAGE, CanCopyGraphToPage());
+    const auto target = GetEditTarget();
+    menuBar->Enable(ID_EDIT_SELECTION,
+                    target != EditTarget::None && target != EditTarget::Constant);
+    menuBar->Enable(ID_DELETE_SELECTION, target != EditTarget::None);
     menuBar->Enable(ID_GOTO_DATASOURCE, IsGraphSelected());
     menuBar->Enable(ID_FILTER_CHOICES, GetSelectedFilterableGraph() != nullptr);
     menuBar->Check(ID_AUTO_REFRESH, m_autoRefresh);

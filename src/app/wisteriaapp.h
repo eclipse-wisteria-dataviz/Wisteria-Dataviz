@@ -466,13 +466,17 @@ constexpr wxWindowID ID_NEW_WIN_LOSS_SPARKLINE{ wxID_HIGHEST + 32 };
 constexpr wxWindowID ID_NEW_FILTERED_GRAPH{ wxID_HIGHEST + 125 };
 
 // Pages
-constexpr wxWindowID ID_EDIT_PAGE{ wxID_HIGHEST + 34 };
-constexpr wxWindowID ID_DELETE_PAGE{ wxID_HIGHEST + 49 };
 constexpr wxWindowID ID_PAGES_BUTTONBAR{ wxID_HIGHEST + 35 };
 constexpr wxWindowID ID_REARRANGE_PAGES{ wxID_HIGHEST + 76 };
+constexpr wxWindowID ID_EDIT_PAGE{ wxID_HIGHEST + 34 };
+
+// Edit/Delete for whatever is selected (page item, page, graph, analysis, dataset, or constant)
+constexpr wxWindowID ID_EDIT_SELECTION{ wxID_HIGHEST + 128 };
+constexpr wxWindowID ID_DELETE_SELECTION{ wxID_HIGHEST + 129 };
+constexpr wxWindowID ID_EDITING_BUTTONBAR{ wxID_HIGHEST + 130 };
+constexpr wxWindowID ID_PROJECT_BUTTONBAR{ wxID_HIGHEST + 131 };
 
 // Data transformations
-constexpr wxWindowID ID_EDIT_DATASET{ wxID_HIGHEST + 50 };
 constexpr wxWindowID ID_EDIT_DATASET_FILE{ wxID_HIGHEST + 98 };
 constexpr wxWindowID ID_PIVOT_WIDER{ wxID_HIGHEST + 36 };
 constexpr wxWindowID ID_PIVOT_LONGER{ wxID_HIGHEST + 37 };
@@ -481,9 +485,6 @@ constexpr wxWindowID ID_JOIN_DATASET{ wxID_HIGHEST + 54 };
 
 // Analyses
 constexpr wxWindowID ID_DESCRIPTIVE_STATISTICS{ wxID_HIGHEST + 100 };
-constexpr wxWindowID ID_ANALYSIS_BUTTONBAR{ wxID_HIGHEST + 101 };
-constexpr wxWindowID ID_EDIT_ANALYSIS{ wxID_HIGHEST + 102 };
-constexpr wxWindowID ID_DELETE_ANALYSIS{ wxID_HIGHEST + 103 };
 constexpr wxWindowID ID_EXPORT_ANALYSIS{ wxID_HIGHEST + 106 };
 
 // Project
@@ -520,14 +521,9 @@ constexpr wxWindowID ID_BACKSTAGE_CLOSE{ wxID_HIGHEST + 123 };
 constexpr wxWindowID ID_BACKSTAGE_SETTINGS{ wxID_HIGHEST + 124 };
 
 // Item editing
-constexpr wxWindowID ID_EDIT_ITEM{ wxID_HIGHEST + 39 };
-constexpr wxWindowID ID_DELETE_ITEM{ wxID_HIGHEST + 40 };
 constexpr wxWindowID ID_GOTO_DATASOURCE{ wxID_HIGHEST + 83 };
 constexpr wxWindowID ID_COPY_GRAPH_TO_PAGE{ wxID_HIGHEST + 99 };
 // the graph shown from the Graphs section
-constexpr wxWindowID ID_EDIT_GRAPH{ wxID_HIGHEST + 107 };
-constexpr wxWindowID ID_DELETE_GRAPH{ wxID_HIGHEST + 108 };
-constexpr wxWindowID ID_GRAPHS_SECTION_BUTTONBAR{ wxID_HIGHEST + 109 };
 constexpr wxWindowID ID_SOURCES_BUTTONBAR{ wxID_HIGHEST + 84 };
 constexpr wxWindowID ID_FILTER_CHOICES{ wxID_HIGHEST + 126 };
 // menu items for the choices of the selected filterable graph
@@ -554,10 +550,8 @@ constexpr wxWindowID ID_NEW_MULTI_SERIES_LINEPLOT{ wxID_HIGHEST + 46 };
 
 // Constants
 constexpr wxWindowID ID_ADD_CONSTANT{ wxID_HIGHEST + 47 };
-constexpr wxWindowID ID_DELETE_CONSTANT{ wxID_HIGHEST + 48 };
 
 // Dataset deletion
-constexpr wxWindowID ID_DELETE_DATASET{ wxID_HIGHEST + 53 };
 
 // Export
 constexpr wxWindowID ID_SVG_EXPORT{ wxID_HIGHEST + 52 };

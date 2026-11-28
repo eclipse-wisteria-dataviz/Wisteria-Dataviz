@@ -86,7 +86,7 @@ In `src/app/wisteriaapp.cpp`:
 
 - Add the ID to `GetCommandIdNames()`.
 - Add a button to the **Analysis** ribbon tab. Put it in an existing panel (e.g., **Basic Statistics**) or a new one (e.g., **Multivariate**).
-  The **Results** panel (Edit and Delete) and the File › Export page's **Export Results** work with any type of analysis.
+  The shared Edit and Delete buttons (Home › Editing) and the File › Export page's **Export Results** work with any type of analysis.
 
 In `src/app/wisteriaview.h` and `src/app/wisteriaview_analyses.cpp`:
 

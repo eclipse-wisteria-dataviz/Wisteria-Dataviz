@@ -127,3 +127,22 @@ size_t AnalysisResultsWindow::GetCurrentTableIndex() const
         }
     return 0;
     }
+
+//-------------------------------------------
+wxGrid* AnalysisResultsWindow::GetCurrentGrid() const
+    {
+    if (m_notebook != nullptr)
+        {
+        return (m_notebook->GetSelection() != wxNOT_FOUND) ?
+                   dynamic_cast<wxGrid*>(m_notebook->GetCurrentPage()) :
+                   nullptr;
+        }
+    for (auto* child : GetChildren())
+        {
+        if (auto* grid = dynamic_cast<wxGrid*>(child); grid != nullptr)
+            {
+            return grid;
+            }
+        }
+    return nullptr;
+    }

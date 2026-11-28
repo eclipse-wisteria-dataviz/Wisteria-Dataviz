@@ -190,20 +190,8 @@ void WisteriaView::ExportDatasetToFile(const Wisteria::Data::Dataset& dataset,
 //-------------------------------------------
 void WisteriaView::UpdateAnalysisButtonStates() const
     {
-    const bool enabled = (GetSelectedAnalysisWindow() != nullptr);
-
-    if (m_analysisButtonBar != nullptr)
-        {
-        m_analysisButtonBar->EnableButton(ID_EDIT_ANALYSIS, enabled);
-        m_analysisButtonBar->EnableButton(ID_DELETE_ANALYSIS, enabled);
-        }
-
-    if (wxMenuBar* const menuBar = (m_frame != nullptr) ? m_frame->GetMenuBar() : nullptr;
-        menuBar != nullptr)
-        {
-        menuBar->Enable(ID_EDIT_ANALYSIS, enabled);
-        menuBar->Enable(ID_DELETE_ANALYSIS, enabled);
-        }
+    UpdateEditingButtonStates();
+    UpdateMenuBarStates();
     }
 
 //-------------------------------------------

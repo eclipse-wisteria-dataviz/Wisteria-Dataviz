@@ -57,6 +57,10 @@ class AnalysisResultsWindow final : public wxPanel
     [[nodiscard]]
     size_t GetCurrentTableIndex() const;
 
+    /// @returns The grid of the result table being shown, or null if there are no results.
+    [[nodiscard]]
+    wxGrid* GetCurrentGrid() const;
+
   private:
     [[nodiscard]]
     wxGrid* CreateGrid(wxWindow* parent, const std::shared_ptr<Wisteria::Data::Dataset>& dataset);

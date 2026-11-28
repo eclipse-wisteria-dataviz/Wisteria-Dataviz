@@ -120,23 +120,19 @@ const std::vector<std::pair<const wchar_t*, wxWindowID>>& WisteriaApp::GetComman
         { L"ID_REFRESH_ALL", ID_REFRESH_ALL },
         { L"ID_AUTO_REFRESH", ID_AUTO_REFRESH },
         { L"ID_INSERT_PAGE", ID_INSERT_PAGE },
-        { L"ID_EDIT_PAGE", ID_EDIT_PAGE },
-        { L"ID_DELETE_PAGE", ID_DELETE_PAGE },
         { L"ID_REARRANGE_PAGES", ID_REARRANGE_PAGES },
+        { L"ID_EDIT_PAGE", ID_EDIT_PAGE },
+        { L"ID_EDIT_SELECTION", ID_EDIT_SELECTION },
+        { L"ID_DELETE_SELECTION", ID_DELETE_SELECTION },
         { L"ID_INSERT_DATASET", ID_INSERT_DATASET },
-        { L"ID_EDIT_DATASET", ID_EDIT_DATASET },
         { L"ID_EDIT_DATASET_FILE", ID_EDIT_DATASET_FILE },
-        { L"ID_DELETE_DATASET", ID_DELETE_DATASET },
         { L"ID_SUBSET_DATASET", ID_SUBSET_DATASET },
         { L"ID_JOIN_DATASET", ID_JOIN_DATASET },
         { L"ID_PIVOT_WIDER", ID_PIVOT_WIDER },
         { L"ID_PIVOT_LONGER", ID_PIVOT_LONGER },
         { L"ID_DESCRIPTIVE_STATISTICS", ID_DESCRIPTIVE_STATISTICS },
-        { L"ID_EDIT_ANALYSIS", ID_EDIT_ANALYSIS },
-        { L"ID_DELETE_ANALYSIS", ID_DELETE_ANALYSIS },
         { L"ID_EXPORT_ANALYSIS", ID_EXPORT_ANALYSIS },
         { L"ID_ADD_CONSTANT", ID_ADD_CONSTANT },
-        { L"ID_DELETE_CONSTANT", ID_DELETE_CONSTANT },
         { L"ID_GOTO_DATASOURCE", ID_GOTO_DATASOURCE },
         { L"ID_FILTER_CHOICES", ID_FILTER_CHOICES },
         { L"ID_NEW_FILTERED_GRAPH", ID_NEW_FILTERED_GRAPH },
@@ -150,11 +146,7 @@ const std::vector<std::pair<const wchar_t*, wxWindowID>>& WisteriaApp::GetComman
         { L"ID_NEW_DIVIDER_HORIZONTAL_DOUBLE", ID_NEW_DIVIDER_HORIZONTAL_DOUBLE },
         { L"ID_NEW_DIVIDER_VERTICAL_SINGLE", ID_NEW_DIVIDER_VERTICAL_SINGLE },
         { L"ID_NEW_DIVIDER_VERTICAL_DOUBLE", ID_NEW_DIVIDER_VERTICAL_DOUBLE },
-        { L"ID_EDIT_ITEM", ID_EDIT_ITEM },
-        { L"ID_DELETE_ITEM", ID_DELETE_ITEM },
         { L"ID_COPY_GRAPH_TO_PAGE", ID_COPY_GRAPH_TO_PAGE },
-        { L"ID_EDIT_GRAPH", ID_EDIT_GRAPH },
-        { L"ID_DELETE_GRAPH", ID_DELETE_GRAPH },
         { L"ID_VIEW_LOG_REPORT", ID_VIEW_LOG_REPORT },
         { L"ID_SCRIPT_WINDOW", ID_SCRIPT_WINDOW },
         { L"ID_PROJECT_SETTINGS", ID_PROJECT_SETTINGS },
@@ -1632,32 +1624,39 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
         homePage = new wxRibbonPage(ribbon, wxID_ANY, _(L"Home"), homeIcon);
         ribbon->SetPageKeyTip(homePage, _DT(L"H"));
 
-        // Pages panel
-        auto* pagesPanel = new wxRibbonPanel(homePage, wxID_ANY, _(L"Pages"));
-        pagesPanel->SetKeyTip(_DT(L"S"));
-        auto* pagesButtonBar = new wxRibbonButtonBar(pagesPanel, ID_PAGES_BUTTONBAR);
-
-        pagesButtonBar->AddButton(ID_INSERT_PAGE, _(L"Add"), ReadSvgIcon(L"images/page-add.svg"),
-                                  _(L"Add a new page to the project"));
-        pagesButtonBar->SetKeyTip(ID_INSERT_PAGE, _DT(L"N"));
-        pagesButtonBar->AddButton(ID_EDIT_PAGE, _(L"Edit"), ReadSvgIcon(L"images/page-edit.svg"),
-                                  _(L"Edit the current page"));
-        pagesButtonBar->SetKeyTip(ID_EDIT_PAGE, _DT(L"I"));
-        pagesButtonBar->AddButton(ID_DELETE_PAGE, _(L"Delete"),
-                                  ReadSvgIcon(L"images/page-delete.svg"),
-                                  _(L"Delete the current page"));
-        pagesButtonBar->SetKeyTip(ID_DELETE_PAGE, _DT(L"T"));
-        pagesButtonBar->AddButton(ID_REARRANGE_PAGES, _(L"Reorder"),
-                                  ReadSvgIcon(L"images/sort.svg"),
-                                  _(L"Reorder or remove the project's pages"));
-        pagesButtonBar->SetKeyTip(ID_REARRANGE_PAGES, _DT(L"R"));
-        pagesButtonBar->AddButton(ID_REFRESH_ALL, _(L"Refresh All"),
-                                  ReadSvgIcon(L"images/reload.svg"), _(L"Reload the project"));
-        pagesButtonBar->SetKeyTip(ID_REFRESH_ALL, _DT(L"L"));
-        pagesButtonBar->AddToggleButton(
+        // Project panel
+        auto* projectPanel = new wxRibbonPanel(homePage, wxID_ANY, _(L"Project"));
+        projectPanel->SetKeyTip(_DT(L"Q"));
+        auto* projectButtonBar = new wxRibbonButtonBar(projectPanel, ID_PROJECT_BUTTONBAR);
+        projectButtonBar->AddButton(ID_REFRESH_ALL, _(L"Refresh"),
+                                    ReadSvgIcon(L"images/reload.svg"), _(L"Reload the project"));
+        projectButtonBar->SetKeyTip(ID_REFRESH_ALL, _DT(L"L"));
+        projectButtonBar->AddToggleButton(
             ID_AUTO_REFRESH, _(L"Auto Refresh"), ReadSvgIcon(L"images/realtime.svg"),
             _(L"Reload the project when its local dataset files change"));
-        pagesButtonBar->SetKeyTip(ID_AUTO_REFRESH, _DT(L"RE"));
+        projectButtonBar->SetKeyTip(ID_AUTO_REFRESH, _DT(L"RE"));
+
+        // Editing panel (acts on whatever is selected)
+        auto* editingPanel = new wxRibbonPanel(homePage, wxID_ANY, _(L"Editing"));
+        editingPanel->SetKeyTip(_DT(L"E"));
+        auto* editingButtonBar = new wxRibbonButtonBar(editingPanel, ID_EDITING_BUTTONBAR);
+        editingButtonBar->AddButton(wxID_COPY, _(L"Copy"), ReadSvgIcon(L"images/copy.svg"),
+                                    _(L"Copy the selection"));
+        editingButtonBar->SetKeyTip(wxID_COPY, _DT(L"C"));
+        editingButtonBar->AddButton(wxID_PASTE, _(L"Paste"), ReadSvgIcon(L"images/paste.svg"),
+                                    _(L"Paste the copied item onto the page"));
+        editingButtonBar->SetKeyTip(wxID_PASTE, _DT(L"V"));
+        editingButtonBar->AddButton(ID_COPY_GRAPH_TO_PAGE, _(L"Copy to Page"),
+                                    ReadSvgIcon(L"images/page-add.svg"),
+                                    _(L"Copy the graph being shown to a page"));
+        editingButtonBar->SetKeyTip(ID_COPY_GRAPH_TO_PAGE, _DT(L"P"));
+        editingButtonBar->AddButton(ID_EDIT_SELECTION, _(L"Edit"), ReadSvgIcon(L"images/edit.svg"),
+                                    _(L"Edit the selected item"));
+        editingButtonBar->SetKeyTip(ID_EDIT_SELECTION, _DT(L"I"));
+        editingButtonBar->AddButton(ID_DELETE_SELECTION, _(L"Delete"),
+                                    ReadSvgIcon(L"images/delete.svg"),
+                                    _(L"Delete the selected item"));
+        editingButtonBar->SetKeyTip(ID_DELETE_SELECTION, _DT(L"T"));
 
         // Data tab
         auto* dataPage = new wxRibbonPage(ribbon, wxID_ANY, _(L"Data"));
@@ -1671,18 +1670,10 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
         dataButtonBar->AddButton(ID_INSERT_DATASET, _(L"Add"), ReadSvgIcon(L"images/data-add.svg"),
                                  _(L"Import a dataset into the project"));
         dataButtonBar->SetKeyTip(ID_INSERT_DATASET, _DT(L"N"));
-        dataButtonBar->AddButton(ID_EDIT_DATASET, _(L"Edit Import"),
-                                 ReadSvgIcon(L"images/data-import.svg"),
-                                 _(L"Edit the selected dataset's import options"));
-        dataButtonBar->SetKeyTip(ID_EDIT_DATASET, _DT(L"I"));
-        dataButtonBar->AddButton(ID_EDIT_DATASET_FILE, _(L"Edit"),
+        dataButtonBar->AddButton(ID_EDIT_DATASET_FILE, _(L"Open File"),
                                  ReadSvgIcon(L"images/data-edit.svg"),
                                  _(L"Open the selected dataset's file in its default editor"));
         dataButtonBar->SetKeyTip(ID_EDIT_DATASET_FILE, _DT(L"ED"));
-        dataButtonBar->AddButton(ID_DELETE_DATASET, _(L"Delete"),
-                                 ReadSvgIcon(L"images/data-delete.svg"),
-                                 _(L"Delete the selected dataset from the project"));
-        dataButtonBar->SetKeyTip(ID_DELETE_DATASET, _DT(L"T"));
 
         // Transformations panel
         auto* transformPanel = new wxRibbonPanel(dataPage, wxID_ANY, _(L"Transformations"));
@@ -1714,10 +1705,6 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                                       ReadSvgIcon(L"images/constants-add.svg"),
                                       _(L"Add a constant to the project"));
         constantsButtonBar->SetKeyTip(ID_ADD_CONSTANT, _DT(L"B"));
-        constantsButtonBar->AddButton(ID_DELETE_CONSTANT, _(L"Delete"),
-                                      ReadSvgIcon(L"images/constants-delete.svg"),
-                                      _(L"Delete the selected constant"));
-        constantsButtonBar->SetKeyTip(ID_DELETE_CONSTANT, _DT(L"C"));
 
         // Sources panel
         auto* sourcesPanel = new wxRibbonPanel(dataPage, wxID_ANY, _(L"Sources"));
@@ -1734,7 +1721,7 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
         sourcesButtonBar->SetKeyTip(ID_FILTER_CHOICES, _DT(L"W"));
 
         // Analysis tab
-        auto* analysisPage = new wxRibbonPage(ribbon, wxID_ANY, _(L"Analysis"));
+        auto* analysisPage = new wxRibbonPage(ribbon, wxID_ANY, _(L"Analyses"));
         ribbon->SetPageKeyTip(analysisPage, _DT(L"A"));
 
         // Basic Statistics panel
@@ -1746,24 +1733,12 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                                        _(L"Summarize a dataset's continuous columns"));
         basicStatsButtonBar->SetKeyTip(ID_DESCRIPTIVE_STATISTICS, _DT(L"D"));
 
-        // Results panel (applies to any type of analysis)
-        auto* resultsPanel = new wxRibbonPanel(analysisPage, wxID_ANY, _(L"Results"));
-        resultsPanel->SetKeyTip(_DT(L"R"));
-        auto* resultsButtonBar = new wxRibbonButtonBar(resultsPanel, ID_ANALYSIS_BUTTONBAR);
-        resultsButtonBar->AddButton(ID_EDIT_ANALYSIS, _(L"Edit"), ReadSvgIcon(L"images/edit.svg"),
-                                    _(L"Edit the selected analysis"));
-        resultsButtonBar->SetKeyTip(ID_EDIT_ANALYSIS, _DT(L"E"));
-        resultsButtonBar->AddButton(ID_DELETE_ANALYSIS, _(L"Delete"),
-                                    ReadSvgIcon(L"images/delete.svg"),
-                                    _(L"Delete the selected analysis"));
-        resultsButtonBar->SetKeyTip(ID_DELETE_ANALYSIS, _DT(L"T"));
-
         // Graphs tab
         auto* graphsPage = new wxRibbonPage(ribbon, wxID_ANY, _(L"Graphs"));
         ribbon->SetPageKeyTip(graphsPage, _DT(L"G"));
 
         // Graph category panel
-        auto* graphPanel = new wxRibbonPanel(graphsPage, wxID_ANY, _(L"Graphs"));
+        auto* graphPanel = new wxRibbonPanel(graphsPage, wxID_ANY, _(L"2D Graphs"));
         graphPanel->SetKeyTip(_DT(L"G"));
         auto* graphButtonBar = new wxRibbonButtonBar(graphPanel, ID_GRAPH_BUTTONBAR);
 
@@ -1813,28 +1788,31 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                                   _(L"Insert a graph that can be filtered by a column's values"));
         graphButtonBar->SetKeyTip(ID_NEW_FILTERED_GRAPH, _DT(L"F"));
 
-        // Graph panel (the graph shown from the Graphs section)
-        auto* graphSectionPanel = new wxRibbonPanel(graphsPage, wxID_ANY, _(L"Graph"));
-        graphSectionPanel->SetKeyTip(_DT(L"H"));
-        auto* graphSectionButtonBar =
-            new wxRibbonButtonBar(graphSectionPanel, ID_GRAPHS_SECTION_BUTTONBAR);
-        graphSectionButtonBar->AddButton(ID_EDIT_GRAPH, _(L"Edit"), ReadSvgIcon(L"images/edit.svg"),
-                                         _(L"Edit the graph"));
-        graphSectionButtonBar->SetKeyTip(ID_EDIT_GRAPH, _DT(L"E"));
-        graphSectionButtonBar->AddButton(ID_COPY_GRAPH_TO_PAGE, _(L"Copy to Page"),
-                                         ReadSvgIcon(L"images/page-add.svg"),
-                                         _(L"Copy the graph to a page"));
-        graphSectionButtonBar->SetKeyTip(ID_COPY_GRAPH_TO_PAGE, _DT(L"CG"));
-        graphSectionButtonBar->AddButton(ID_DELETE_GRAPH, _(L"Delete"),
-                                         ReadSvgIcon(L"images/delete.svg"), _(L"Delete the graph"));
-        graphSectionButtonBar->SetKeyTip(ID_DELETE_GRAPH, _DT(L"D"));
+        // Layout tab
+        auto* layoutPage = new wxRibbonPage(ribbon, wxID_ANY, _(L"Layout"));
+        ribbon->SetPageKeyTip(layoutPage, _DT(L"L"));
+
+        // Pages panel
+        auto* pagesPanel = new wxRibbonPanel(layoutPage, wxID_ANY, _(L"Pages"));
+        pagesPanel->SetKeyTip(_DT(L"S"));
+        auto* pagesButtonBar = new wxRibbonButtonBar(pagesPanel, ID_PAGES_BUTTONBAR);
+        pagesButtonBar->AddButton(ID_INSERT_PAGE, _(L"Add"), ReadSvgIcon(L"images/page-add.svg"),
+                                  _(L"Add a new page to the project"));
+        pagesButtonBar->SetKeyTip(ID_INSERT_PAGE, _DT(L"N"));
+        pagesButtonBar->AddButton(ID_EDIT_PAGE, _(L"Edit"), ReadSvgIcon(L"images/page-edit.svg"),
+                                  _(L"Edit the current page"));
+        pagesButtonBar->SetKeyTip(ID_EDIT_PAGE, _DT(L"I"));
+        pagesButtonBar->AddButton(ID_REARRANGE_PAGES, _(L"Reorder"),
+                                  ReadSvgIcon(L"images/sort.svg"),
+                                  _(L"Reorder or remove the project's pages"));
+        pagesButtonBar->SetKeyTip(ID_REARRANGE_PAGES, _DT(L"R"));
 
         // Objects tab
         auto* objectsPage = new wxRibbonPage(ribbon, wxID_ANY, _(L"Objects"));
         ribbon->SetPageKeyTip(objectsPage, _DT(L"O"));
 
-        // Objects panel (labels, images, shapes, and item editing)
-        auto* objectsPanel = new wxRibbonPanel(objectsPage, wxID_ANY, _(L"Objects"));
+        // Insert panel (labels, KPI cards, images, shapes, axes, spacers, and dividers)
+        auto* objectsPanel = new wxRibbonPanel(objectsPage, wxID_ANY, _(L"Insert"));
         objectsPanel->SetKeyTip(_DT(L"OB"));
         auto* objectsButtonBar = new wxRibbonButtonBar(objectsPanel, ID_OBJECTS_BUTTONBAR);
 
@@ -1861,18 +1839,6 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                                             ReadSvgIcon(L"images/divider-horizontal-double.svg"),
                                             _(L"Insert a divider line"));
         objectsButtonBar->SetKeyTip(ID_NEW_DIVIDER, _DT(L"Q"));
-        objectsButtonBar->AddButton(wxID_COPY, _(L"Copy"), ReadSvgIcon(L"images/copy.svg"),
-                                    _(L"Copy the selected item"));
-        objectsButtonBar->SetKeyTip(wxID_COPY, _DT(L"Y"));
-        objectsButtonBar->AddButton(wxID_PASTE, _(L"Paste"), ReadSvgIcon(L"images/paste.svg"),
-                                    _(L"Paste the copied item"));
-        objectsButtonBar->SetKeyTip(wxID_PASTE, _DT(L"U"));
-        objectsButtonBar->AddButton(ID_EDIT_ITEM, _(L"Edit"), ReadSvgIcon(L"images/edit.svg"),
-                                    _(L"Edit the selected item"));
-        objectsButtonBar->SetKeyTip(ID_EDIT_ITEM, _DT(L"W"));
-        objectsButtonBar->AddButton(ID_DELETE_ITEM, _(L"Delete"), ReadSvgIcon(L"images/delete.svg"),
-                                    _(L"Delete the selected item"));
-        objectsButtonBar->SetKeyTip(ID_DELETE_ITEM, _DT(L"OD"));
         }
     else
         {

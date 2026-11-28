@@ -250,6 +250,8 @@ class WisteriaView final : public wxView
     void OnEditPage(wxCommandEvent& event);
     void OnDeletePage(wxCommandEvent& event);
     void OnRearrangePages(wxCommandEvent& event);
+    void OnEditSelection(wxCommandEvent& event);
+    void OnDeleteSelection(wxCommandEvent& event);
     void OnConstantEdited(wxGridEvent& event);
     void OnAddConstant(wxCommandEvent& event);
     void OnDeleteConstant(wxCommandEvent& event);
@@ -529,10 +531,46 @@ class WisteriaView final : public wxView
     static void ClearGraphBeingReplaced(Wisteria::Canvas* canvas, size_t row, size_t column);
 
   private:
+    /// @brief The kind of item that the shared editing buttons act on.
+    enum class EditTarget
+        {
+        None,
+        PageItem,
+        Page,
+        Graph,
+        Analysis,
+        Dataset,
+        Constant
+        };
+
+    /// @returns What the shared editing buttons act on, based on the selection.
+    [[nodiscard]]
+    EditTarget GetEditTarget() const;
+    /// @returns The data grid being shown (a dataset, the constants, or an analysis's results),
+    ///     or null if a grid is not shown.
+    [[nodiscard]]
+    wxGrid* GetShownGrid() const;
+    /// @returns @c true if Copy has something to copy.
+    /// @param includeFocusedText @c true to also check the focused text control.
+    ///     Use @c false for ribbon buttons, since a ribbon click acts on the selection.
+    [[nodiscard]]
+    bool CanCopy(bool includeFocusedText) const;
+    /// @returns @c true if Paste can paste.
+    /// @param includeFocusedText @c true to also check the focused text control.
+    [[nodiscard]]
+    bool CanPaste(bool includeFocusedText) const;
+    /// @returns The focused text control, or null if a text control does not have the focus.
+    [[nodiscard]]
+    static wxTextEntry* GetFocusedTextEntry();
+    /// @brief Copies a grid's selected cells (or its current cell) to the clipboard
+    ///     as tab-delimited text.
+    /// @param grid The grid to copy from.
+    static void CopyGridSelection(const wxGrid* grid);
     void UpdateGraphButtonStates() const;
     void UpdateMenuBarStates() const;
     void UpdateDatasetButtonStates() const;
     void UpdateAnalysisButtonStates() const;
+    void UpdateEditingButtonStates() const;
     void AddDatasetToProject(const std::shared_ptr<Wisteria::Data::Dataset>& dataset,
                              const wxString& name,
                              const Wisteria::Data::Dataset::ColumnPreviewInfo& columnInfo,
@@ -827,10 +865,10 @@ class WisteriaView final : public wxView
     wxRibbonButtonBar* m_datasetButtonBar{ nullptr };
     wxRibbonButtonBar* m_graphButtonBar{ nullptr };
     wxRibbonButtonBar* m_pagesButtonBar{ nullptr };
+    wxRibbonButtonBar* m_projectButtonBar{ nullptr };
     wxRibbonButtonBar* m_objectsButtonBar{ nullptr };
     wxRibbonButtonBar* m_sourcesButtonBar{ nullptr };
-    wxRibbonButtonBar* m_analysisButtonBar{ nullptr };
-    wxRibbonButtonBar* m_graphsSectionButtonBar{ nullptr };
+    wxRibbonButtonBar* m_editingButtonBar{ nullptr };
     wxGrid* m_constantsGrid{ nullptr };
     bool m_sidebarShown{ true };
 

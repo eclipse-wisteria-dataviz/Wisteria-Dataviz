@@ -53,29 +53,39 @@
                 <accel>Ctrl+W</accel>
             </object>
         </object>
-        <object class="wxMenu" name="project_pages_menu">
-            <label>Pages</label>
-            <object class="wxMenuItem" name="ID_INSERT_PAGE">
-                <label>Add...</label>
+        <object class="wxMenu" name="project_home_menu">
+            <label>Home</label>
+            <object class="wxMenu" name="project_project_menu">
+                <label>Project</label>
+                <object class="wxMenuItem" name="ID_REFRESH_ALL">
+                    <label>Refresh</label>
+                    <accel>F5</accel>
+                </object>
+                <object class="wxMenuItem" name="ID_AUTO_REFRESH">
+                    <label>Auto Refresh</label>
+                    <checkable>1</checkable>
+                </object>
             </object>
-            <object class="wxMenuItem" name="ID_EDIT_PAGE">
-                <label>Edit...</label>
-            </object>
-            <object class="wxMenuItem" name="ID_DELETE_PAGE">
-                <label>Delete</label>
-            </object>
-            <object class="separator"/>
-            <object class="wxMenuItem" name="ID_REARRANGE_PAGES">
-                <label>Reorder...</label>
-            </object>
-            <object class="separator"/>
-            <object class="wxMenuItem" name="ID_REFRESH_ALL">
-                <label>Refresh All</label>
-                <accel>F5</accel>
-            </object>
-            <object class="wxMenuItem" name="ID_AUTO_REFRESH">
-                <label>Auto Refresh</label>
-                <checkable>1</checkable>
+            <object class="wxMenu" name="project_editing_menu">
+                <label>Editing</label>
+                <object class="wxMenuItem" name="wxID_COPY">
+                    <label>Copy</label>
+                    <accel>Ctrl+C</accel>
+                </object>
+                <object class="wxMenuItem" name="wxID_PASTE">
+                    <label>Paste</label>
+                    <accel>Ctrl+V</accel>
+                </object>
+                <object class="wxMenuItem" name="ID_COPY_GRAPH_TO_PAGE">
+                    <label>Copy to Page...</label>
+                </object>
+                <object class="separator"/>
+                <object class="wxMenuItem" name="ID_EDIT_SELECTION">
+                    <label>Edit...</label>
+                </object>
+                <object class="wxMenuItem" name="ID_DELETE_SELECTION">
+                    <label>Delete</label>
+                </object>
             </object>
         </object>
         <object class="wxMenu" name="project_data_menu">
@@ -85,14 +95,8 @@
                 <object class="wxMenuItem" name="ID_INSERT_DATASET">
                     <label>Add...</label>
                 </object>
-                <object class="wxMenuItem" name="ID_EDIT_DATASET">
-                    <label>Edit Import...</label>
-                </object>
                 <object class="wxMenuItem" name="ID_EDIT_DATASET_FILE">
-                    <label>Edit</label>
-                </object>
-                <object class="wxMenuItem" name="ID_DELETE_DATASET">
-                    <label>Delete</label>
+                    <label>Open File</label>
                 </object>
             </object>
             <object class="wxMenu" name="project_transformations_menu">
@@ -116,9 +120,6 @@
                 <object class="wxMenuItem" name="ID_ADD_CONSTANT">
                     <label>Add...</label>
                 </object>
-                <object class="wxMenuItem" name="ID_DELETE_CONSTANT">
-                    <label>Delete</label>
-                </object>
             </object>
             <object class="wxMenu" name="project_sources_menu">
                 <label>Sources</label>
@@ -131,25 +132,18 @@
             </object>
         </object>
         <object class="wxMenu" name="project_analysis_menu">
-            <label>Analysis</label>
+            <label>Analyses</label>
             <object class="wxMenu" name="project_basic_statistics_menu">
                 <label>Basic Statistics</label>
                 <object class="wxMenuItem" name="ID_DESCRIPTIVE_STATISTICS">
                     <label>Descriptive Statistics...</label>
                 </object>
             </object>
-            <object class="separator"/>
-            <object class="wxMenuItem" name="ID_EDIT_ANALYSIS">
-                <label>Edit...</label>
-            </object>
-            <object class="wxMenuItem" name="ID_DELETE_ANALYSIS">
-                <label>Delete</label>
-            </object>
         </object>
         <object class="wxMenu" name="project_analyses_menu">
             <label>Graphs</label>
             <object class="wxMenu" name="project_graphs_menu">
-                <label>Graphs</label>
+                <label>2D Graphs</label>
                 <object class="wxMenu" name="project_basic_graphs_menu">
                     <label>Basic</label>
                     <object class="wxMenuItem" name="ID_NEW_BARCHART">
@@ -292,75 +286,65 @@
                         <label>Win/Loss Sparkline...</label>
                     </object>
                 </object>
+                <object class="separator"/>
+                <object class="wxMenuItem" name="ID_NEW_FILTERED_GRAPH">
+                    <label>Filtered...</label>
+                </object>
             </object>
-            <object class="separator"/>
-            <object class="wxMenuItem" name="ID_NEW_FILTERED_GRAPH">
-                <label>Filtered...</label>
-            </object>
-            <object class="separator"/>
-            <object class="wxMenu" name="project_graph_menu">
-                <label>Graph</label>
-                <object class="wxMenuItem" name="ID_EDIT_GRAPH">
+        </object>
+        <object class="wxMenu" name="project_layout_menu">
+            <label>Layout</label>
+            <object class="wxMenu" name="project_pages_menu">
+                <label>Pages</label>
+                <object class="wxMenuItem" name="ID_INSERT_PAGE">
+                    <label>Add...</label>
+                </object>
+                <object class="wxMenuItem" name="ID_EDIT_PAGE">
                     <label>Edit...</label>
                 </object>
-                <object class="wxMenuItem" name="ID_COPY_GRAPH_TO_PAGE">
-                    <label>Copy to Page...</label>
-                </object>
-                <object class="wxMenuItem" name="ID_DELETE_GRAPH">
-                    <label>Delete</label>
+                <object class="wxMenuItem" name="ID_REARRANGE_PAGES">
+                    <label>Reorder...</label>
                 </object>
             </object>
         </object>
         <object class="wxMenu" name="project_objects_menu">
             <label>Objects</label>
-            <object class="wxMenuItem" name="ID_NEW_LABEL">
-                <label>Label...</label>
-            </object>
-            <object class="wxMenuItem" name="ID_NEW_KPI_CARD">
-                <label>KPI Card...</label>
-            </object>
-            <object class="wxMenuItem" name="ID_NEW_IMAGE">
-                <label>Image...</label>
-            </object>
-            <object class="wxMenuItem" name="ID_NEW_SHAPE">
-                <label>Shape...</label>
-            </object>
-            <object class="wxMenuItem" name="ID_NEW_COMMON_AXIS">
-                <label>Axis...</label>
-            </object>
-            <object class="wxMenuItem" name="ID_NEW_SPACER">
-                <label>Spacer</label>
-            </object>
-            <object class="wxMenu" name="project_divider_menu">
-                <label>Divider</label>
-                <object class="wxMenuItem" name="ID_NEW_DIVIDER_HORIZONTAL_SINGLE">
-                    <label>Horizontal (Single Line)</label>
+            <object class="wxMenu" name="project_insert_menu">
+                <label>Insert</label>
+                <object class="wxMenuItem" name="ID_NEW_LABEL">
+                    <label>Label...</label>
                 </object>
-                <object class="wxMenuItem" name="ID_NEW_DIVIDER_HORIZONTAL_DOUBLE">
-                    <label>Horizontal (Double Line)</label>
+                <object class="wxMenuItem" name="ID_NEW_KPI_CARD">
+                    <label>KPI Card...</label>
                 </object>
-                <object class="separator"/>
-                <object class="wxMenuItem" name="ID_NEW_DIVIDER_VERTICAL_SINGLE">
-                    <label>Vertical (Single Line)</label>
+                <object class="wxMenuItem" name="ID_NEW_IMAGE">
+                    <label>Image...</label>
                 </object>
-                <object class="wxMenuItem" name="ID_NEW_DIVIDER_VERTICAL_DOUBLE">
-                    <label>Vertical (Double Line)</label>
+                <object class="wxMenuItem" name="ID_NEW_SHAPE">
+                    <label>Shape...</label>
                 </object>
-            </object>
-            <object class="separator"/>
-            <object class="wxMenuItem" name="wxID_COPY">
-                <label>Copy</label>
-                <accel>Ctrl+C</accel>
-            </object>
-            <object class="wxMenuItem" name="wxID_PASTE">
-                <label>Paste</label>
-                <accel>Ctrl+V</accel>
-            </object>
-            <object class="wxMenuItem" name="ID_EDIT_ITEM">
-                <label>Edit...</label>
-            </object>
-            <object class="wxMenuItem" name="ID_DELETE_ITEM">
-                <label>Delete</label>
+                <object class="wxMenuItem" name="ID_NEW_COMMON_AXIS">
+                    <label>Axis...</label>
+                </object>
+                <object class="wxMenuItem" name="ID_NEW_SPACER">
+                    <label>Spacer</label>
+                </object>
+                <object class="wxMenu" name="project_divider_menu">
+                    <label>Divider</label>
+                    <object class="wxMenuItem" name="ID_NEW_DIVIDER_HORIZONTAL_SINGLE">
+                        <label>Horizontal (Single Line)</label>
+                    </object>
+                    <object class="wxMenuItem" name="ID_NEW_DIVIDER_HORIZONTAL_DOUBLE">
+                        <label>Horizontal (Double Line)</label>
+                    </object>
+                    <object class="separator"/>
+                    <object class="wxMenuItem" name="ID_NEW_DIVIDER_VERTICAL_SINGLE">
+                        <label>Vertical (Single Line)</label>
+                    </object>
+                    <object class="wxMenuItem" name="ID_NEW_DIVIDER_VERTICAL_DOUBLE">
+                        <label>Vertical (Double Line)</label>
+                    </object>
+                </object>
             </object>
         </object>
         <object class="wxMenu" name="project_tools_menu">
