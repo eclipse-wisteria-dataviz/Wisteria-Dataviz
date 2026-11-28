@@ -38,7 +38,7 @@ If an analysis has more than one results table, then the other tables are listed
 ## Descriptive Statistics {#sec-descriptive-statistics-dlg}
 
 This dialog summarizes the continuous columns of a dataset.
-To open it, click `r menu(c("Analyses", "Basic Statistics", "Descriptive Statistics"))`.
+To open it, click `r menu(c("Analyses", "Basic Statistics", "Descriptives"))`.
 
 **Dataset**: Select the dataset to analyze.
 
@@ -61,6 +61,17 @@ To open it, click `r menu(c("Analyses", "Basic Statistics", "Descriptive Statist
   The quartiles are calculated with Tukey's hinges, which are the medians of the lower and upper halves of the data [@tukey; @hoaglin-mosteller-tukey].
   If there is an odd number of values, then the median is included in both halves.
 - **Maximum**: The largest value.
+
+**Distribution**: Select which measures of the distribution's shape to include.
+
+- **Skewness**: How asymmetric the distribution is.
+  Zero means symmetric.
+  A positive value means a longer right tail, and a negative value means a longer left tail.
+  This is the adjusted Fisher-Pearson coefficient (G1), and it requires at least three values [@joanes-gill].
+- **Kurtosis**: How heavy the distribution's tails are, compared to a normal distribution.
+  Zero means the same as a normal distribution.
+  A positive value means heavier tails, and a negative value means lighter tails.
+  This is the sample excess kurtosis (G2), and it requires at least four values [@joanes-gill].
 
 **Output name**: Enter the name of the analysis, as shown in the sidebar.
 

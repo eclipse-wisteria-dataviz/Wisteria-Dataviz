@@ -107,7 +107,6 @@ The following properties are available:
   - `"group"`: A categorical column whose groups are summarized separately. \
     This is optional.
   - `"statistics"`: Which statistics to include. \
-    Each property is a boolean value, which defaults to `true`. \
     Available options:
     - `"n"`: The number of valid (non-missing) values.
     - `"missing"`: The number of missing values.
@@ -116,6 +115,8 @@ The following properties are available:
     - `"min"`: The minimum.
     - `"quartiles"`: The first quartile, median, and third quartile (using Tukey's hinges).
     - `"max"`: The maximum.
+    - `"skewness"`: The skewness (adjusted Fisher-Pearson coefficient, G1).
+    - `"kurtosis"`: The excess kurtosis (G2).
 
   A [table](#table-properties) on a page can show an analysis's results. \
   To do this, set the table's `"dataset"` to the analysis's `"name"`. \

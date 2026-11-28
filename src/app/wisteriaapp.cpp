@@ -1728,7 +1728,7 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
         auto* basicStatsPanel = new wxRibbonPanel(analysisPage, wxID_ANY, _(L"Basic Statistics"));
         basicStatsPanel->SetKeyTip(_DT(L"B"));
         auto* basicStatsButtonBar = new wxRibbonButtonBar(basicStatsPanel, wxID_ANY);
-        basicStatsButtonBar->AddButton(ID_DESCRIPTIVE_STATISTICS, _(L"Descriptive Statistics"),
+        basicStatsButtonBar->AddButton(ID_DESCRIPTIVE_STATISTICS, _(L"Descriptives"),
                                        ReadSvgIcon(L"images/table.svg"),
                                        _(L"Summarize a dataset's continuous columns"));
         basicStatsButtonBar->SetKeyTip(ID_DESCRIPTIVE_STATISTICS, _DT(L"D"));

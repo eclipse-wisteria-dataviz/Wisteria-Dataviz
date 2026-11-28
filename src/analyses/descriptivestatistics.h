@@ -27,17 +27,14 @@ namespace Wisteria::Analyses
             - Min.
             - Q1, Median, Q3: quartiles calculated with Tukey's hinges.
             - Max.
+            - Skewness: the adjusted Fisher-Pearson coefficient (G1).
+            - Kurtosis: the sample excess kurtosis (G2).
 
             Statistics that cannot be calculated (e.g., the standard deviation of
             fewer than two values) are NaN.
 
             A column that isn't a continuous column in the dataset is skipped (with a warning),
-            but stays in the options. It is summarized again once the dataset has it.
-
-            References:\n
-            Tukey, J. W. (1977). *Exploratory Data Analysis*. Addison-Wesley.\n
-            Hoaglin, D. C., Mosteller, F., & Tukey, J. W. (Eds.). (1983).
-            *Understanding Robust and Exploratory Data Analysis*. Wiley.*/
+            but stays in the options. It is summarized again once the dataset has it.*/
     class DescriptiveStatistics final : public Analysis
         {
       public:
@@ -116,13 +113,18 @@ namespace Wisteria::Analyses
         bool m_includeQuartiles{ true };
         /// @brief Whether to include the maximum.
         bool m_includeMax{ true };
+        /// @brief Whether to include the skewness.
+        bool m_includeSkewness{ false };
+        /// @brief Whether to include the kurtosis.
+        bool m_includeKurtosis{ false };
 
         /// @returns @c true if any statistic is included.
         [[nodiscard]]
         bool HasStatistics() const noexcept
             {
             return m_includeN || m_includeMissing || m_includeMean || m_includeStdDev ||
-                   m_includeMin || m_includeQuartiles || m_includeMax;
+                   m_includeMin || m_includeQuartiles || m_includeMax || m_includeSkewness ||
+                   m_includeKurtosis;
             }
 
       private:

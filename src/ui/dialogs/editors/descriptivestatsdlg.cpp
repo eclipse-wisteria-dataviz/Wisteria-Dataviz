@@ -25,7 +25,9 @@ namespace Wisteria::UI
           m_outputName(analysis.GetName()), m_includeN(analysis.m_includeN),
           m_includeMissing(analysis.m_includeMissing), m_includeMean(analysis.m_includeMean),
           m_includeStdDev(analysis.m_includeStdDev), m_includeMin(analysis.m_includeMin),
-          m_includeQuartiles(analysis.m_includeQuartiles), m_includeMax(analysis.m_includeMax)
+          m_includeQuartiles(analysis.m_includeQuartiles), m_includeMax(analysis.m_includeMax),
+          m_includeSkewness(analysis.m_includeSkewness),
+          m_includeKurtosis(analysis.m_includeKurtosis)
         {
         // a new analysis starts on the first dataset, but an existing analysis whose
         // dataset is gone starts with no dataset selected
@@ -131,6 +133,19 @@ namespace Wisteria::UI
         addStatCheckBox(_(L"Maximum"), &m_includeMax);
         statsBox->Add(statsGrid, wxSizerFlags{}.Expand().Border());
         mainSizer->Add(statsBox, wxSizerFlags{}.Expand().Border());
+
+        // distribution shape
+        auto* distributionBox = new wxStaticBoxSizer(wxVERTICAL, this, _(L"Distribution"));
+        auto* distributionGrid = new wxGridSizer(
+            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
+        distributionGrid->Add(new wxCheckBox(distributionBox->GetStaticBox(), wxID_ANY,
+                                             _(L"Skewness"), wxDefaultPosition, wxDefaultSize, 0,
+                                             wxGenericValidator(&m_includeSkewness)));
+        distributionGrid->Add(new wxCheckBox(distributionBox->GetStaticBox(), wxID_ANY,
+                                             _(L"Kurtosis"), wxDefaultPosition, wxDefaultSize, 0,
+                                             wxGenericValidator(&m_includeKurtosis)));
+        distributionBox->Add(distributionGrid, wxSizerFlags{}.Expand().Border());
+        mainSizer->Add(distributionBox, wxSizerFlags{}.Expand().Border());
 
         // output name
         auto* nameSizer = new wxFlexGridSizer(
@@ -276,7 +291,7 @@ namespace Wisteria::UI
                 }
             }
         if (!(m_includeN || m_includeMissing || m_includeMean || m_includeStdDev || m_includeMin ||
-              m_includeQuartiles || m_includeMax))
+              m_includeQuartiles || m_includeMax || m_includeSkewness || m_includeKurtosis))
             {
             wxMessageBox(_(L"Please select at least one statistic."), _(L"No Statistics"),
                          wxOK | wxICON_WARNING, this);
@@ -310,6 +325,8 @@ namespace Wisteria::UI
         analysis->m_includeMin = m_includeMin;
         analysis->m_includeQuartiles = m_includeQuartiles;
         analysis->m_includeMax = m_includeMax;
+        analysis->m_includeSkewness = m_includeSkewness;
+        analysis->m_includeKurtosis = m_includeKurtosis;
         return analysis;
         }
     } // namespace Wisteria::UI

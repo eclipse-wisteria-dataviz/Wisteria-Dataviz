@@ -110,6 +110,14 @@ namespace Wisteria::Analyses
             {
             results->AddContinuousColumn(_(L"Max"));
             }
+        if (m_includeSkewness)
+            {
+            results->AddContinuousColumn(_(L"Skewness"));
+            }
+        if (m_includeKurtosis)
+            {
+            results->AddContinuousColumn(_(L"Kurtosis"));
+            }
 
         // the statistics for one set of values, in the order of the columns added above
         const auto calcStatistics = [this](const std::vector<double>& values)
@@ -161,6 +169,14 @@ namespace Wisteria::Analyses
             if (m_includeMax)
                 {
                 stats.push_back((validN > 0) ? validValues.back() : NAN_VALUE);
+                }
+            if (m_includeSkewness)
+                {
+                stats.push_back((validN > 2) ? statistics::skewness(validValues, true) : NAN_VALUE);
+                }
+            if (m_includeKurtosis)
+                {
+                stats.push_back((validN > 3) ? statistics::kurtosis(validValues, true) : NAN_VALUE);
                 }
             return stats;
         };
@@ -217,6 +233,8 @@ namespace Wisteria::Analyses
         statsNode->Add(L"min", m_includeMin);
         statsNode->Add(L"quartiles", m_includeQuartiles);
         statsNode->Add(L"max", m_includeMax);
+        statsNode->Add(L"skewness", m_includeSkewness);
+        statsNode->Add(L"kurtosis", m_includeKurtosis);
         node->Add(L"statistics", statsNode);
         }
 
@@ -236,6 +254,8 @@ namespace Wisteria::Analyses
             m_includeMin = statsNode->GetProperty(L"min")->AsBool(true);
             m_includeQuartiles = statsNode->GetProperty(L"quartiles")->AsBool(true);
             m_includeMax = statsNode->GetProperty(L"max")->AsBool(true);
+            m_includeSkewness = statsNode->GetProperty(L"skewness")->AsBool(false);
+            m_includeKurtosis = statsNode->GetProperty(L"kurtosis")->AsBool(false);
             }
         }
     } // namespace Wisteria::Analyses

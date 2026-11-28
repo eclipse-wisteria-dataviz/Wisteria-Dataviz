@@ -78,6 +78,8 @@ namespace Wisteria::UI
         bool m_includeMin{ true };
         bool m_includeQuartiles{ true };
         bool m_includeMax{ true };
+        bool m_includeSkewness{ false };
+        bool m_includeKurtosis{ false };
 
         wxChoice* m_datasetChoice{ nullptr };
         wxStaticText* m_columnsLabel{ nullptr };

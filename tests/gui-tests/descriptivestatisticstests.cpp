@@ -71,14 +71,28 @@ namespace
     } // namespace
 
 // Expected values are from R 4.x: mean(), sd() (sample, N - 1), and fivenum() (Tukey's hinges).
-// The following R code prints the same table that the analysis produces:
+// Skewness and kurtosis are the sample G1 and G2 statistics
+// (the same as e1071::skewness() and e1071::kurtosis() with type = 2).
+// The following R code prints the same table that the analysis produces
+// (with skewness and kurtosis included):
 //
+//   skew_g1 <- function(v) {
+//     n <- length(v)
+//     if (n < 3) return(NA)
+//     n / ((n - 1) * (n - 2)) * sum(((v - mean(v)) / sd(v))^3)
+//   }
+//   kurt_g2 <- function(v) {
+//     n <- length(v)
+//     if (n < 4) return(NA)
+//     n * (n + 1) / ((n - 1) * (n - 2) * (n - 3)) * sum(((v - mean(v)) / sd(v))^4) -
+//       3 * (n - 1)^2 / ((n - 2) * (n - 3))
+//   }
 //   desc_stats <- function(x) {
 //     valid <- x[!is.na(x)]
 //     fn <- fivenum(valid)
 //     c(N = length(valid), Missing = sum(is.na(x)), Mean = mean(valid),
 //       `Std. Dev.` = sd(valid), Min = fn[1], Q1 = fn[2], Median = fn[3],
-//       Q3 = fn[4], Max = fn[5])
+//       Q3 = fn[4], Max = fn[5], Skewness = skew_g1(valid), Kurtosis = kurt_g2(valid))
 //   }
 //
 //   # the dataset from MakeDataset()
@@ -89,6 +103,10 @@ namespace
 //                      w = c(5, rep(NA, 9)))
 //   print(t(sapply(test[c("x", "y", "z", "w")], desc_stats)))
 //   print(do.call(rbind, lapply(split(test$x, test$Group), desc_stats)))
+//
+//   # a skewed sample
+//   print(desc_stats(c(5, 9, 6, 7, 6, 4, 3, -3, 17, 6)))
+//   print(desc_stats(c(0, 1, 4)))
 //
 // A real dataset example (mtcars.csv):
 //
@@ -288,6 +306,76 @@ TEST_CASE("DescriptiveStatistics: options", "[analyses][descriptive-statistics]"
         }
     }
 
+TEST_CASE("DescriptiveStatistics: skewness and kurtosis", "[analyses][descriptive-statistics]")
+    {
+    std::vector<wxString> warnings;
+
+    SECTION("Not included by default")
+        {
+        const auto dataset = MakeDataset();
+        DescriptiveStatistics analysis;
+        analysis.SetColumns({ L"x" });
+        const auto results = analysis.Run(dataset, warnings);
+        const auto& table = *results.front().m_data;
+        CHECK(table.GetContinuousColumn(wxString{ L"Skewness" }) ==
+              table.GetContinuousColumns().cend());
+        CHECK(table.GetContinuousColumn(wxString{ L"Kurtosis" }) ==
+              table.GetContinuousColumns().cend());
+        }
+
+    SECTION("Symmetric values and too few values")
+        {
+        const auto dataset = MakeDataset();
+        DescriptiveStatistics analysis;
+        analysis.SetColumns({ L"x", L"y", L"z", L"w" });
+        analysis.m_includeSkewness = true;
+        analysis.m_includeKurtosis = true;
+        const auto results = analysis.Run(dataset, warnings);
+        const auto& table = *results.front().m_data;
+        CHECK(table.GetContinuousColumns().size() == 11);
+        // after the other statistics
+        CHECK(table.GetContinuousColumns()[9].GetName() == L"Skewness");
+        CHECK(table.GetContinuousColumns()[10].GetName() == L"Kurtosis");
+        // 1-9
+        CHECK_THAT(GetStat(table, L"Skewness", 0), WithinAbs(0, 1e-9));
+        CHECK_THAT(GetStat(table, L"Kurtosis", 0), WithinAbs(-1.2, 1e-9));
+        // 10, 20, 30, 40 (the fewest values that kurtosis can use)
+        CHECK_THAT(GetStat(table, L"Skewness", 1), WithinAbs(0, 1e-9));
+        CHECK_THAT(GetStat(table, L"Kurtosis", 1), WithinAbs(-1.2, 1e-9));
+        // all missing
+        CHECK(std::isnan(GetStat(table, L"Skewness", 2)));
+        CHECK(std::isnan(GetStat(table, L"Kurtosis", 2)));
+        // a single value
+        CHECK(std::isnan(GetStat(table, L"Skewness", 3)));
+        CHECK(std::isnan(GetStat(table, L"Kurtosis", 3)));
+        }
+
+    SECTION("Skewed values")
+        {
+        Dataset dataset;
+        dataset.AddContinuousColumn(L"v");
+        dataset.AddContinuousColumn(L"t");
+        const std::vector<double> vValues{ 5, 9, 6, 7, 6, 4, 3, -3, 17, 6 };
+        for (size_t i = 0; i < vValues.size(); ++i)
+            {
+            // t has three values: enough for skewness, but not for kurtosis
+            dataset.AddRow(RowInfo{}.Continuous(
+                { vValues[i], (i < 3) ? static_cast<double>(i * i) : NAN_VALUE }));
+            }
+        DescriptiveStatistics analysis;
+        analysis.SetColumns({ L"v", L"t" });
+        analysis.m_includeSkewness = true;
+        analysis.m_includeKurtosis = true;
+        const auto results = analysis.Run(dataset, warnings);
+        const auto& table = *results.front().m_data;
+        CHECK_THAT(GetStat(table, L"Skewness", 0), WithinAbs(0.655624, 1e-6));
+        CHECK_THAT(GetStat(table, L"Kurtosis", 0), WithinAbs(3.061513, 1e-6));
+        // 0, 1, 4
+        CHECK_THAT(GetStat(table, L"Skewness", 1), WithinAbs(1.293343, 1e-6));
+        CHECK(std::isnan(GetStat(table, L"Kurtosis", 1)));
+        }
+    }
+
 TEST_CASE("Analysis: factory and options round trip", "[analyses]")
     {
     SECTION("Factory")
@@ -306,6 +394,7 @@ TEST_CASE("Analysis: factory and options round trip", "[analyses]")
         analysis.SetGroupColumn(L"Group");
         analysis.m_includeMissing = false;
         analysis.m_includeQuartiles = false;
+        analysis.m_includeKurtosis = true;
 
         auto node = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
         analysis.SaveOptions(node);
@@ -321,6 +410,8 @@ TEST_CASE("Analysis: factory and options round trip", "[analyses]")
         CHECK(loaded.m_includeMin);
         CHECK_FALSE(loaded.m_includeQuartiles);
         CHECK(loaded.m_includeMax);
+        CHECK_FALSE(loaded.m_includeSkewness);
+        CHECK(loaded.m_includeKurtosis);
         }
 
     SECTION("A clone keeps the GUID and options")
