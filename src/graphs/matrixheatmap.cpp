@@ -321,7 +321,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             return _DT(L">99%");
             }
         return wxString::Format(
-            L"%s%%", wxNumberFormatter::ToString(value, 0, wxNumberFormatter::Style::Style_None));
+            // TRANSLATORS: %s is a formatted number and %% is a literal percent sign
+            _(L"%s%%"),
+            wxNumberFormatter::ToString(value, 0, wxNumberFormatter::Style::Style_None));
         }
 
     //----------------------------------------------------------------

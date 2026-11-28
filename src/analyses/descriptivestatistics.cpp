@@ -28,6 +28,7 @@ namespace Wisteria::Analyses
             if (source.GetContinuousColumn(colName) == source.GetContinuousColumns().cend())
                 {
                 warnings.push_back(
+                    // TRANSLATORS: %s are a column name, a dataset name, and an analysis name
                     wxString::Format(_(L"'%s': continuous column not found in dataset '%s'. "
                                        "It was left out of the '%s' analysis."),
                                      colName, GetSourceDatasetName(), GetName()));
@@ -77,6 +78,7 @@ namespace Wisteria::Analyses
             }
         if (m_includeN)
             {
+            // TRANSLATORS: Column header for the number of observations (sample size)
             results->AddContinuousColumn(_(L"N"));
             }
         if (m_includeMissing)
