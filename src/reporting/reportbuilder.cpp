@@ -355,6 +355,22 @@ namespace Wisteria
     std::vector<Canvas*> ReportBuilder::LoadConfigurationFile(const wxString& filePath,
                                                               wxWindow* parent)
         {
+        return LoadConfigurationJson(wxSimpleJSON::LoadFile(filePath), filePath, parent);
+        }
+
+    //---------------------------------------------------
+    std::vector<Canvas*> ReportBuilder::LoadConfiguration(const wxString& jsonText,
+                                                          const wxString& filePath,
+                                                          wxWindow* parent)
+        {
+        return LoadConfigurationJson(wxSimpleJSON::Create(jsonText), filePath, parent);
+        }
+
+    //---------------------------------------------------
+    std::vector<Canvas*> ReportBuilder::LoadConfigurationJson(const wxSimpleJSON::Ptr_t& json,
+                                                              const wxString& filePath,
+                                                              wxWindow* parent)
+        {
         // reset from previous calls
         m_tableLinks.clear();
         m_datasets.clear();
@@ -387,7 +403,6 @@ namespace Wisteria
             {
             return reportPages;
             }
-        const auto json = wxSimpleJSON::LoadFile(m_configFilePath);
         if (!json->IsOk())
             {
             wxLogError(L"%s", json->GetLastError());

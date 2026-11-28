@@ -88,6 +88,16 @@ namespace Wisteria
         [[nodiscard]]
         std::vector<Canvas*> LoadConfigurationFile(const wxString& filePath, wxWindow* parent);
 
+        /// @brief Generates a report from a JSON configuration string.
+        /// @param jsonText The JSON configuration.
+        /// @param filePath The file path that relative paths in the configuration
+        ///     are resolved against.
+        /// @param parent The parent window that manages the returned pages.
+        /// @returns A vector of canvas, representing pages in a report.
+        [[nodiscard]]
+        std::vector<Canvas*> LoadConfiguration(const wxString& jsonText, const wxString& filePath,
+                                               wxWindow* parent);
+
         /// @brief Releases the standalone graph canvases loaded from the @c graphs section
         ///     by the last call to @c LoadConfigurationFile().
         /// @details Each canvas holds one graph (and its legend) and fills its window.
@@ -1346,6 +1356,16 @@ namespace Wisteria
                                    [](const auto& val) { return val.ToStdWstring(); });
             return outVec;
             }
+
+        /// @brief Generates a report from a parsed JSON configuration.
+        /// @param json The parsed JSON configuration.
+        /// @param filePath The file path that relative paths in the configuration
+        ///     are resolved against.
+        /// @param parent The parent window that manages the returned pages.
+        /// @returns A vector of canvas, representing pages in a report.
+        [[nodiscard]]
+        std::vector<Canvas*> LoadConfigurationJson(const wxSimpleJSON::Ptr_t& json,
+                                                   const wxString& filePath, wxWindow* parent);
 
         /// @brief Loads the datasets node into @c m_datasets.
         /// @details These datasets are used by objects throughout the report,
