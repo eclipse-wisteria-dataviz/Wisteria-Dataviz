@@ -12,6 +12,7 @@
 #include "wisteriaview.h"
 #include <cmath>
 #include <variant>
+#include <wx/scopeguard.h>
 
 wxIMPLEMENT_DYNAMIC_CLASS(WisteriaDoc, wxDocument);
 
@@ -97,6 +98,9 @@ std::optional<wxString> WisteriaDoc::SerializeProject(const wxString& filePath) 
         wxASSERT_MSG(view, L"Invalid view connected to document?!");
         return std::nullopt;
         }
+
+    m_serializeBasePath = filePath;
+    wxON_BLOCK_EXIT_SET(m_serializeBasePath, std::nullopt);
 
     const wxFileName projectDir(filePath);
 
@@ -5966,12 +5970,13 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SavePageItem(const Wisteria::GraphItems::GraphI
 //-------------------------------------------
 wxString WisteriaDoc::MakeRelativePath(const wxString& filePath) const
     {
-    if (!GetFilename().empty())
+    const wxString basePath{ m_serializeBasePath.value_or(GetFilename()) };
+    if (!basePath.empty())
         {
         wxFileName fn{ filePath };
         if (fn.IsAbsolute())
             {
-            const wxFileName projectDir{ GetFilename() };
+            const wxFileName projectDir{ basePath };
             fn.MakeRelativeTo(projectDir.GetPath());
             return fn.GetFullPath(wxPATH_UNIX);
             }

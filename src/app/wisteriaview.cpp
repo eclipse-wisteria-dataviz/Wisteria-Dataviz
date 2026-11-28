@@ -1712,6 +1712,7 @@ void WisteriaView::CopyGridSelection(const wxGrid* grid)
 //-------------------------------------------
 void WisteriaView::OnPasteItem(wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Paste") };
     // Ctrl+V in a text control pastes into it
     if (event.GetEventType() == wxEVT_MENU)
         {
@@ -1884,6 +1885,7 @@ void WisteriaView::CopyAnalysisResultsToPage()
 //-------------------------------------------
 void WisteriaView::OnCopyToPage([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Copy to Page") };
     if (GetSelectedAnalysisWindow() != nullptr)
         {
         CopyAnalysisResultsToPage();
@@ -2681,6 +2683,7 @@ void WisteriaView::ExportOdp(const Wisteria::ReportBuilder& builder,
 //-------------------------------------------
 void WisteriaView::OnProjectSettings([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Project Settings") };
     Wisteria::UI::ProjectSettingsDlg dlg(m_frame);
     SetDialogHelpTopic(dlg, L"online/dialogs/project-settings.html");
     dlg.LoadFromProject(GetReportBuilder());
@@ -2782,6 +2785,7 @@ void WisteriaView::AdjustGridColumnsForIcons(wxGrid* grid)
 //-------------------------------------------
 void WisteriaView::OnInsertPage([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Page") };
     wxArrayString pageNames;
     for (size_t i = FIRST_PAGE_FOLDER_INDEX; i < m_sideBar->GetFolderCount(); ++i)
         {
@@ -2835,6 +2839,7 @@ void WisteriaView::OnInsertPage([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnEditPage([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Edit Page") };
     auto* canvas = GetActivePage();
     if (canvas == nullptr)
         {
@@ -2910,6 +2915,7 @@ void WisteriaView::OnEditPage([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnDeletePage([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Delete Page") };
     auto* canvas = GetActivePage();
     if (canvas == nullptr)
         {
@@ -3015,6 +3021,8 @@ std::optional<size_t> WisteriaView::ParseDefaultPageNumber(const wxString& name)
 //-------------------------------------------
 void WisteriaView::OnRearrangePages([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Rearrange Pages") };
+
     struct PageFolderInfo
         {
         wxString m_label;
@@ -4389,6 +4397,7 @@ void WisteriaView::PlaceGraphAndLegendInGrid(
 //-------------------------------------------
 void WisteriaView::OnInsertChernoffPlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Chernoff Faces Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertChernoffDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -4431,6 +4440,7 @@ void WisteriaView::OnInsertChernoffPlot([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnInsertScatterPlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Scatter Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertScatterPlotDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -4494,6 +4504,7 @@ wxString WisteriaView::BuildAggPosJson(const wxString& pos, const wxString& dime
 //-------------------------------------------
 void WisteriaView::OnInsertTable([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Table") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertTableDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -4608,6 +4619,7 @@ void WisteriaView::OnEditGraph([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnDeleteGraph([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Delete Graph") };
     auto* canvas = GetSelectedGraphCanvas();
     if (canvas == nullptr)
         {
@@ -4623,6 +4635,7 @@ void WisteriaView::OnDeleteGraph([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::EditCanvasItem(Wisteria::Canvas* canvas, const bool selectedOnly)
     {
+    const UndoScope undo{ this, selectedOnly ? _(L"Edit Item") : _(L"Edit Graph") };
     if (canvas == nullptr)
         {
         return;
@@ -4983,6 +4996,7 @@ const std::vector<WisteriaView::FilterableGraphType>& WisteriaView::GetFilterabl
 //-------------------------------------------
 void WisteriaView::OnInsertFilteredGraph([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Filtered Graph") };
     if (m_reportBuilder.GetDatasets().empty())
         {
         wxMessageBox(_(L"Please import a dataset before inserting a filtered graph."),
@@ -5415,6 +5429,7 @@ std::optional<wxString> WisteriaView::PlaceFilterableGraphInGrid(
 //-------------------------------------------
 void WisteriaView::OnDeleteItem([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Delete Item") };
     auto* canvas = GetActivePage();
     if (canvas == nullptr)
         {
@@ -5661,6 +5676,7 @@ void WisteriaView::PopulateFilterMenu(wxMenu& menu)
 //-------------------------------------------
 void WisteriaView::OnFilterChoice(wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Change Filter") };
     const auto filterableGraph = GetSelectedFilterableGraph();
     auto* canvas = GetActiveCanvas();
     if (filterableGraph == nullptr || canvas == nullptr)
@@ -5728,6 +5744,7 @@ void WisteriaView::EditScatterPlot(const Wisteria::Graphs::Graph2D& graph, Wiste
 //-------------------------------------------
 void WisteriaView::OnInsertBubblePlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Bubble Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertBubblePlotDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -5857,6 +5874,7 @@ void WisteriaView::EditChernoffPlot(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertLinePlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Line Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertLinePlotDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -5931,6 +5949,7 @@ void WisteriaView::EditLinePlot(const Wisteria::Graphs::Graph2D& graph, Wisteria
 //-------------------------------------------
 void WisteriaView::OnInsertMultiSeriesLinePlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Multi-Series Line Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertMultiSeriesLinePlotDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6006,6 +6025,7 @@ void WisteriaView::EditMultiSeriesLinePlot(const Wisteria::Graphs::Graph2D& grap
 //-------------------------------------------
 void WisteriaView::OnInsertWCurvePlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert W-Curve Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertWCurveDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6081,6 +6101,7 @@ void WisteriaView::EditWCurvePlot(const Wisteria::Graphs::Graph2D& graph, Wister
 //-------------------------------------------
 void WisteriaView::OnInsertLRRoadmap([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Linear Regression Roadmap") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertLRRoadmapDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6156,6 +6177,7 @@ void WisteriaView::EditLRRoadmap(const Wisteria::Graphs::Graph2D& graph, Wisteri
 //-------------------------------------------
 void WisteriaView::OnInsertProConRoadmap([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Pro && Con Roadmap") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertProConRoadmapDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6231,6 +6253,7 @@ void WisteriaView::EditProConRoadmap(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertGanttChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Gantt Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertGanttChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6305,6 +6328,7 @@ void WisteriaView::EditGanttChart(Wisteria::Graphs::Graph2D& graph, Wisteria::Ca
 //-------------------------------------------
 void WisteriaView::OnInsertCandlestickPlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Candlestick Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertCandlestickPlotDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6374,6 +6398,7 @@ void WisteriaView::EditCandlestickPlot(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertSankeyDiagram([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Sankey Diagram") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertSankeyDiagramDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6445,6 +6470,7 @@ void WisteriaView::EditSankeyDiagram(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertBoxPlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Box Plot") };
     StagedGraphCanvas staged{ this };
     auto* doc = dynamic_cast<WisteriaDoc*>(GetDocument());
     if (doc == nullptr)
@@ -6532,6 +6558,7 @@ void WisteriaView::EditBoxPlot(Wisteria::Graphs::Graph2D& graph, Wisteria::Canva
 //-------------------------------------------
 void WisteriaView::OnInsertCatBarChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Bar Chart") };
     StagedGraphCanvas staged{ this };
     auto* doc = dynamic_cast<WisteriaDoc*>(GetDocument());
     if (doc == nullptr)
@@ -6619,6 +6646,7 @@ void WisteriaView::EditCatBarChart(Wisteria::Graphs::Graph2D& graph, Wisteria::C
 //-------------------------------------------
 void WisteriaView::OnInsertLikertChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Likert Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertLikertDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6694,6 +6722,7 @@ void WisteriaView::EditLikertChart(const Wisteria::Graphs::Graph2D& graph, Wiste
 //-------------------------------------------
 void WisteriaView::OnInsertHeatMap([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Heat Map") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertHeatMapDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6768,6 +6797,7 @@ void WisteriaView::EditHeatMap(const Wisteria::Graphs::Graph2D& graph, Wisteria:
 //-------------------------------------------
 void WisteriaView::OnInsertMatrixHeatMap([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Matrix Heat Map") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertMatrixHeatMapDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6843,6 +6873,7 @@ void WisteriaView::EditMatrixHeatMap(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertHistogram([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Histogram") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertHistogramDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6917,6 +6948,7 @@ void WisteriaView::EditHistogram(const Wisteria::Graphs::Graph2D& graph, Wisteri
 //-------------------------------------------
 void WisteriaView::OnInsertScaleChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Scale Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertScaleChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -6991,6 +7023,7 @@ void WisteriaView::EditScaleChart(const Wisteria::Graphs::Graph2D& graph, Wister
 //-------------------------------------------
 void WisteriaView::OnInsertWordCloud([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Word Cloud") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertWordCloudDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7023,6 +7056,7 @@ void WisteriaView::OnInsertWordCloud([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnInsertChoroplethMap([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Choropleth Map") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertChoroplethMapDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7172,6 +7206,7 @@ void WisteriaView::EditWordCloud(const Wisteria::Graphs::Graph2D& graph, Wisteri
 //-------------------------------------------
 void WisteriaView::OnInsertWLSparkline([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Win/Loss Sparkline") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertWLSparklineDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7247,6 +7282,7 @@ void WisteriaView::EditWLSparkline(const Wisteria::Graphs::Graph2D& graph, Wiste
 //-------------------------------------------
 void WisteriaView::OnInsertStemAndLeaf([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Stem-and-Leaf Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertStemAndLeafDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7322,6 +7358,7 @@ void WisteriaView::EditStemAndLeaf(const Wisteria::Graphs::Graph2D& graph, Wiste
 //-------------------------------------------
 void WisteriaView::OnInsertPieChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Pie Chart") };
     StagedGraphCanvas staged{ this };
     auto* doc = dynamic_cast<WisteriaDoc*>(GetDocument());
     if (doc == nullptr)
@@ -7409,6 +7446,7 @@ void WisteriaView::EditPieChart(const Wisteria::Graphs::Graph2D& graph, Wisteria
 //-------------------------------------------
 void WisteriaView::OnInsertWaffleChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Waffle Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertWaffleChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7486,6 +7524,7 @@ void WisteriaView::EditWaffleChart(const Wisteria::Graphs::Graph2D& graph, Wiste
 //-------------------------------------------
 void WisteriaView::OnInsertRaceTrackChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Race Track Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertRaceTrackChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7562,6 +7601,7 @@ void WisteriaView::EditRaceTrackChart(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertNightingaleRoseChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Nightingale Rose Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertNightingaleRoseChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7639,6 +7679,7 @@ void WisteriaView::EditNightingaleRoseChart(const Wisteria::Graphs::Graph2D& gra
 //-------------------------------------------
 void WisteriaView::OnInsertBulletChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Bullet Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertBulletChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7708,6 +7749,7 @@ void WisteriaView::EditBulletChart(const Wisteria::Graphs::Graph2D& graph, Wiste
 //-------------------------------------------
 void WisteriaView::OnInsertIshikawaDiagram([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Ishikawa Diagram") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertIshikawaDiagramDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7783,6 +7825,7 @@ void WisteriaView::EditIshikawaDiagram(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertRunChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Run Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertRunChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7858,6 +7901,7 @@ void WisteriaView::EditRunChart(const Wisteria::Graphs::Graph2D& graph, Wisteria
 //-------------------------------------------
 void WisteriaView::OnInsertWaterfallChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Waterfall Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertWaterfallChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7927,6 +7971,7 @@ void WisteriaView::EditWaterfallChart(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertFunnelChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Funnel Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertFunnelChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -7996,6 +8041,7 @@ void WisteriaView::EditFunnelChart(const Wisteria::Graphs::Graph2D& graph, Wiste
 //-------------------------------------------
 void WisteriaView::OnInsertDuBoisSpiralChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Du Bois Spiral Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertDuBoisSpiralChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -8065,6 +8111,7 @@ void WisteriaView::EditDuBoisSpiralChart(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertDuelingPieChart([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Dueling Pie Chart") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertDuelingPieChartDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -8134,6 +8181,7 @@ void WisteriaView::EditDuelingPieChart(const Wisteria::Graphs::Graph2D& graph,
 //-------------------------------------------
 void WisteriaView::OnInsertPictograph([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Pictograph") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertPictographDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -8202,6 +8250,7 @@ void WisteriaView::EditPictograph(const Wisteria::Graphs::Graph2D& graph, Wister
 //-------------------------------------------
 void WisteriaView::OnInsertWilmarthBridgePlot([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Wilmarth Bridge Plot") };
     StagedGraphCanvas staged{ this };
 
     Wisteria::UI::InsertWilmarthBridgePlotDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
@@ -8278,6 +8327,7 @@ void WisteriaView::EditWilmarthBridgePlot(const Wisteria::Graphs::Graph2D& graph
 //-------------------------------------------
 void WisteriaView::OnInsertLabel([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Label") };
     auto* canvas = EnsureActivePage();
     if (canvas == nullptr)
         {
@@ -8304,6 +8354,7 @@ void WisteriaView::OnInsertLabel([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnInsertKpiCard([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert KPI Card") };
     auto* canvas = EnsureActivePage();
     if (canvas == nullptr)
         {
@@ -8463,6 +8514,7 @@ void WisteriaView::EditLabel(const Wisteria::GraphItems::Label& label, Wisteria:
 //-------------------------------------------
 void WisteriaView::OnInsertSpacer([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Spacer") };
     auto* canvas = EnsureActivePage();
     if (canvas == nullptr)
         {
@@ -8494,6 +8546,7 @@ void WisteriaView::OnInsertSpacer([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnInsertDivider(wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Divider") };
     auto* canvas = EnsureActivePage();
     if (canvas == nullptr)
         {
@@ -8542,6 +8595,7 @@ void WisteriaView::OnInsertDivider(wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnInsertImage([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Image") };
     auto* canvas = EnsureActivePage();
     if (canvas == nullptr)
         {
@@ -8617,6 +8671,7 @@ void WisteriaView::EditImage(Wisteria::GraphItems::Image& image, Wisteria::Canva
 //-------------------------------------------
 void WisteriaView::OnInsertShape([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Shape") };
     auto* canvas = EnsureActivePage();
     if (canvas == nullptr)
         {
@@ -8698,6 +8753,7 @@ void WisteriaView::EditFillableShape(const Wisteria::GraphItems::FillableShape& 
 //-------------------------------------------
 void WisteriaView::OnInsertCommonAxis([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Axis") };
     auto* canvas = EnsureActivePage();
     if (canvas == nullptr)
         {

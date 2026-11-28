@@ -16,9 +16,11 @@
 #include <algorithm>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <vector>
 #include <wx/aui/auibar.h>
+#include <wx/cmdproc.h>
 #include <wx/datetime.h>
 #include <wx/docview.h>
 #include <wx/grid.h>
@@ -606,6 +608,87 @@ class WisteriaView final : public wxView
     /// @returns @c true if the project was rebuilt intact.
     bool RebuildFromSnapshot(const wxString& projectJson);
 
+    /// @brief The serialized state of the project, which undo and redo restore.
+    struct ProjectSnapshot
+        {
+        /// @brief The project's JSON.
+        wxString m_json;
+        /// @brief The project's name (the JSON uses the file's name if this is empty).
+        wxString m_name;
+
+        /// @private
+        [[nodiscard]]
+        bool operator==(const ProjectSnapshot&) const = default;
+        };
+
+    /// @brief An undoable edit, which swaps the project between two snapshots.
+    class ProjectSnapshotCommand final : public wxCommand
+        {
+      public:
+        /// @brief Constructor.
+        /// @param view The view whose project is restored.
+        /// @param name The edit's name, shown in the Undo and Redo labels.
+        /// @param before The project before the edit.
+        /// @param after The project after the edit.
+        ProjectSnapshotCommand(WisteriaView* view, const wxString& name,
+                               std::shared_ptr<const ProjectSnapshot> before,
+                               std::shared_ptr<const ProjectSnapshot> after)
+            : wxCommand(true, name), m_view(view), m_before(std::move(before)),
+              m_after(std::move(after))
+            {
+            }
+
+        /// @private
+        bool Do() final;
+        /// @private
+        bool Undo() final;
+
+      private:
+        WisteriaView* m_view{ nullptr };
+        std::shared_ptr<const ProjectSnapshot> m_before;
+        std::shared_ptr<const ProjectSnapshot> m_after;
+        // the first Do() is the edit itself, which is already applied
+        bool m_applied{ false };
+        };
+
+    /// @brief Records the edits made during its lifetime as one undoable command.
+    /// @details Nothing is recorded if the project didn't change (e.g., a dialog was
+    ///     canceled). Only the outermost scope records if scopes are nested.
+    class UndoScope
+        {
+      public:
+        /// @brief Constructor, which takes a snapshot of the project.
+        /// @param view The view whose project is being edited.
+        /// @param name The edit's name, shown in the Undo and Redo labels.
+        UndoScope(WisteriaView* view, wxString name);
+        /// @private
+        UndoScope(const UndoScope&) = delete;
+        /// @private
+        UndoScope& operator=(const UndoScope&) = delete;
+        /// @private
+        ~UndoScope();
+
+      private:
+        WisteriaView* m_view{ nullptr };
+        wxString m_name;
+        std::shared_ptr<const ProjectSnapshot> m_before;
+        };
+
+    /// @returns A snapshot of the project, or null if it could not be serialized.
+    /// @note If the project hasn't changed since the last snapshot, then that
+    ///     snapshot is returned (so that adjacent commands share it).
+    [[nodiscard]]
+    std::shared_ptr<const ProjectSnapshot> TakeSnapshot();
+    /// @brief Rebuilds the project from a snapshot, for undo and redo.
+    /// @param snapshot The snapshot to restore.
+    /// @returns @c false if a reload is already underway.
+    bool RestoreSnapshot(const ProjectSnapshot& snapshot);
+    /// @brief Marks the document as modified unless the undo history
+    ///     is back at where the project was last saved.
+    void SyncModifiedWithUndoHistory();
+    /// @brief Removes all undo and redo commands.
+    void ClearUndoHistory();
+
     /// @brief Starts or stops polling the project's local dataset files for changes.
     /// @details The setting is stored in the project, so it is saved with it.
     /// @param enable Whether polling should be active.
@@ -915,6 +998,10 @@ class WisteriaView final : public wxView
     bool m_refreshPending{ false };
     // loading the project changed linked filtered graphs' values
     bool m_filtersSyncedOnLoad{ false };
+    // how many UndoScopes are open
+    size_t m_undoScopeDepth{ 0 };
+    // the last snapshot taken, which the next command's "before" can share
+    std::shared_ptr<const ProjectSnapshot> m_lastSnapshot;
 
     Wisteria::ReportBuilder m_reportBuilder;
     std::vector<Wisteria::Canvas*> m_pages;

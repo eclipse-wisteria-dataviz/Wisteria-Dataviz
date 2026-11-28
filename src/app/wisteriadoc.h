@@ -12,6 +12,7 @@
 #include "../reporting/reportbuilder.h"
 #include "../wxSimpleJSON/src/wxSimpleJSON.h"
 #include <optional>
+#include <wx/cmdproc.h>
 #include <wx/docview.h>
 #include <wx/filename.h>
 #include <wx/wx.h>
@@ -46,8 +47,8 @@ class WisteriaDoc final : public wxDocument
     bool SaveProject(const wxString& filePath) const;
 
     /// @brief Serializes the current in-memory project to a JSON string.
-    /// @param filePath The project file path that dataset paths are written relative to.
-    ///     If empty, dataset paths are written as absolute paths.
+    /// @param filePath The project file path that file paths are written relative to.
+    ///     If empty, file paths are written as absolute paths.
     /// @returns The project's JSON, or @c std::nullopt if it could not be serialized.
     [[nodiscard]]
     std::optional<wxString> SerializeProject(const wxString& filePath) const;
@@ -83,6 +84,18 @@ class WisteriaDoc final : public wxDocument
     bool OnNewDocument() override;
     bool OnOpenDocument(const wxString& filename) override;
     bool DoSaveDocument(const wxString& filename) override;
+
+    wxCommandProcessor* OnCreateCommandProcessor() override
+        {
+        return new wxCommandProcessor{ MAX_UNDO_COUNT };
+        }
+
+    // the number of edits that can be undone
+    constexpr static int MAX_UNDO_COUNT{ 50 };
+
+    // while serializing, the file that paths are written relative to
+    // (empty to write absolute paths)
+    mutable std::optional<wxString> m_serializeBasePath;
 
     // page item save helpers
     [[nodiscard]]

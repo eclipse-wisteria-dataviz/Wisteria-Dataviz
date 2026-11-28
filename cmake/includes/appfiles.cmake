@@ -12,6 +12,7 @@ SET(APP_WISTERIA_SRC
     src/app/wisteriaview.cpp
     src/app/wisteriaview_analyses.cpp
     src/app/wisteriaview_edit_data.cpp
+    src/app/wisteriaview_undo.cpp
     src/base/axis.cpp
     src/base/brushes.cpp
     src/base/canvas.cpp

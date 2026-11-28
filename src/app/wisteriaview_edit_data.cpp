@@ -141,6 +141,7 @@ void WisteriaView::PopulateConstantsGrid()
 //-------------------------------------------
 void WisteriaView::OnConstantEdited(wxGridEvent& event)
     {
+    const UndoScope undo{ this, _(L"Edit Constant") };
     const int row = event.GetRow();
     const int col = event.GetCol();
 
@@ -300,6 +301,7 @@ void WisteriaView::OnConstantEdited(wxGridEvent& event)
 //-------------------------------------------
 void WisteriaView::OnAddConstant([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Add Constant") };
     const int newRow = m_constantsGrid->GetNumberRows();
     m_constantsGrid->AppendRows(1);
 
@@ -320,6 +322,7 @@ void WisteriaView::OnAddConstant([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnDeleteConstant([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Delete Constants") };
     std::set<int> selectedRows;
 
     // rows where the entire row was selected (via labels)
@@ -428,6 +431,7 @@ void WisteriaView::OnEditDatasetFile([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnEditDataset([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Edit Dataset") };
     // get the selected dataset
     const auto [parentFolder, subItem] = m_sideBar->GetSelectedSubItemId();
     if (m_sideBar->GetSelectedFolder() != 0 || !subItem)
@@ -725,6 +729,7 @@ void WisteriaView::OnEditDataset([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnDeleteDataset([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Delete Dataset") };
     // verify a dataset is selected in the Data folder
     const auto [parentFolder, subItem] = m_sideBar->GetSelectedSubItemId();
     if (m_sideBar->GetSelectedFolder() != 0 || !subItem)
@@ -882,6 +887,7 @@ void WisteriaView::OnDeleteDataset([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnInsertDataset([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Insert Dataset") };
     wxFileDialog fileDlg(m_frame, _(L"Select Dataset"), wxString{}, wxString{},
                          Wisteria::Data::Dataset::GetDataFileFilter(),
                          wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_PREVIEW);
@@ -957,6 +963,7 @@ void WisteriaView::OnInsertDataset([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnPivotWider([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Pivot Wider") };
     if (m_reportBuilder.GetDatasets().empty())
         {
         wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
@@ -1011,6 +1018,7 @@ void WisteriaView::OnPivotWider([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnPivotLonger([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Pivot Longer") };
     if (m_reportBuilder.GetDatasets().empty())
         {
         wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
@@ -1064,6 +1072,7 @@ void WisteriaView::OnPivotLonger([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnSubsetDataset([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Subset Dataset") };
     if (m_reportBuilder.GetDatasets().empty())
         {
         wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
@@ -1125,6 +1134,7 @@ void WisteriaView::OnSubsetDataset([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnJoinDataset([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Join Datasets") };
     if (m_reportBuilder.GetDatasets().size() < 2)
         {
         wxMessageBox(_(L"Please import at least two datasets first."), _(L"Not Enough Datasets"),

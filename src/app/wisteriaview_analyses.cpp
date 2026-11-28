@@ -302,6 +302,7 @@ void WisteriaView::UpdateAnalysisButtonStates() const
 //-------------------------------------------
 void WisteriaView::OnDescriptiveStatistics([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Descriptive Statistics") };
     if (m_reportBuilder.GetDatasets().empty())
         {
         wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
@@ -334,6 +335,7 @@ void WisteriaView::OnDescriptiveStatistics([[maybe_unused]] wxCommandEvent& even
 //-------------------------------------------
 void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Edit Analysis") };
     auto* window = GetSelectedAnalysisWindow();
     if (window == nullptr)
         {
@@ -415,6 +417,7 @@ void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnDeleteAnalysis([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Delete Analysis") };
     auto* window = GetSelectedAnalysisWindow();
     if (window == nullptr)
         {
