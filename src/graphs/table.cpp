@@ -250,6 +250,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Table, Wisteria::Graphs::Graph2D)
         m_dataSize = std::make_pair(data->GetRowCount() + 1, // include the column name
                                     columns.size());
 
+        // the ID column can be shown, like any other column
+        const auto isIdColumn = [&data](const wxString& colName)
+        { return data->HasValidIdData() && data->GetIdColumn().GetName().CmpNoCase(colName) == 0; };
+
         if (transpose)
             {
             SetTableSize(columns.size(), data->GetRowCount() + 1);
@@ -260,8 +264,16 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Table, Wisteria::Graphs::Graph2D)
                 {
                 // the row header
                 GetCell(currentRow, 0).m_value = colName;
-                if (auto continuousCol = data->GetContinuousColumn(colName);
-                    continuousCol != data->GetContinuousColumns().cend())
+                if (isIdColumn(colName))
+                    {
+                    const auto& idCol = data->GetIdColumn();
+                    for (size_t i = 0; i < idCol.GetValues().size(); ++i)
+                        {
+                        GetCell(currentRow, i + 1).m_value = idCol.GetValue(i);
+                        }
+                    }
+                else if (auto continuousCol = data->GetContinuousColumn(colName);
+                         continuousCol != data->GetContinuousColumns().cend())
                     {
                     for (size_t i = 0; i < continuousCol->GetValues().size(); ++i)
                         {
@@ -304,8 +316,16 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Table, Wisteria::Graphs::Graph2D)
                 {
                 // the column header
                 GetCell(0, currentColumn).m_value = colName;
-                if (auto continuousCol = data->GetContinuousColumn(colName);
-                    continuousCol != data->GetContinuousColumns().cend())
+                if (isIdColumn(colName))
+                    {
+                    const auto& idCol = data->GetIdColumn();
+                    for (size_t i = 0; i < idCol.GetValues().size(); ++i)
+                        {
+                        GetCell(i + 1, currentColumn).m_value = idCol.GetValue(i);
+                        }
+                    }
+                else if (auto continuousCol = data->GetContinuousColumn(colName);
+                         continuousCol != data->GetContinuousColumns().cend())
                     {
                     for (size_t i = 0; i < continuousCol->GetValues().size(); ++i)
                         {
