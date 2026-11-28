@@ -105,18 +105,38 @@ void WisteriaView::RemoveAnalysisFromSection(AnalysisResultsWindow* window)
 //-------------------------------------------
 wxString WisteriaView::GetUniqueAnalysisName(const wxString& name, const wxString& ignoreGuid) const
     {
-    // page tables refer to an analysis's results by its name, the same as a dataset,
-    // so the name can't match a dataset either
+    // Page tables refer to an analysis's results by name, the same as a dataset,
+    // so the name can't match a dataset or another analysis's result table.
+    // Its own extra tables will be named "<name> - <table>", but aren't known until
+    // it runs. So, another analysis named "<name> - ..." also rules the name out.
     const auto isNameTaken = [this, &ignoreGuid](const wxString& label)
     {
+        const wxString tablePrefix{ label + L" - " };
         return m_reportBuilder.GetDatasets().contains(label) ||
-               std::ranges::any_of(m_reportBuilder.GetAnalyses(),
-                                   [&ignoreGuid, &label](const auto& analysis)
-                                   {
-                                       return analysis != nullptr &&
-                                              analysis->GetGuid() != ignoreGuid &&
-                                              analysis->GetName().CmpNoCase(label) == 0;
-                                   });
+               std::ranges::any_of(
+                   m_reportBuilder.GetAnalyses(),
+                   [&ignoreGuid, &label, &tablePrefix](const auto& analysis)
+                   {
+                       if (analysis == nullptr || analysis->GetGuid() == ignoreGuid)
+                           {
+                           return false;
+                           }
+                       if (analysis->GetName().Lower().starts_with(tablePrefix.Lower()))
+                           {
+                           return true;
+                           }
+                       const size_t tableCount{ std::max<size_t>(1,
+                                                                 analysis->GetResults().size()) };
+                       for (size_t i = 0; i < tableCount; ++i)
+                           {
+                           if (Wisteria::ReportBuilder::GetAnalysisResultName(*analysis, i)
+                                   .CmpNoCase(label) == 0)
+                               {
+                               return true;
+                               }
+                           }
+                       return false;
+                   });
     };
 
     if (!isNameTaken(name))
