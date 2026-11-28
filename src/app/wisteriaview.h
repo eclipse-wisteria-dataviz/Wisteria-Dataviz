@@ -202,8 +202,11 @@ class WisteriaView final : public wxView
 
     /// @brief Builds the project UI from @p filename.
     /// @param filename The project file to load (empty for a new project).
+    /// @param jsonText The project's JSON, which is loaded instead of the file.
+    ///     Relative paths in it are resolved against @p filename.
     /// @returns @c true if the project loaded successfully.
-    bool LoadProject(const wxString& filename);
+    bool LoadProject(const wxString& filename,
+                     const std::optional<wxString>& jsonText = std::nullopt);
 
     bool OnCreate(wxDocument* doc, long flags) final;
 
@@ -597,6 +600,11 @@ class WisteriaView final : public wxView
     /// @brief Serializes the in-memory project, tears it down, and rebuilds it from
     ///     that serialization, preserving the current sidebar selection and sash position.
     void ReloadProject();
+    /// @brief Tears down the project and rebuilds it from @p projectJson,
+    ///     preserving the current sidebar selection and sash position.
+    /// @param projectJson The project's JSON.
+    /// @returns @c true if the project was rebuilt intact.
+    bool RebuildFromSnapshot(const wxString& projectJson);
 
     /// @brief Starts or stops polling the project's local dataset files for changes.
     /// @details The setting is stored in the project, so it is saved with it.

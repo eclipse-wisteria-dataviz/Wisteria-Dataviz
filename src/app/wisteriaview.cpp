@@ -883,9 +883,12 @@ void WisteriaView::ShowSideBar(const bool show)
     }
 
 //-------------------------------------------
-bool WisteriaView::LoadProject(const wxString& filename)
+bool WisteriaView::LoadProject(const wxString& filename,
+                               const std::optional<wxString>& jsonText /*= std::nullopt*/)
     {
     m_filtersSyncedOnLoad = false;
+
+    const bool hasProject{ !filename.empty() || jsonText.has_value() };
 
     // set up sidebar image list from the app's persistent list
     m_sideBar->SetImageList(wxGetApp().GetProjectSideBarImageList());
@@ -898,7 +901,7 @@ bool WisteriaView::LoadProject(const wxString& filename)
 
     bool loadedClean = true;
 
-    if (!filename.empty())
+    if (hasProject)
         {
         // offer to locate any datasets that are no longer where the project expects
         m_reportBuilder.SetMissingDatasetResolver(
@@ -928,7 +931,10 @@ bool WisteriaView::LoadProject(const wxString& filename)
             {
             const wxBusyCursor busyCursor;
             // load the JSON configuration file
-            m_pages = m_reportBuilder.LoadConfigurationFile(filename, m_workArea);
+            m_pages =
+                jsonText.has_value() ?
+                    m_reportBuilder.LoadConfiguration(jsonText.value(), filename, m_workArea) :
+                    m_reportBuilder.LoadConfigurationFile(filename, m_workArea);
             m_reportBuilder.SetMissingDatasetResolver({});
             for (auto* page : m_pages)
                 {
@@ -1042,7 +1048,7 @@ bool WisteriaView::LoadProject(const wxString& filename)
                 }
         });
 
-    if (!filename.empty())
+    if (hasProject)
         {
         // add datasets as subitems under "Data" in the order they were loaded
         const auto& importOpts = m_reportBuilder.GetDatasetImportOptions();
@@ -1229,33 +1235,18 @@ void WisteriaView::ReloadProject()
     m_isProcessing = true;
     wxON_BLOCK_EXIT_SET(m_isProcessing, false);
 
-    // Serialize next to the real project file so dataset paths (written relative to
-    // the output file's directory) resolve the same way on reload. Never-saved
-    // projects fall back to the system temp directory.
-    const wxString projectPath = doc->GetFilename();
-    const wxString tempPrefix = projectPath.empty() ?
-                                    wxString{ L"wisteria_reload" } :
-                                    wxFileName{ projectPath }.GetPathWithSep() + L"wisteria_reload";
-    const wxString tempPath = wxFileName::CreateTempFileName(tempPrefix);
-    bool savedTemp{ false };
+    std::optional<wxString> projectJson;
     wxString saveError;
-    if (!tempPath.empty())
+    try
         {
-        try
-            {
-            savedTemp = doc->SaveProject(tempPath);
-            }
-        catch (const std::exception& exc)
-            {
-            saveError = wxString::FromUTF8(exc.what());
-            }
+        projectJson = doc->SerializeProject(doc->GetFilename());
         }
-    if (!savedTemp)
+    catch (const std::exception& exc)
         {
-        if (!tempPath.empty())
-            {
-            wxRemoveFile(tempPath);
-            }
+        saveError = wxString::FromUTF8(exc.what());
+        }
+    if (!projectJson.has_value())
+        {
         wxMessageBox(saveError.empty() ?
                          _(L"Unable to reload the project after the change.") :
                          wxString::Format(
@@ -1264,25 +1255,47 @@ void WisteriaView::ReloadProject()
         return;
         }
 
+    // an unnamed project is serialized with its file's name
+    const wxString projectName = m_reportBuilder.GetName();
+    const bool reloadedClean{ RebuildFromSnapshot(projectJson.value()) };
+    m_reportBuilder.SetName(projectName);
+
+    // Only mark the document as modified if the rebuild is intact. If part of the
+    // project failed to load, then it isn't marked so that the user isn't prompted
+    // to save the incomplete project over the file.
+    if (reloadedClean)
+        {
+        doc->Modify(true);
+        }
+    else
+        {
+        wxMessageBox(_(L"The project could not be fully reloaded after the change.\n\n"
+                       "It has not been marked as modified, so the project is unchanged. "
+                       "Close the project without saving to keep that version."),
+                     _(L"Reload Incomplete"), wxOK | wxICON_WARNING, m_frame);
+        }
+    }
+
+//-------------------------------------------
+bool WisteriaView::RebuildFromSnapshot(const wxString& projectJson)
+    {
+    const auto* doc = dynamic_cast<const WisteriaDoc*>(GetDocument());
+    if (doc == nullptr)
+        {
+        return false;
+        }
+
     // remember what the user was looking at
     const wxString selectedLabel = m_sideBar->GetSelectedLabel();
     const auto selectedFolder = m_sideBar->GetSelectedFolder();
     const int sashPos = (m_splitter != nullptr) ? m_splitter->GetSashPosition() : 0;
-    // SaveProject() names an unnamed project after the file it writes, which here is
-    // the temporary copy, so the project would come back named "wisteria_reload..."
-    const wxString projectName = m_reportBuilder.GetName();
 
     bool reloadedClean{ false };
         {
         wxWindowUpdateLocker noUpdate{ m_frame };
 
         TearDownProject();
-        reloadedClean = LoadProject(tempPath);
-
-        // the temporary copy's name is not the project's name
-        m_reportBuilder.SetName(projectName);
-
-        wxRemoveFile(tempPath);
+        reloadedClean = LoadProject(doc->GetFilename(), projectJson);
 
         // restore the previous selection
         if (const auto [folderIdx, subIdx] = m_sideBar->FindSubItem(selectedLabel);
@@ -1301,22 +1314,9 @@ void WisteriaView::ReloadProject()
             }
         }
 
-    // Only flag the document dirty when the rebuild came back intact. A degraded
-    // reload leaves an in-memory project that is worse than what is on disk, so
-    // marking it modified would invite a reflexive save over the good file.
-    if (reloadedClean)
-        {
-        doc->Modify(true);
-        }
-    else
-        {
-        wxMessageBox(_(L"The project could not be fully reloaded after the change.\n\n"
-                       "It has not been marked as modified, so the file on disk is unchanged. "
-                       "Close the project without saving to keep that version."),
-                     _(L"Reload Incomplete"), wxOK | wxICON_WARNING, m_frame);
-        }
-
     SnapshotSourceFiles();
+
+    return reloadedClean;
     }
 
 //-------------------------------------------
