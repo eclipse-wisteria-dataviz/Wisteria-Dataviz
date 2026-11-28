@@ -54,7 +54,8 @@ namespace Wisteria::UI
 
         datasetSizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Dataset:")),
                           wxSizerFlags{}.CenterVertical());
-        auto* datasetChoice = CreateDatasetChoice(optionsPage);
+        // a table can also show an analysis's results
+        auto* datasetChoice = CreateDatasetChoice(optionsPage, true);
         datasetSizer->Add(datasetChoice);
 
         optionsSizer->Add(datasetSizer, wxSizerFlags{}.Border());
@@ -447,7 +448,16 @@ namespace Wisteria::UI
         LoadGraphOptions(graph);
 
         // select the dataset by name from the property template
-        SelectDataset(table->GetPropertyTemplate(L"dataset"));
+        // (or, for an analysis's results, by the analysis's current name)
+        wxString datasetName{ table->GetPropertyTemplate(L"dataset") };
+        if (const auto linkedResult = ReportBuilder::GetLinkedAnalysisResult(*table);
+            linkedResult.has_value() && GetReportBuilder() != nullptr)
+            {
+            datasetName = GetReportBuilder()
+                              ->GetAnalysisResultName(linkedResult.value())
+                              .value_or(datasetName);
+            }
+        SelectDataset(datasetName);
 
         // restore variable selection mode from property template. the template
         // may be a raw string formula ("{{Everything()}}"), a JSON array of
@@ -1441,6 +1451,11 @@ namespace Wisteria::UI
         else
             {
             table->SetPropertyTemplate(L"dataset", GetSelectedDatasetName());
+            }
+        // link the table to the analysis if it shows an analysis's results
+        if (GetReportBuilder() != nullptr)
+            {
+            GetReportBuilder()->LinkToAnalysisResult(*table, GetSelectedDatasetName());
             }
 
         if (!varFormula.empty())

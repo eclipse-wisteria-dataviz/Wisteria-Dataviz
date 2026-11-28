@@ -105,9 +105,12 @@ void WisteriaView::RemoveAnalysisFromSection(AnalysisResultsWindow* window)
 //-------------------------------------------
 wxString WisteriaView::GetUniqueAnalysisName(const wxString& name, const wxString& ignoreGuid) const
     {
+    // page tables refer to an analysis's results by its name, the same as a dataset,
+    // so the name can't match a dataset either
     const auto isNameTaken = [this, &ignoreGuid](const wxString& label)
     {
-        return std::ranges::any_of(m_reportBuilder.GetAnalyses(),
+        return m_reportBuilder.GetDatasets().contains(label) ||
+               std::ranges::any_of(m_reportBuilder.GetAnalyses(),
                                    [&ignoreGuid, &label](const auto& analysis)
                                    {
                                        return analysis != nullptr &&
@@ -156,6 +159,40 @@ void WisteriaView::RunAnalysisAndReport(const size_t index)
         wxMessageBox(wxString::FromUTF8(exc.what()), _(L"Analysis Error"), wxOK | wxICON_WARNING,
                      m_frame);
         }
+    }
+
+//-------------------------------------------
+std::vector<Wisteria::Graphs::Table*>
+WisteriaView::GetPageTablesUsingAnalysis(const wxString& guid) const
+    {
+    std::vector<Wisteria::Graphs::Table*> tables;
+    for (const auto* page : m_pages)
+        {
+        if (page == nullptr)
+            {
+            continue;
+            }
+        const auto [rowCount, colCount] = page->GetFixedObjectsGridSize();
+        for (size_t row = 0; row < rowCount; ++row)
+            {
+            for (size_t col = 0; col < colCount; ++col)
+                {
+                auto* table =
+                    dynamic_cast<Wisteria::Graphs::Table*>(page->GetFixedObject(row, col).get());
+                if (table == nullptr)
+                    {
+                    continue;
+                    }
+                if (const auto linkedResult =
+                        Wisteria::ReportBuilder::GetLinkedAnalysisResult(*table);
+                    linkedResult.has_value() && linkedResult->m_guid == guid)
+                    {
+                    tables.push_back(table);
+                    }
+                }
+            }
+        }
+    return tables;
     }
 
 //-------------------------------------------
@@ -271,6 +308,14 @@ void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
     m_workArea->Layout();
 
     GetDocument()->Modify(true);
+
+    // Rebuild the page tables from the new results. They are linked by the analysis's GUID,
+    // so saving them (which the reload does) writes the analysis's new name if it was renamed.
+    // This recreates the windows, so nothing here can be used afterward.
+    if (!GetPageTablesUsingAnalysis(analysis->GetGuid()).empty())
+        {
+        ReloadProject();
+        }
     }
 
 //-------------------------------------------
@@ -281,8 +326,21 @@ void WisteriaView::OnDeleteAnalysis([[maybe_unused]] wxCommandEvent& event)
         {
         return;
         }
-    if (wxMessageBox(_(L"Are you sure you want to delete this analysis?"), _(L"Delete Analysis"),
-                     wxYES_NO | wxICON_QUESTION, m_frame) == wxYES)
+    wxString message{ _(L"Are you sure you want to delete this analysis?") };
+    if (const auto tableCount = GetPageTablesUsingAnalysis(window->GetGuid()).size();
+        tableCount > 0)
+        {
+        message = wxString::Format(
+            wxPLURAL(L"%zu table on a page shows this analysis's results. It will not "
+                     "load once the analysis is deleted.\n\nAre you sure you want to "
+                     "delete this analysis?",
+                     L"%zu tables on pages show this analysis's results. They will not "
+                     "load once the analysis is deleted.\n\nAre you sure you want to "
+                     "delete this analysis?",
+                     tableCount),
+            tableCount);
+        }
+    if (wxMessageBox(message, _(L"Delete Analysis"), wxYES_NO | wxICON_QUESTION, m_frame) == wxYES)
         {
         RemoveAnalysisFromSection(window);
         }

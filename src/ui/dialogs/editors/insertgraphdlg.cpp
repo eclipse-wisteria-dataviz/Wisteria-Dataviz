@@ -2228,7 +2228,8 @@ namespace Wisteria::UI
         }
 
     //-------------------------------------------
-    wxChoice* InsertGraphDlg::CreateDatasetChoice(wxWindow* parent)
+    wxChoice* InsertGraphDlg::CreateDatasetChoice(wxWindow* parent,
+                                                  const bool includeAnalysisResults)
         {
         m_datasetChoice = new wxChoice(parent, ID_DATASET_CHOICE);
 
@@ -2238,6 +2239,14 @@ namespace Wisteria::UI
                 {
                 m_datasetNames.push_back(name);
                 m_datasetChoice->Append(name);
+                }
+            if (includeAnalysisResults)
+                {
+                for (const auto& name : GetReportBuilder()->GetAnalysisResultNames())
+                    {
+                    m_datasetNames.push_back(name);
+                    m_datasetChoice->Append(name);
+                    }
                 }
             }
         if (!m_datasetNames.empty())
@@ -2276,9 +2285,8 @@ namespace Wisteria::UI
             return nullptr;
             }
 
-        const auto& datasets = GetReportBuilder()->GetDatasets();
-        const auto foundPos = datasets.find(name);
-        return (foundPos != datasets.cend()) ? foundPos->second : nullptr;
+        // this includes analysis result tables, which only some dialogs list
+        return GetReportBuilder()->FindDataset(name);
         }
 
     //-------------------------------------------

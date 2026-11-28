@@ -248,7 +248,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
           { return IsDatasetSelected() && GetSelectedDatasetLocalFilePath().has_value(); } },
         { ID_EDIT_PAGE, [this]() { return IsPageSelected(); } },
         { ID_REARRANGE_PAGES, [this]() { return m_pages.size() >= 2; } },
-        { ID_COPY_GRAPH_TO_PAGE, [this]() { return CanCopyGraphToPage(); } },
+        { ID_COPY_GRAPH_TO_PAGE, [this]() { return CanCopyToPage(); } },
         { ID_GOTO_DATASOURCE, [this]() { return IsGraphSelected(); } },
         { ID_FILTER_CHOICES, [this]() { return GetSelectedFilterableGraph() != nullptr; } },
         { ID_EXPORT_ANALYSIS, [this]() { return GetSelectedAnalysisWindow() != nullptr; } },
@@ -629,7 +629,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertDivider, this, ID_NEW_DIVIDER_VERTICAL_DOUBLE);
 
     // bind graph and source buttons
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnCopyGraphToPage, this,
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnCopyToPage, this,
                   ID_COPY_GRAPH_TO_PAGE);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnGoToDatasource, this,
                   ID_GOTO_DATASOURCE);
@@ -659,7 +659,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertShape, this, ID_NEW_SHAPE);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertCommonAxis, this, ID_NEW_COMMON_AXIS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertSpacer, this, ID_NEW_SPACER);
-    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnCopyGraphToPage, this, ID_COPY_GRAPH_TO_PAGE);
+    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnCopyToPage, this, ID_COPY_GRAPH_TO_PAGE);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnGoToDatasource, this, ID_GOTO_DATASOURCE);
     m_frame->Bind(
         wxEVT_MENU,
@@ -1817,8 +1817,93 @@ void WisteriaView::PasteGraphJson(const wxString& graphJson, Wisteria::Canvas* c
     }
 
 //-------------------------------------------
-void WisteriaView::OnCopyGraphToPage([[maybe_unused]] wxCommandEvent& event)
+Wisteria::Canvas* WisteriaView::SelectPageToCopyTo()
     {
+    if (m_pages.empty())
+        {
+        wxMessageBox(_(L"Please add a page to copy to."), _(L"Copy to Page"),
+                     wxOK | wxICON_INFORMATION, m_frame);
+        return nullptr;
+        }
+
+    wxArrayString pageNames;
+    for (const auto* page : m_pages)
+        {
+        pageNames.Add(page->GetLabel());
+        }
+    const int sel = wxGetSingleChoiceIndex(_(L"Select the page to copy to:"), _(L"Copy to Page"),
+                                           pageNames, m_frame);
+    if (sel == wxNOT_FOUND)
+        {
+        return nullptr;
+        }
+    auto* page = m_pages[static_cast<size_t>(sel)];
+    SelectPage(page);
+    return page;
+    }
+
+//-------------------------------------------
+void WisteriaView::CopyAnalysisResultsToPage()
+    {
+    const auto* analysisWindow = GetSelectedAnalysisWindow();
+    if (analysisWindow == nullptr)
+        {
+        return;
+        }
+    const auto index = m_reportBuilder.FindAnalysis(analysisWindow->GetGuid());
+    if (!index.has_value())
+        {
+        return;
+        }
+    const auto& analysis = *m_reportBuilder.GetAnalyses()[index.value()];
+    const size_t tableIndex = analysisWindow->GetCurrentTableIndex();
+    if (tableIndex >= analysis.GetResults().size() ||
+        analysis.GetResults()[tableIndex].m_data == nullptr)
+        {
+        wxMessageBox(_(L"This analysis has no results to copy."), _(L"Copy to Page"),
+                     wxOK | wxICON_INFORMATION, m_frame);
+        return;
+        }
+    const auto& results = *analysis.GetResults()[tableIndex].m_data;
+
+    // the table finds the results by name, the same way that it finds a dataset,
+    // so it stays connected to the analysis
+    auto tableNode = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
+    tableNode->Add(L"type", wxString{ L"table" });
+    tableNode->Add(L"dataset",
+                   Wisteria::ReportBuilder::GetAnalysisResultName(analysis, tableIndex));
+    // a table shows only the columns that it is given
+    wxArrayString columnNames;
+    if (results.HasValidIdData())
+        {
+        columnNames.Add(results.GetIdColumn().GetName());
+        }
+    for (const auto& column : results.GetCategoricalColumns())
+        {
+        columnNames.Add(column.GetName());
+        }
+    for (const auto& column : results.GetContinuousColumns())
+        {
+        columnNames.Add(column.GetName());
+        }
+    tableNode->Add(L"variables", columnNames);
+    const wxString tableJson{ tableNode->Print(false) };
+
+    if (auto* page = SelectPageToCopyTo(); page != nullptr)
+        {
+        PasteGraphJson(tableJson, page);
+        }
+    }
+
+//-------------------------------------------
+void WisteriaView::OnCopyToPage([[maybe_unused]] wxCommandEvent& event)
+    {
+    if (GetSelectedAnalysisWindow() != nullptr)
+        {
+        CopyAnalysisResultsToPage();
+        return;
+        }
+
     auto* graphCanvas = GetActiveCanvas();
     const auto* doc = dynamic_cast<WisteriaDoc*>(GetDocument());
     if (!IsGraphsSectionCanvas(graphCanvas) || doc == nullptr)
@@ -1867,19 +1952,11 @@ void WisteriaView::OnCopyGraphToPage([[maybe_unused]] wxCommandEvent& event)
         return;
         }
 
-    wxArrayString pageNames;
-    for (const auto* page : m_pages)
-        {
-        pageNames.Add(page->GetLabel());
-        }
-    const int sel = wxGetSingleChoiceIndex(_(L"Select the page to copy the graph to:"),
-                                           _(L"Copy to Page"), pageNames, m_frame);
-    if (sel == wxNOT_FOUND)
+    auto* page = SelectPageToCopyTo();
+    if (page == nullptr)
         {
         return;
         }
-    auto* page = m_pages[static_cast<size_t>(sel)];
-    SelectPage(page);
 
     if (filterableGraph == nullptr)
         {
@@ -3170,9 +3247,19 @@ bool WisteriaView::IsPageSelected() const noexcept
     }
 
 //-------------------------------------------
-bool WisteriaView::CanCopyGraphToPage() const noexcept
+bool WisteriaView::CanCopyToPage() const
     {
-    return !m_pages.empty() && IsGraphsSectionCanvas(GetActiveCanvas());
+    if (m_pages.empty())
+        {
+        return false;
+        }
+    if (const auto* analysisWindow = GetSelectedAnalysisWindow(); analysisWindow != nullptr)
+        {
+        const auto index = m_reportBuilder.FindAnalysis(analysisWindow->GetGuid());
+        return index.has_value() &&
+               !m_reportBuilder.GetAnalyses()[index.value()]->GetResults().empty();
+        }
+    return IsGraphsSectionCanvas(GetActiveCanvas());
     }
 
 //-------------------------------------------
@@ -3305,7 +3392,7 @@ void WisteriaView::UpdateEditingButtonStates() const
     m_editingButtonBar->EnableButton(wxID_COPY, CanCopy(false));
     // pasting only places items onto a page
     m_editingButtonBar->EnableButton(wxID_PASTE, CanPaste(false));
-    m_editingButtonBar->EnableButton(ID_COPY_GRAPH_TO_PAGE, CanCopyGraphToPage());
+    m_editingButtonBar->EnableButton(ID_COPY_GRAPH_TO_PAGE, CanCopyToPage());
     const auto target = GetEditTarget();
     // constants are edited directly in their grid
     m_editingButtonBar->EnableButton(ID_EDIT_SELECTION,
@@ -3435,7 +3522,7 @@ void WisteriaView::UpdateMenuBarStates() const
     menuBar->Enable(ID_REARRANGE_PAGES, m_pages.size() >= 2);
     menuBar->Enable(wxID_COPY, CanCopy(true));
     menuBar->Enable(wxID_PASTE, CanPaste(true));
-    menuBar->Enable(ID_COPY_GRAPH_TO_PAGE, CanCopyGraphToPage());
+    menuBar->Enable(ID_COPY_GRAPH_TO_PAGE, CanCopyToPage());
     const auto target = GetEditTarget();
     menuBar->Enable(ID_EDIT_SELECTION,
                     target != EditTarget::None && target != EditTarget::Constant);

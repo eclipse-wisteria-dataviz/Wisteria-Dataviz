@@ -2632,7 +2632,21 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
         }
 
     // dataset name (from cached property template)
-    const wxString datasetName = graph->GetPropertyTemplate(L"dataset");
+    wxString datasetName = graph->GetPropertyTemplate(L"dataset");
+    // a table linked to an analysis's results is saved with the analysis's current name
+    if (const auto linkedResult = Wisteria::ReportBuilder::GetLinkedAnalysisResult(*graph);
+        linkedResult.has_value())
+        {
+        if (const auto* view = dynamic_cast<const WisteriaView*>(GetFirstView()); view != nullptr)
+            {
+            if (const auto resultName =
+                    view->GetReportBuilder().GetAnalysisResultName(linkedResult.value());
+                resultName.has_value())
+                {
+                datasetName = resultName.value();
+                }
+            }
+        }
 
     // variables (from cached property templates)
     // indexed variables like y[0], y[1] are collapsed into "y": [...]

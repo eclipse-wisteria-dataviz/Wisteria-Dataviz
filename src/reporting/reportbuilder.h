@@ -557,6 +557,73 @@ namespace Wisteria
                 The exception's @c what() message is UTF-8 encoded.*/
         void RunAnalysis(size_t index);
 
+        /** @brief Gets the name that a page item (e.g., a table) uses to refer to
+                one of an analysis's result tables.
+            @details The first result table uses the analysis's name.
+                Other tables use "<analysis name> - <table name>".
+            @param analysis The analysis.
+            @param tableIndex The index of the result table.
+            @returns The name of the result table.*/
+        [[nodiscard]]
+        static wxString GetAnalysisResultName(const Analyses::Analysis& analysis,
+                                              size_t tableIndex);
+
+        /// @returns The names of all the analyses' result tables
+        ///     (see GetAnalysisResultName()).
+        [[nodiscard]]
+        std::vector<wxString> GetAnalysisResultNames() const;
+
+        /** @brief Finds a dataset or an analysis's result table by name.
+            @details Datasets are searched first, then the analyses' result tables
+                (see GetAnalysisResultName()). The search is case insensitive.
+            @param name The name to search for.
+            @returns The dataset, or null if not found.*/
+        [[nodiscard]]
+        std::shared_ptr<Data::Dataset> FindDataset(const wxString& name) const;
+
+        /// @brief Identifies one of an analysis's result tables.
+        struct AnalysisResultRef
+            {
+            /// @brief The GUID of the analysis.
+            wxString m_guid;
+            /// @brief The index of the result table.
+            size_t m_tableIndex{ 0 };
+            };
+
+        /** @brief Finds the analysis result table with the given name.
+            @param name The name to search for (see GetAnalysisResultName()).
+                A dataset with this name takes precedence, so this returns
+                @c std::nullopt for it.
+            @returns The analysis and result table, or @c std::nullopt if not found.*/
+        [[nodiscard]]
+        std::optional<AnalysisResultRef> FindAnalysisResult(const wxString& name) const;
+
+        /** @brief Gets the current name of an analysis's result table.
+            @param ref The analysis and result table.
+            @returns The name, or @c std::nullopt if the analysis no longer exists.*/
+        [[nodiscard]]
+        std::optional<wxString> GetAnalysisResultName(const AnalysisResultRef& ref) const;
+
+        /** @brief Links a table to an analysis's results by the analysis's GUID,
+                if its dataset name refers to an analysis result table.
+            @details A project file refers to the results by the analysis's name
+                (which is readable), but a table in memory is linked by GUID.
+                That way, renaming an analysis doesn't break the link, and the
+                table's current dataset name comes from the analysis when it is saved
+                (see GetLinkedAnalysisResult()).\n
+                If @p datasetName is not an analysis result table, then the link is cleared.
+            @param table The table to link.
+            @param datasetName The table's dataset name.*/
+        void LinkToAnalysisResult(GraphItems::GraphItemBase& table,
+                                  const wxString& datasetName) const;
+
+        /// @returns The analysis result table that a table is linked to,
+        ///     or @c std::nullopt if it isn't linked to one.
+        /// @param table The table.
+        [[nodiscard]]
+        static std::optional<AnalysisResultRef>
+        GetLinkedAnalysisResult(const GraphItems::GraphItemBase& table);
+
         /// @brief Associates transform options with a named dataset.
         /// @param name The name of the dataset.
         /// @param transformOptions The options describing the transformations.
@@ -709,14 +776,22 @@ namespace Wisteria
                            const wxString& datasetName);
 
         /// @brief Generates a dataset name that does not collide with any
-        ///     existing dataset in the report.
+        ///     existing dataset or analysis result table in the report.
         /// @param baseName The preferred name.
         /// @returns @p baseName if it is not already taken, otherwise
         ///     @p baseName appended with a numeric suffix (e.g., "(2)").
         [[nodiscard]]
         wxString GenerateUniqueDatasetName(const wxString& baseName) const
             {
-            if (!m_datasets.contains(baseName))
+            const auto resultNames = GetAnalysisResultNames();
+            const auto isNameTaken = [this, &resultNames](const wxString& name)
+            {
+                return m_datasets.contains(name) ||
+                       std::ranges::any_of(resultNames, [&name](const auto& resultName)
+                                           { return resultName.CmpNoCase(name) == 0; });
+            };
+
+            if (!isNameTaken(baseName))
                 {
                 return baseName;
                 }
@@ -724,7 +799,7 @@ namespace Wisteria
             for (int i = 2; i <= 1'000; ++i)
                 {
                 const wxString candidate = wxString::Format(L"%s (%d)", baseName, i);
-                if (!m_datasets.contains(candidate))
+                if (!isNameTaken(candidate))
                     {
                     return candidate;
                     }
@@ -2004,8 +2079,17 @@ namespace Wisteria
             m_datasetTransformOptions;
         std::map<wxString, DatasetSubsetOptions, Data::wxStringLessNoCase> m_datasetSubsetOptions;
         std::map<wxString, DatasetMergeOptions, Data::wxStringLessNoCase> m_datasetMergeOptions;
-        // analyses (options and results), from the "analyses" section
+        // Analyses (options and results), from the "analyses" section.
+        // Their results are not added to m_datasets, so they aren't listed or exported
+        // as datasets. A page table can still show them. In a project file, its "dataset"
+        // is the analysis's name, which FindDataset() resolves. Because of that, analysis
+        // and dataset names must be unique across both (see GenerateUniqueDatasetName()).
+        // In memory, the table is linked by the analysis's GUID instead
+        // (see LinkToAnalysisResult()).
         std::vector<std::unique_ptr<Analyses::Analysis>> m_analyses;
+        // internal property templates that link a table to an analysis result table
+        constexpr static wchar_t ANALYSIS_GUID_PROPERTY[]{ L"analysis.guid" };
+        constexpr static wchar_t ANALYSIS_TABLE_PROPERTY[]{ L"analysis.table" };
         std::set<DatasetFormulaInfo> m_constants;
         std::map<wxString, ValuesType, Data::wxStringLessNoCase> m_values;
         wxString m_name;

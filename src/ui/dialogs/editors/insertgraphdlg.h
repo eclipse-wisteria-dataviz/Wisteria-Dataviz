@@ -496,11 +496,13 @@ namespace Wisteria::UI
 
         /// @brief Creates the dataset-selection @c wxChoice, listing the project's datasets.
         /// @param parent The parent window of the choice.
+        /// @param includeAnalysisResults @c true to also list the analyses' result tables
+        ///     (after the datasets).
         /// @returns The choice, with the first dataset selected (if there are any).
         /// @note The choice is owned by @p parent. Bind to @c wxEVT_CHOICE on it to react
         ///     to the selection changing.
         [[nodiscard]]
-        wxChoice* CreateDatasetChoice(wxWindow* parent);
+        wxChoice* CreateDatasetChoice(wxWindow* parent, bool includeAnalysisResults = false);
 
         /// @returns The selected dataset, or @c nullptr if none.
         [[nodiscard]]

@@ -33,7 +33,10 @@ namespace Wisteria::Analyses
     /** @brief Base class for an analysis that runs on a dataset and produces
             one or more tables of results.
         @details Only an analysis's options are saved. Its results are recalculated
-            from its source dataset when a project is loaded.*/
+            from its source dataset when a project is loaded.\n
+            Page tables can show the results. A project file refers to them by the
+            analysis's name (see ReportBuilder::GetAnalysisResultName()), but in memory
+            they are linked by the analysis's GUID (see ReportBuilder::LinkToAnalysisResult()).*/
     class Analysis
         {
       public:

@@ -2455,6 +2455,118 @@ namespace Wisteria
         }
 
     //---------------------------------------------------
+    wxString ReportBuilder::GetAnalysisResultName(const Analyses::Analysis& analysis,
+                                                  const size_t tableIndex)
+        {
+        const auto& results = analysis.GetResults();
+        if (tableIndex == 0 || tableIndex >= results.size())
+            {
+            return analysis.GetName();
+            }
+        return wxString::Format(L"%s - %s", analysis.GetName(), results[tableIndex].m_name);
+        }
+
+    //---------------------------------------------------
+    std::vector<wxString> ReportBuilder::GetAnalysisResultNames() const
+        {
+        std::vector<wxString> names;
+        for (const auto& analysis : m_analyses)
+            {
+            if (analysis == nullptr)
+                {
+                continue;
+                }
+            for (size_t i = 0; i < analysis->GetResults().size(); ++i)
+                {
+                names.push_back(GetAnalysisResultName(*analysis, i));
+                }
+            }
+        return names;
+        }
+
+    //---------------------------------------------------
+    std::shared_ptr<Data::Dataset> ReportBuilder::FindDataset(const wxString& name) const
+        {
+        if (const auto foundDataset = m_datasets.find(name); foundDataset != m_datasets.cend())
+            {
+            return foundDataset->second;
+            }
+        if (const auto ref = FindAnalysisResult(name); ref.has_value())
+            {
+            const auto index = FindAnalysis(ref->m_guid);
+            return m_analyses[index.value()]->GetResults()[ref->m_tableIndex].m_data;
+            }
+        return nullptr;
+        }
+
+    //---------------------------------------------------
+    std::optional<ReportBuilder::AnalysisResultRef>
+    ReportBuilder::FindAnalysisResult(const wxString& name) const
+        {
+        if (m_datasets.contains(name))
+            {
+            return std::nullopt;
+            }
+        for (const auto& analysis : m_analyses)
+            {
+            if (analysis == nullptr)
+                {
+                continue;
+                }
+            for (size_t i = 0; i < analysis->GetResults().size(); ++i)
+                {
+                if (GetAnalysisResultName(*analysis, i).CmpNoCase(name) == 0)
+                    {
+                    return AnalysisResultRef{ analysis->GetGuid(), i };
+                    }
+                }
+            }
+        return std::nullopt;
+        }
+
+    //---------------------------------------------------
+    std::optional<wxString> ReportBuilder::GetAnalysisResultName(const AnalysisResultRef& ref) const
+        {
+        const auto index = FindAnalysis(ref.m_guid);
+        if (!index.has_value())
+            {
+            return std::nullopt;
+            }
+        return GetAnalysisResultName(*m_analyses[index.value()], ref.m_tableIndex);
+        }
+
+    //---------------------------------------------------
+    void ReportBuilder::LinkToAnalysisResult(GraphItems::GraphItemBase& table,
+                                             const wxString& datasetName) const
+        {
+        // the link is kept in property templates that are never written to a project file
+        // (an empty GUID means that the table isn't linked)
+        const auto ref = FindAnalysisResult(datasetName);
+        table.SetPropertyTemplate(ANALYSIS_GUID_PROPERTY,
+                                  ref.has_value() ? ref->m_guid : wxString{});
+        table.SetPropertyTemplate(ANALYSIS_TABLE_PROPERTY, ref.has_value() ?
+                                                               std::to_wstring(ref->m_tableIndex) :
+                                                               std::wstring{});
+        }
+
+    //---------------------------------------------------
+    std::optional<ReportBuilder::AnalysisResultRef>
+    ReportBuilder::GetLinkedAnalysisResult(const GraphItems::GraphItemBase& table)
+        {
+        const wxString guid{ table.GetPropertyTemplate(ANALYSIS_GUID_PROPERTY) };
+        if (guid.empty())
+            {
+            return std::nullopt;
+            }
+        unsigned long tableIndex{ 0 };
+        if (!table.GetPropertyTemplate(ANALYSIS_TABLE_PROPERTY).ToULong(&tableIndex))
+            {
+            tableIndex = 0;
+            }
+        return AnalysisResultRef{ guid, static_cast<size_t>(tableIndex) };
+        }
+
+    //---------------------------------------------------
     void ReportBuilder::LoadAnalyses(const wxSimpleJSON::Ptr_t& analysesNode)
         {
         if (!analysesNode->IsOk())

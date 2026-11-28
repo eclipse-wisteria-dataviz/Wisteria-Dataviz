@@ -2153,9 +2153,10 @@ namespace Wisteria
         {
         const ReportTableLoader nodeLoader(*this);
 
+        // a table can also show an analysis's results
         const wxString dsName = tableNode->GetProperty(L"dataset")->AsString();
-        const auto foundPos = m_datasets.find(dsName);
-        if (foundPos == m_datasets.cend() || foundPos->second == nullptr)
+        const auto dataset = FindDataset(dsName);
+        if (dataset == nullptr)
             {
             throw std::runtime_error(
                 wxString::Format(_(L"%s: dataset not found for table."), dsName).ToUTF8());
@@ -2165,8 +2166,7 @@ namespace Wisteria
         const auto variablesNode = tableNode->GetProperty(L"variables");
         if (variablesNode->IsOk() && variablesNode->IsValueString())
             {
-            auto convertedVars =
-                ExpandColumnSelections(variablesNode->AsString(), foundPos->second);
+            auto convertedVars = ExpandColumnSelections(variablesNode->AsString(), dataset);
             if (convertedVars)
                 {
                 variables.insert(variables.cend(), convertedVars.value().cbegin(),
@@ -2185,7 +2185,7 @@ namespace Wisteria
             const auto readVariables = variablesNode->AsStrings();
             for (const auto& readVar : readVariables)
                 {
-                if (auto convertedVars = ExpandColumnSelections(readVar, foundPos->second))
+                if (auto convertedVars = ExpandColumnSelections(readVar, dataset))
                     {
                     variables.insert(variables.cend(), convertedVars.value().cbegin(),
                                      convertedVars.value().cend());
@@ -2207,7 +2207,8 @@ namespace Wisteria
                                  (borderDefaults.size() > 2 ? borderDefaults[2] : true),
                                  (borderDefaults.size() > 3 ? borderDefaults[3] : true));
 
-        table->SetData(foundPos->second, variables, tableNode->GetProperty(L"transpose")->AsBool());
+        table->SetData(dataset, variables, tableNode->GetProperty(L"transpose")->AsBool());
+        LinkToAnalysisResult(*table, dsName);
 
         // cache raw JSON for round-trip serialization
         if (variablesNode->IsOk())

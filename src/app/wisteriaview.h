@@ -217,7 +217,13 @@ class WisteriaView final : public wxView
     /// @param graphJson The graph's JSON.
     /// @param canvas The page to place the graph on.
     void PasteGraphJson(const wxString& graphJson, Wisteria::Canvas* canvas);
-    void OnCopyGraphToPage(wxCommandEvent& event);
+    void OnCopyToPage(wxCommandEvent& event);
+    /// @brief Places the analysis results table being shown onto a page as a table
+    ///     that is linked to the results.
+    void CopyAnalysisResultsToPage();
+    /// @returns The page to copy an item to, chosen by the user, or null if canceled.
+    [[nodiscard]]
+    Wisteria::Canvas* SelectPageToCopyTo();
     void OnPrintAll(wxCommandEvent& event);
     void OnBackstagePrint(wxCommandEvent& event);
     void PrintAllPages(bool prompt, int copies);
@@ -764,6 +770,11 @@ class WisteriaView final : public wxView
     /// @param index The index of the analysis in the report builder.
     void RunAnalysisAndReport(size_t index);
 
+    /// @returns The tables on pages that show an analysis's results.
+    /// @param guid The GUID of the analysis.
+    [[nodiscard]]
+    std::vector<Wisteria::Graphs::Table*> GetPageTablesUsingAnalysis(const wxString& guid) const;
+
     /// @brief Asks for a file path and exports a dataset to it as delimited text.
     /// @param dataset The dataset to export.
     /// @param defaultName The default file name.
@@ -836,9 +847,10 @@ class WisteriaView final : public wxView
     [[nodiscard]]
     bool IsPageSelected() const noexcept;
 
-    /// @returns @c true if a Graphs section graph is shown and there is a page to copy it to.
+    /// @returns @c true if a Graphs section graph or an analysis's results are shown
+    ///     and there is a page to copy it to.
     [[nodiscard]]
-    bool CanCopyGraphToPage() const noexcept;
+    bool CanCopyToPage() const;
 
     [[nodiscard]]
     bool IsDatasetSelected() const noexcept;

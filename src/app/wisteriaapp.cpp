@@ -1648,7 +1648,7 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
         editingButtonBar->SetKeyTip(wxID_PASTE, _DT(L"V"));
         editingButtonBar->AddButton(ID_COPY_GRAPH_TO_PAGE, _(L"Copy to Page"),
                                     ReadSvgIcon(L"images/page-add.svg"),
-                                    _(L"Copy the graph being shown to a page"));
+                                    _(L"Copy the graph or results table being shown to a page"));
         editingButtonBar->SetKeyTip(ID_COPY_GRAPH_TO_PAGE, _DT(L"P"));
         editingButtonBar->AddButton(ID_EDIT_SELECTION, _(L"Edit"), ReadSvgIcon(L"images/edit.svg"),
                                     _(L"Edit the selected item"));
