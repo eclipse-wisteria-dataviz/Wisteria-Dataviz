@@ -3442,6 +3442,40 @@ namespace Wisteria
         }
 
     //---------------------------------------------------
+    wxString ReportBuilder::ToAbsoluteFilePath(const wxString& path) const
+        {
+        wxFileName fileName{ path };
+        if (path.empty() || fileName.IsAbsolute())
+            {
+            return path;
+            }
+        if (wxFileName::FileExists(path))
+            {
+            fileName.MakeAbsolute();
+            }
+        else
+            {
+            fileName.MakeAbsolute(wxFileName{ m_configFilePath }.GetPath());
+            }
+        return fileName.GetFullPath();
+        }
+
+    //---------------------------------------------------
+    wxString ReportBuilder::ToAbsoluteFilePaths(const std::vector<wxString>& paths) const
+        {
+        wxString joined;
+        for (size_t i = 0; i < paths.size(); ++i)
+            {
+            if (i > 0)
+                {
+                joined += L"\t";
+                }
+            joined += ToAbsoluteFilePath(paths[i]);
+            }
+        return joined;
+        }
+
+    //---------------------------------------------------
     std::unique_ptr<GraphItems::Image>
     ReportBuilder::LoadImage(const wxSimpleJSON::Ptr_t& imageNode) const
         {
@@ -3453,29 +3487,22 @@ namespace Wisteria
             // cache the import path for round-tripping
             if (importNode->IsValueString())
                 {
-                image->SetPropertyTemplate(L"image-import.path", importNode->AsString());
+                image->SetPropertyTemplate(L"image-import.path",
+                                           ToAbsoluteFilePath(importNode->AsString()));
                 }
             else if (importNode->IsOk())
                 {
                 const auto pathStr = importNode->GetProperty(L"path")->AsString();
                 if (!pathStr.empty())
                     {
-                    image->SetPropertyTemplate(L"image-import.path", pathStr);
+                    image->SetPropertyTemplate(L"image-import.path", ToAbsoluteFilePath(pathStr));
                     }
                 // cache multiple paths as tab-separated string
                 const auto pathsArr = importNode->GetProperty(L"paths")->AsStrings();
                 if (!pathsArr.empty())
                     {
-                    wxString joined;
-                    for (size_t i = 0; i < pathsArr.size(); ++i)
-                        {
-                        if (i > 0)
-                            {
-                            joined += L"\t";
-                            }
-                        joined += pathsArr[i];
-                        }
-                    image->SetPropertyTemplate(L"image-import.paths", joined);
+                    image->SetPropertyTemplate(L"image-import.paths",
+                                               ToAbsoluteFilePaths(pathsArr));
                     }
                 // cache stitch direction
                 const auto stitchStr = importNode->GetProperty(L"stitch")->AsString();

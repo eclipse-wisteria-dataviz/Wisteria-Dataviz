@@ -1005,28 +1005,22 @@ namespace Wisteria
                 // cache property templates for round-tripping
                 if (importNode->IsValueString())
                     {
-                    graph->SetPropertyTemplate(L"image-import.path", importNode->AsString());
+                    graph->SetPropertyTemplate(L"image-import.path",
+                                               ToAbsoluteFilePath(importNode->AsString()));
                     }
                 else if (importNode->IsOk())
                     {
                     const auto pathStr = importNode->GetProperty(L"path")->AsString();
                     if (!pathStr.empty())
                         {
-                        graph->SetPropertyTemplate(L"image-import.path", pathStr);
+                        graph->SetPropertyTemplate(L"image-import.path",
+                                                   ToAbsoluteFilePath(pathStr));
                         }
                     const auto pathsArr = importNode->GetProperty(L"paths")->AsStrings();
                     if (!pathsArr.empty())
                         {
-                        wxString joined;
-                        for (size_t i = 0; i < pathsArr.size(); ++i)
-                            {
-                            if (i > 0)
-                                {
-                                joined += L"\t";
-                                }
-                            joined += pathsArr[i];
-                            }
-                        graph->SetPropertyTemplate(L"image-import.paths", joined);
+                        graph->SetPropertyTemplate(L"image-import.paths",
+                                                   ToAbsoluteFilePaths(pathsArr));
                         }
                     const auto stitchStr = importNode->GetProperty(L"stitch")->AsString();
                     if (!stitchStr.empty())

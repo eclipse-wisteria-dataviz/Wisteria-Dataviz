@@ -401,15 +401,17 @@ namespace Wisteria::UI
                                         wxString{} :
                                         wxFileName{ doc->GetFilename() }.GetPathWithSep();
 
+        wxArrayString absolutePaths;
         std::vector<wxBitmap> bmps;
         for (const auto& path : paths)
             {
-            wxString resolvedPath = path;
-            if (!wxFileName{ path }.IsAbsolute() && !projectDir.empty())
+            wxFileName resolvedPath{ path };
+            if (!resolvedPath.IsAbsolute())
                 {
-                resolvedPath = projectDir + path;
+                resolvedPath.MakeAbsolute(projectDir);
                 }
-            auto loadedBmp = Wisteria::GraphItems::Image::LoadFile(resolvedPath);
+            absolutePaths.Add(resolvedPath.GetFullPath());
+            auto loadedBmp = Wisteria::GraphItems::Image::LoadFile(resolvedPath.GetFullPath());
             if (loadedBmp.IsOk())
                 {
                 bmps.emplace_back(loadedBmp);
@@ -446,20 +448,20 @@ namespace Wisteria::UI
 
         if (doc != nullptr)
             {
-            if (paths.GetCount() == 1)
+            if (absolutePaths.GetCount() == 1)
                 {
-                image->SetPropertyTemplate(L"image-import.path", doc->MakeRelativePath(paths[0]));
+                image->SetPropertyTemplate(L"image-import.path", absolutePaths[0]);
                 }
             else
                 {
                 wxString joined;
-                for (size_t idx = 0; idx < paths.GetCount(); ++idx)
+                for (size_t idx = 0; idx < absolutePaths.GetCount(); ++idx)
                     {
                     if (idx > 0)
                         {
                         joined += L"\t";
                         }
-                    joined += doc->MakeRelativePath(paths[idx]);
+                    joined += absolutePaths[idx];
                     }
                 image->SetPropertyTemplate(L"image-import.paths", joined);
                 image->SetPropertyTemplate(

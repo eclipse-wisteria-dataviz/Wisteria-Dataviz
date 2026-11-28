@@ -1954,6 +1954,16 @@ namespace Wisteria
         [[nodiscard]]
         wxString NormalizeFilePath(const wxString& path) const;
 
+        /// @returns @p path as an absolute path, resolved the same way as NormalizeFilePath().
+        /// @param path The file path, which may be relative to the project file.
+        [[nodiscard]]
+        wxString ToAbsoluteFilePath(const wxString& path) const;
+
+        /// @returns The tab-separated @p paths as absolute paths.
+        /// @param paths The file paths, separated by tabs.
+        [[nodiscard]]
+        wxString ToAbsoluteFilePaths(const std::vector<wxString>& paths) const;
+
         [[nodiscard]]
         std::vector<wxString> ExpandConstants(std::vector<wxString> strs) const
             {
