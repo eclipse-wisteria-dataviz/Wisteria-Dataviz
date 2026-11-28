@@ -11,6 +11,7 @@
 
 #include "../reporting/reportbuilder.h"
 #include "../wxSimpleJSON/src/wxSimpleJSON.h"
+#include <optional>
 #include <wx/docview.h>
 #include <wx/filename.h>
 #include <wx/wx.h>
@@ -43,6 +44,13 @@ class WisteriaDoc final : public wxDocument
     /// @param filePath The destination file path.
     /// @returns @c true on success.
     bool SaveProject(const wxString& filePath) const;
+
+    /// @brief Serializes the current in-memory project to a JSON string.
+    /// @param filePath The project file path that dataset paths are written relative to.
+    ///     If empty, dataset paths are written as absolute paths.
+    /// @returns The project's JSON, or @c std::nullopt if it could not be serialized.
+    [[nodiscard]]
+    std::optional<wxString> SerializeProject(const wxString& filePath) const;
 
     /// @brief Serializes a graph's settings to a JSON string.
     /// @param graph The graph to serialize.

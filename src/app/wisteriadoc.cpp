@@ -65,11 +65,37 @@ bool WisteriaDoc::OnOpenDocument(const wxString& filename)
 //-------------------------------------------
 bool WisteriaDoc::SaveProject(const wxString& filePath) const
     {
+    const auto output = SerializeProject(filePath);
+    if (!output.has_value())
+        {
+        return false;
+        }
+    wxFile outFile{ filePath, wxFile::write };
+    if (!outFile.IsOpened())
+        {
+        const auto msg = wxString::Format(_(L"Cannot open file for writing: %s"), filePath);
+        wxLogError(L"%s", msg);
+        wxMessageBox(msg, _(L"Save Error"), wxOK | wxICON_ERROR);
+        return false;
+        }
+    const auto utf8 = output.value().utf8_string();
+    if (outFile.Write(utf8.c_str(), utf8.length()) == wxInvalidSize)
+        {
+        wxMessageBox(wxString::Format(_(L"Failed to write to file: %s"), filePath),
+                     _(L"Save Error"), wxOK | wxICON_ERROR);
+        return false;
+        }
+    return true;
+    }
+
+//-------------------------------------------
+std::optional<wxString> WisteriaDoc::SerializeProject(const wxString& filePath) const
+    {
     auto* view = dynamic_cast<WisteriaView*>(GetFirstView());
     if (view == nullptr)
         {
         wxASSERT_MSG(view, L"Invalid view connected to document?!");
-        return false;
+        return std::nullopt;
         }
 
     const wxFileName projectDir(filePath);
@@ -300,7 +326,10 @@ bool WisteriaDoc::SaveProject(const wxString& filePath) const
                 {
                 dsTmpl += wxString::Format(L"\"name\": \"%s\", ", EscapeJsonStr(dsName));
                 }
-            dataPath.MakeRelativeTo(projectDir.GetPath());
+            if (!filePath.empty())
+                {
+                dataPath.MakeRelativeTo(projectDir.GetPath());
+                }
             dsTmpl += wxString::Format(L"\"path\": \"%s\", ",
                                        EscapeJsonStr(dataPath.GetFullPath(wxPATH_UNIX)));
             }
@@ -594,22 +623,7 @@ bool WisteriaDoc::SaveProject(const wxString& filePath) const
 
     wxString output = root->Print();
     output.Replace(L"\t", L" ");
-    wxFile outFile(filePath, wxFile::write);
-    if (!outFile.IsOpened())
-        {
-        const auto msg = wxString::Format(_(L"Cannot open file for writing: %s"), filePath);
-        wxLogError(L"%s", msg);
-        wxMessageBox(msg, _(L"Save Error"), wxOK | wxICON_ERROR);
-        return false;
-        }
-    const auto utf8 = output.utf8_string();
-    if (outFile.Write(utf8.c_str(), utf8.length()) == wxInvalidSize)
-        {
-        wxMessageBox(wxString::Format(_(L"Failed to write to file: %s"), filePath),
-                     _(L"Save Error"), wxOK | wxICON_ERROR);
-        return false;
-        }
-    return true;
+    return output;
     }
 
 //-------------------------------------------
