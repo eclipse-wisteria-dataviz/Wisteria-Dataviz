@@ -212,9 +212,9 @@
           description="Remove the selected item, page, graph, analysis, dataset, or constant"
           phrases="Delete;Remove the selected graph;Delete graph;Remove graph;Delete page;Remove page;Delete analysis;Remove analysis;Delete dataset;Remove dataset;Delete constant;Remove constant"/>
     <item id="ID_COPY_GRAPH_TO_PAGE" icon="images/page-add.svg"
-          name="Copy graph to page"
-          description="Place a copy of the graph from the Graphs section onto a page"
-          phrases="Add graph to page;Move graph to page;Put graph on page"/>
+          name="Copy to page"
+          description="Place the graph or analysis results being shown onto a page"
+          phrases="Copy graph to page;Add graph to page;Move graph to page;Put graph on page;Copy results to page;Add results table to page;Put statistics on page"/>
     <item id="wxID_COPY" icon="images/copy.svg"
           name="Copy selection"
           description="Copy the selected item, or the selected cells of a table"

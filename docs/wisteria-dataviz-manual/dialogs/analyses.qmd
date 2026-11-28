@@ -24,6 +24,17 @@ To work with the analysis selected in the sidebar:
 
 To save the results table being shown to a comma-separated or tab-delimited file, click `r menu(c("File", "Export", "Export Results"))`.
 
+To show the results on a page, click `r menu(c("Home", "Editing", "Copy to Page"))` and select the page.
+The results are added as a [table](#sec-table-dlg), and its editor is shown so that you can choose its cell and formatting.
+The table stays connected to the analysis.
+When the analysis is edited (or the project is refreshed), the table is updated with the new results.
+If an edit leaves the results without some of the table's columns (for example, when a statistic is unselected), then those columns are removed from the table and a message lists them.
+If the analysis is renamed, then the table follows the new name.
+
+In a table's editor, an analysis's results are listed in **Dataset** after the project's datasets.
+They are listed by the analysis's name.
+If an analysis has more than one results table, then the other tables are listed as *analysis name - table name*.
+
 ## Descriptive Statistics {#sec-descriptive-statistics-dlg}
 
 This dialog summarizes the continuous columns of a dataset.

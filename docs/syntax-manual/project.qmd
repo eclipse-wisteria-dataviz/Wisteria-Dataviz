@@ -116,6 +116,13 @@ The following properties are available:
     - `"min"`: The minimum.
     - `"quartiles"`: The first quartile, median, and third quartile (using Tukey's hinges).
     - `"max"`: The maximum.
+
+  A [table](#table-properties) on a page can show an analysis's results. \
+  To do this, set the table's `"dataset"` to the analysis's `"name"`. \
+  If an analysis has more than one results table, then the other tables are named *analysis name - table name*. \
+  The results' columns depend on the analysis's settings, so a column's position can change. \
+  To format a column of the results, refer to it by name (e.g., `"column:Mean"`) rather than by number. \
+  An analysis's name should not be the same as a dataset's name.
 - `"graphs"`: An array of standalone graphs. \
   Each graph is shown on its own canvas that fills the window, rather than on a page. \
   These graphs aren't included in exports or page numbering. \
@@ -188,6 +195,38 @@ A project with descriptive statistics of two columns, for each region:
       "variables": [ "Revenue", "Units" ],
       "group": "Region",
       "statistics": { "missing": false }
+    }
+  ]
+}
+```
+
+The same analysis, with its results shown in a table on a page:
+
+```json
+{
+  "name": "RETENTION",
+  "analyses": [
+    {
+      "type": "descriptive-statistics",
+      "name": "Sales summary",
+      "dataset": "Sales",
+      "variables": [ "Revenue", "Units" ],
+      "group": "Region"
+    }
+  ],
+  "pages": [
+    {
+      "rows": [
+        {
+          "items": [
+            {
+              "type": "table",
+              "dataset": "Sales summary",
+              "variables": "{{Everything()}}"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

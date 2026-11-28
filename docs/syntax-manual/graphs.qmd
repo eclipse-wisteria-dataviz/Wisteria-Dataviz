@@ -1378,6 +1378,8 @@ Properties for `"stem-and-leaf-plot"` nodes:
 
 ## Table {#table-properties .unnumbered}
 
+A table's `"dataset"` can also be the name of an analysis, to show its results (see the project's `"analyses"`).
+
 Properties for `"table"` nodes:
 
 - `"variables"`: An array of column names to use from the dataset. \
