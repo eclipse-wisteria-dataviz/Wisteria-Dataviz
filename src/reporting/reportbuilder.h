@@ -600,7 +600,8 @@ namespace Wisteria
 
         /** @brief Gets the current name of an analysis's result table.
             @param ref The analysis and result table.
-            @returns The name, or @c std::nullopt if the analysis no longer exists.*/
+            @returns The name, or @c std::nullopt if the analysis or its result table
+                no longer exists.*/
         [[nodiscard]]
         std::optional<wxString> GetAnalysisResultName(const AnalysisResultRef& ref) const;
 

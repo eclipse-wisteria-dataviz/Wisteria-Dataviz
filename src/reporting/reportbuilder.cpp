@@ -2459,6 +2459,8 @@ namespace Wisteria
                                                   const size_t tableIndex)
         {
         const auto& results = analysis.GetResults();
+        wxASSERT_MSG(tableIndex == 0 || tableIndex < results.size(),
+                     L"Analysis result table index out of range!");
         if (tableIndex == 0 || tableIndex >= results.size())
             {
             return analysis.GetName();
@@ -2528,7 +2530,8 @@ namespace Wisteria
     std::optional<wxString> ReportBuilder::GetAnalysisResultName(const AnalysisResultRef& ref) const
         {
         const auto index = FindAnalysis(ref.m_guid);
-        if (!index.has_value())
+        if (!index.has_value() ||
+            ref.m_tableIndex >= m_analyses[index.value()]->GetResults().size())
             {
             return std::nullopt;
             }
