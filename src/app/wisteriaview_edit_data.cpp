@@ -913,10 +913,10 @@ void WisteriaView::OnInsertDataset([[maybe_unused]] wxCommandEvent& event)
 
         wxString dsName =
             m_reportBuilder.GenerateUniqueDatasetName(wxFileName{ filePath }.GetName());
-        if (m_reportBuilder.GetDatasets().contains(wxFileName{ filePath }.GetName()))
+        if (m_reportBuilder.IsDatasetNameTaken(wxFileName{ filePath }.GetName()))
             {
             wxTextEntryDialog nameDlg(m_frame,
-                                      _(L"A dataset with this name already exists.\n"
+                                      _(L"A dataset or analysis with this name already exists.\n"
                                         "Please enter a different name:"),
                                       _(L"Dataset Name"), dsName);
             while (nameDlg.ShowModal() == wxID_OK)
@@ -928,15 +928,15 @@ void WisteriaView::OnInsertDataset([[maybe_unused]] wxCommandEvent& event)
                                  wxOK | wxICON_WARNING, m_frame);
                     continue;
                     }
-                if (m_reportBuilder.GetDatasets().contains(dsName))
+                if (m_reportBuilder.IsDatasetNameTaken(dsName))
                     {
-                    wxMessageBox(_(L"A dataset with this name already exists."),
+                    wxMessageBox(_(L"A dataset or analysis with this name already exists."),
                                  _(L"Duplicate Name"), wxOK | wxICON_WARNING, m_frame);
                     continue;
                     }
                 break;
                 }
-            if (dsName.empty() || m_reportBuilder.GetDatasets().contains(dsName))
+            if (dsName.empty() || m_reportBuilder.IsDatasetNameTaken(dsName))
                 {
                 return;
                 }

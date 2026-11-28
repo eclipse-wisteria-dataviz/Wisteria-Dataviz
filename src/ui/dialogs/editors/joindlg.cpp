@@ -516,6 +516,11 @@ namespace Wisteria::UI
     //-------------------------------------------
     void JoinDlg::SetDefaultOutputName()
         {
+        // an edited join keeps its name, so changing its sources can't rename it
+        if (m_mode == Mode::Edit)
+            {
+            return;
+            }
         const wxString leftName = GetSelectedLeftDatasetName();
         const wxString rightName = GetSelectedRightDatasetName();
         if (leftName.empty() || rightName.empty())
@@ -679,9 +684,9 @@ namespace Wisteria::UI
             }
 
         if (m_mode == Mode::Insert && m_reportBuilder != nullptr &&
-            m_reportBuilder->GetDatasets().contains(GetOutputName()))
+            m_reportBuilder->IsDatasetNameTaken(GetOutputName()))
             {
-            wxMessageBox(_(L"A dataset with this name already exists. "
+            wxMessageBox(_(L"A dataset or analysis with this name already exists. "
                            "Please choose a different output name."),
                          _(L"Duplicate Name"), wxOK | wxICON_WARNING, this);
             return false;

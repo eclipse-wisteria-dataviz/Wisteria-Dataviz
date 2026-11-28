@@ -353,6 +353,10 @@ namespace Wisteria::UI
     //-------------------------------------------
     void PivotWiderDlg::SetDefaultOutputName()
         {
+        if (m_mode == PivotWiderOptions::Mode::Edit)
+            {
+            return;
+            }
         const wxString dsName = GetSelectedDatasetName();
         if (dsName.empty())
             {
@@ -482,9 +486,9 @@ namespace Wisteria::UI
             }
 
         if (m_mode == PivotWiderOptions::Mode::Insert && m_reportBuilder != nullptr &&
-            m_reportBuilder->GetDatasets().contains(GetOutputName()))
+            m_reportBuilder->IsDatasetNameTaken(GetOutputName()))
             {
-            wxMessageBox(_(L"A dataset with this name already exists. "
+            wxMessageBox(_(L"A dataset or analysis with this name already exists. "
                            "Please choose a different output name."),
                          _(L"Duplicate Name"), wxOK | wxICON_WARNING, this);
             return false;

@@ -775,6 +775,17 @@ namespace Wisteria
         void RecalcFormula(const wxString& formulaName, const wxString& formulaValue,
                            const wxString& datasetName);
 
+        /// @brief Checks whether a name is used by a dataset or an analysis result table.
+        /// @param name The name to check.
+        /// @returns @c true if a new dataset can't use @p name.
+        [[nodiscard]]
+        bool IsDatasetNameTaken(const wxString& name) const
+            {
+            return m_datasets.contains(name) ||
+                   std::ranges::any_of(GetAnalysisResultNames(), [&name](const auto& resultName)
+                                       { return resultName.CmpNoCase(name) == 0; });
+            }
+
         /// @brief Generates a dataset name that does not collide with any
         ///     existing dataset or analysis result table in the report.
         /// @param baseName The preferred name.
@@ -783,15 +794,7 @@ namespace Wisteria
         [[nodiscard]]
         wxString GenerateUniqueDatasetName(const wxString& baseName) const
             {
-            const auto resultNames = GetAnalysisResultNames();
-            const auto isNameTaken = [this, &resultNames](const wxString& name)
-            {
-                return m_datasets.contains(name) ||
-                       std::ranges::any_of(resultNames, [&name](const auto& resultName)
-                                           { return resultName.CmpNoCase(name) == 0; });
-            };
-
-            if (!isNameTaken(baseName))
+            if (!IsDatasetNameTaken(baseName))
                 {
                 return baseName;
                 }
@@ -799,7 +802,7 @@ namespace Wisteria
             for (int i = 2; i <= 1'000; ++i)
                 {
                 const wxString candidate = wxString::Format(L"%s (%d)", baseName, i);
-                if (!isNameTaken(candidate))
+                if (!IsDatasetNameTaken(candidate))
                     {
                     return candidate;
                     }
