@@ -13,7 +13,8 @@ Along with the options described here, each object's editor includes the shared 
 ## Page {#sec-page-dlg}
 
 The **Page** dialog adds a page to the project or edits the current one.
-To open it, click the `r keys("Add")` or `r keys("Edit")` button in the **Pages** section of the **Home** tab.
+To open it, click `r menu(c("Layout", "Pages", "Add"))`.
+To edit the current page, click `r menu(c("Layout", "Pages", "Edit"))`.
 
 **Name**: Enter the page's name.
 
@@ -62,7 +63,7 @@ A value of 0 is fully transparent, whereas 255 is fully opaque.
 ## Graphs Section {#sec-graphs-section}
 
 The **Graphs** section of the sidebar is a workspace for creating and exploring graphs.
-It is shown below **Analysis** and above the pages.
+It is shown below **Analyses** and above the pages.
 New graphs are added here by default (see [**Insert into**](#sec-editor-placement)).
 When a graph is ready, you can copy it onto a page.
 
@@ -74,21 +75,18 @@ The graph is listed by its title (unless the project file gives it a name).
 Graphs without a title are listed as *Graph 1*, *Graph 2*, and so on.
 If more than one graph has the same title, then a number is added after it (e.g., *Sales (2)*).
 
-The **Graph** section of the **Graphs** tab works with the graph being shown:
+To work with the graph being shown:
 
-- `r keys("Edit")`: Opens the graph's editor. (You can also double-click the graph.)
-- `r keys("Copy to Page")`: Places a copy of the graph on a page (see below).
-- `r keys("Delete")`: Removes the graph from this section.
+- `r menu(c("Home", "Editing", "Edit"))`: Opens the graph's editor. (You can also double-click the graph.)
+- `r menu(c("Home", "Editing", "Delete"))`: Removes the graph from this section.
   (You can also select the graph and press `r keys("Delete")`.)
 
-The `r keys("Edit")` and `r keys("Delete")` buttons on the **Objects** tab only work with items on pages.
-
-To place a copy of a graph on a page, view the graph and click `r keys("Copy to Page")`.
+To place a copy of a graph on a page, view the graph and click `r menu(c("Home", "Editing", "Copy to Page"))`.
 Select the page to copy the graph to, and the graph's editor will be shown.
 On its [**Placement**](#sec-editor-placement) page, select the cell to place the graph in.
 A filtered graph is copied with its filter, and its dataset can't be changed.
 The graph stays in the **Graphs** section, so changes to the copy on the page don't affect it.
-(You can also select the graph, click `r keys("Copy")`, then select the page and click `r keys("Paste")`.)
+(You can also select the graph, click `r menu(c("Home", "Editing", "Copy"))`, then select the page and click `r menu(c("Home", "Editing", "Paste"))`.)
 
 ::: {.notesection data-latex=""}
 Graphs in this section are saved with the project, but they aren't included in exports or when printing all pages.
@@ -100,7 +98,7 @@ Filtered graphs in this section aren't linked to filtered graphs on pages.
 ## Label {#sec-label-dlg}
 
 A label is a block of text drawn on a page (e.g., a title or a note).
-To insert one, click the `r keys("Label")` button in the **Objects** section of the **Objects** tab.
+To insert one, click `r menu(c("Objects", "Insert", "Label"))`.
 
 ### Label {-}
 
@@ -159,11 +157,11 @@ Click `r keys("Clear")` to remove it.
 ## KPI Card {#sec-kpi-card-dlg}
 
 A KPI (key performance indicator) card shows a single number calculated from a dataset, with optional text beneath it (e.g., *$45.2K* above *Total revenue*).
-To insert one, click the `r keys("KPI Card")` button in the **Objects** section of the **Objects** tab.
+To insert one, click `r menu(c("Objects", "Insert", "KPI Card"))`.
 To edit an existing KPI card, select it and click `r keys("Edit")`.
 
 ::: {.tipsection data-latex=""}
-To show the number for each value of a column (e.g., each region), click the `r keys("Filtered")` button in the **Graphs** section of the **Graphs** tab and select **KPI Card** as the graph (see [Filtered Graph](#sec-filtered-graph-dlg)).
+To show the number for each value of a column (e.g., each region), click `r menu(c("Graphs", "2D Graphs", "Filtered"))` and select **KPI Card** as the graph (see [Filtered Graph](#sec-filtered-graph-dlg)).
 :::
 
 ### Data {-}
@@ -192,7 +190,7 @@ The default is 3 (i.e., three times the size of the body text).
 This is optional.
 
 ::: {.tipsection data-latex=""}
-The text can include the project's constants (added from the **Constants** section of the **Data** tab), written in double braces (e.g., `{{Quarter}}`).
+The text can include the project's constants (added from `r menu(c("Data", "Constants", "Add"))`), written in double braces (e.g., `{{Quarter}}`).
 These are replaced with the constants' values, so the card updates when the constants change.
 :::
 
@@ -243,7 +241,7 @@ The default is a dash (*—*).
 ## Image {#sec-image-dlg}
 
 An image is a picture file drawn on a page.
-To insert an image, click the `r keys("Image")` button in the **Objects** section of the **Objects** tab.
+To insert an image, click `r menu(c("Objects", "Insert", "Image"))`.
 
 **Image files**: Select the image(s) to insert.
 If multiple images are selected, then they are stitched together into one image.
@@ -272,7 +270,7 @@ If multiple images are selected, then they are stitched together into one image.
 ## Shape {#sec-shape-dlg}
 
 A shape is a predefined icon (e.g., a star or an arrow) drawn on a page.
-To insert a shape, click the `r keys("Shape")` button in the **Objects** section of the **Objects** tab.
+To insert a shape, click `r menu(c("Objects", "Insert", "Shape"))`.
 
 **Shape**: Select the shape to draw (e.g., *Circle*, *Star*, *Graduation cap*, or *Warning road sign*).
 
@@ -314,7 +312,7 @@ The lower portion of the shape (its filled percentage) is drawn normally, and th
 ## Common Axis {#sec-common-axis-dlg}
 
 A common axis is a single axis shared by several graphs in the same row (or column) of a page.
-To insert one, click the `r keys("Axis")` button in the **Objects** section of the **Objects** tab.
+To insert one, click `r menu(c("Objects", "Insert", "Axis"))`.
 This requires two or more graphs to already be on the page.
 
 When a common axis is created:
@@ -345,7 +343,7 @@ The `r keys("Divider")` button inserts a horizontal or vertical line (single or 
 
 A filtered graph shows one of a set of graphs, based on a value in a column.
 In an exported HTML dashboard, a menu lets the viewer switch between the values.
-To insert one, click the `r keys("Filtered")` button in the **Graphs** section of the **Graphs** tab.
+To insert one, click `r menu(c("Graphs", "2D Graphs", "Filtered"))`.
 
 **Dataset**: Select the dataset to filter.
 
@@ -362,4 +360,4 @@ Filtered graphs that use the same dataset and column are linked together.
 The value chosen here will also be shown on the other linked graphs, including those on other pages.
 :::
 
-To change the value shown on a filtered graph in the program, select the graph and click the `r keys("Filter")` button in the **Sources** section of the **Data** tab.
+To change the value shown on a filtered graph in the program, select the graph and click `r menu(c("Data", "Sources", "Filter"))`.

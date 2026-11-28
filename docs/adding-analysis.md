@@ -8,7 +8,7 @@ An analysis runs on one dataset and produces one or more tables of results.
 Only its options are saved to the project.
 Its results are recalculated whenever the project is loaded or refreshed.
 The result tables are never added to the project's datasets (`ReportBuilder::m_datasets`), so they can't be used by graphs.
-They are shown in the Analysis section of the sidebar and can be exported as delimited text.
+They are shown in the Analyses section of the sidebar and can be exported as delimited text.
 
 Analysis Class
 =============================
@@ -85,7 +85,7 @@ In `src/app/wisteriaapp.h`, add a command ID for the analysis.
 In `src/app/wisteriaapp.cpp`:
 
 - Add the ID to `GetCommandIdNames()`.
-- Add a button to the **Analysis** ribbon tab. Put it in an existing panel (e.g., **Basic Statistics**) or a new one (e.g., **Multivariate**).
+- Add a button to the **Analyses** ribbon tab. Put it in an existing panel (e.g., **Basic Statistics**) or a new one (e.g., **Multivariate**).
   The shared Edit and Delete buttons (Home › Editing) and the File › Export page's **Export Results** work with any type of analysis.
 
 In `src/app/wisteriaview.h` and `src/app/wisteriaview_analyses.cpp`:
@@ -99,7 +99,7 @@ In `src/app/wisteriaview.h` and `src/app/wisteriaview_analyses.cpp`:
 
 In `src/app/wisteriaview.cpp`, bind the handler for both `wxEVT_RIBBONBUTTONBAR_CLICKED` and `wxEVT_MENU` (next to the Descriptive Statistics bindings).
 
-Add the command to the **Analysis** menu in `res/menus/project-menubar.xrc` and to `res/tellme.xml`.
+Add the command to the **Analyses** menu in `res/menus/project-menubar.xrc` and to `res/tellme.xml`.
 
 Documentation
 =============================

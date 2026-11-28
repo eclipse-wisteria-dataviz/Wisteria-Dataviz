@@ -8,7 +8,7 @@ source('R/appdown.r')
 # Options {#sec-options-overview}
 
 The **Options** dialog manages the program's global settings.
-To open it, click the `r keys("Options")` button in the **Tools** section of the **Home** tab.
+To open it, click `r menu(c("Home", "Tools", "Options"))`.
 
 ## General {#sec-options-general}
 
@@ -19,7 +19,7 @@ The options on this page manage the program's general settings.
 **Auto-refresh new projects when their data files change**: Check this option to turn on auto refresh for newly created projects.
 When auto refresh is enabled, the project watches its datasets' files and reloads them when they change.
 This option only affects new projects; existing projects keep their own setting.
-To change it for a project, click the `r keys("Auto Refresh")` button in the **Pages** section of the **Home** tab.
+To change it for a project, click `r menu(c("Home", "Project", "Auto Refresh"))`.
 
 ::: {.notesection data-latex=""}
 Auto refresh is only available when all of a project's datasets are imported from local files.
@@ -28,7 +28,7 @@ Auto refresh is only available when all of a project's datasets are imported fro
 ### Log {-}
 
 **Auto-refresh log**: Check this option to automatically update the **Log** tab with new messages while it is open.
-This can also be toggled with the `r keys("Auto Refresh")` button on the **Log** tab.
+This can also be toggled with `r menu(c("Log", "Edit", "Auto Refresh"))`.
 
 **Verbose logging**: Check this option to include more detailed messages in the log.
 This can be useful when troubleshooting.

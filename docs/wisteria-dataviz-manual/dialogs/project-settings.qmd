@@ -9,7 +9,7 @@ source('../R/appdown.r')
 
 The **Project Settings** dialog manages the settings for the current project.
 These settings are saved with the project.
-To open it, click the **File** tab and select **Settings**.
+To open it, click `r menu(c("File", "Settings"))`.
 
 ## General {#sec-project-settings-general}
 
@@ -31,7 +31,7 @@ The name, subject, author, and keywords are also used as the document informatio
 :::
 
 **Auto-refresh when data files change**: Check this option to have the project watch its datasets' files and reload them when they change.
-This can also be toggled with the `r keys("Auto Refresh")` button in the **Pages** section of the **Home** tab.
+This can also be toggled with `r menu(c("Home", "Project", "Auto Refresh"))`.
 
 ::: {.notesection data-latex=""}
 Auto refresh is only available when all of a project's datasets are imported from local files.

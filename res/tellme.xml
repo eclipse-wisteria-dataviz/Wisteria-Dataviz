@@ -202,30 +202,23 @@
           name="Insert double vertical divider"
           description="Separate items with a double vertical line"
           phrases="Double vertical line"/>
-    <item id="ID_EDIT_ITEM" icon="images/edit.svg"
-          name="Edit selected item"
-          description="Change the options of the selected item on the page"
-          phrases="Edit the selected graph;Change graph options"/>
-    <item id="ID_DELETE_ITEM" icon="images/delete.svg"
-          name="Delete selected item"
-          description="Remove the selected item from the page"
-          phrases="Remove the selected graph"/>
-    <item id="ID_EDIT_GRAPH" icon="images/edit.svg"
-          name="Edit graph"
-          description="Change the options of the graph shown from the Graphs section"
-          phrases="Edit graph;Change graph options"/>
-    <item id="ID_DELETE_GRAPH" icon="images/delete.svg"
-          name="Delete graph"
-          description="Remove the graph shown from the Graphs section"
-          phrases="Remove graph"/>
+    <!-- editing (acts on whatever is selected) -->
+    <item id="ID_EDIT_SELECTION" icon="images/edit.svg"
+          name="Edit selection"
+          description="Change the options of the selected item, graph, analysis, or dataset"
+          phrases="Edit;Edit the selected graph;Change graph options;Edit graph;Edit analysis;Change analysis;Edit statistics;Edit dataset import options;Change dataset import;Column types"/>
+    <item id="ID_DELETE_SELECTION" icon="images/delete.svg"
+          name="Delete selection"
+          description="Remove the selected item, page, graph, analysis, dataset, or constant"
+          phrases="Delete;Remove the selected graph;Delete graph;Remove graph;Delete page;Remove page;Delete analysis;Remove analysis;Delete dataset;Remove dataset;Delete constant;Remove constant"/>
     <item id="ID_COPY_GRAPH_TO_PAGE" icon="images/page-add.svg"
           name="Copy graph to page"
           description="Place a copy of the graph from the Graphs section onto a page"
           phrases="Add graph to page;Move graph to page;Put graph on page"/>
     <item id="wxID_COPY" icon="images/copy.svg"
-          name="Copy selected item"
-          description="Copy the selected item"
-          phrases="Copy"/>
+          name="Copy selection"
+          description="Copy the selected item, or the selected cells of a table"
+          phrases="Copy;Copy cells;Copy table"/>
     <item id="wxID_PASTE" icon="images/paste.svg"
           name="Paste copied item"
           description="Paste a copied item onto the page"
@@ -238,20 +231,16 @@
           phrases="Insert page;New page"/>
     <item id="ID_EDIT_PAGE" icon="images/page-edit.svg"
           name="Edit page"
-          description="Change the page's layout and grid"
-          phrases="Change page layout;Page grid;Rows and columns;Layout"/>
-    <item id="ID_DELETE_PAGE" icon="images/page-delete.svg"
-          name="Delete page"
-          description="Remove the selected page"
-          phrases="Remove page"/>
+          description="Change the current page's layout and grid"
+          phrases="Change page layout;Page grid;Rows and columns;Page background;Watermark"/>
     <item id="ID_REARRANGE_PAGES" icon="images/sort.svg"
           name="Rearrange pages"
           description="Change the order of the pages"
           phrases="Reorder pages;Move page;Sort pages"/>
     <item id="ID_REFRESH_ALL" icon="images/reload.svg"
-          name="Refresh all"
+          name="Refresh project"
           description="Reload the data and redraw every page"
-          phrases="Reload the project;Update graphs"/>
+          phrases="Refresh;Refresh all;Reload the project;Update graphs"/>
     <item id="ID_AUTO_REFRESH" icon="images/realtime.svg"
           name="Toggle auto refresh"
           description="Reload the project when its data files change"
@@ -262,18 +251,10 @@
           name="Import dataset"
           description="Load data from a file"
           phrases="Add dataset;Import data;Open a spreadsheet;Load CSV;Load Excel file;Open data;Load ODS file"/>
-    <item id="ID_EDIT_DATASET" icon="images/data-import.svg"
-          name="Edit dataset import options"
-          description="Change how the dataset is imported"
-          phrases="Change dataset import;Column types"/>
     <item id="ID_EDIT_DATASET_FILE" icon="images/data-edit.svg"
-          name="Edit dataset file"
+          name="Open dataset file"
           description="Open the dataset's file in its editor"
-          phrases="Open the dataset in its editor"/>
-    <item id="ID_DELETE_DATASET" icon="images/data-delete.svg"
-          name="Delete dataset"
-          description="Remove the selected dataset"
-          phrases="Remove dataset"/>
+          phrases="Open the dataset in its editor;Edit dataset file"/>
     <item id="ID_SUBSET_DATASET" icon="images/subset.svg"
           name="Subset dataset"
           description="Create a dataset from filtered rows"
@@ -295,26 +276,14 @@
           name="Calculate descriptive statistics"
           description="Summarize a dataset's continuous columns"
           phrases="Descriptive statistics;Summary statistics;Mean;Standard deviation;Quartiles;Summarize data"/>
-    <item id="ID_EDIT_ANALYSIS" icon="images/edit.svg"
-          name="Edit analysis"
-          description="Change the selected analysis's options"
-          phrases="Change analysis;Edit statistics"/>
     <item id="ID_EXPORT_ANALYSIS" icon="images/file-save.svg"
           name="Export analysis results"
           description="Save the shown results table to a text file"
           phrases="Export statistics;Save results;Results to CSV"/>
-    <item id="ID_DELETE_ANALYSIS" icon="images/delete.svg"
-          name="Delete analysis"
-          description="Remove the selected analysis"
-          phrases="Remove analysis"/>
     <item id="ID_ADD_CONSTANT" icon="images/constants-add.svg"
           name="Add constant"
           description="Define a value to reuse in the project"
           phrases="Insert constant;Define a variable"/>
-    <item id="ID_DELETE_CONSTANT" icon="images/constants-delete.svg"
-          name="Delete constant"
-          description="Remove a project constant"
-          phrases="Remove constant"/>
     <item id="ID_GOTO_DATASOURCE" icon="images/data.svg"
           name="Go to data source"
           description="Show the dataset behind the selected graph"

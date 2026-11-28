@@ -7,7 +7,7 @@ source('../R/appdown.r')
 
 # Survey Graphs {#sec-graphs-survey}
 
-The graphs in this chapter are available from the `r keys("Survey")` button in the **Graphs** section of the **Graphs** tab.
+The graphs in this chapter are available from `r menu(c("Graphs", "2D Graphs", "Survey"))`.
 Along with the options described here, each graph's editor includes the [shared pages](#sec-editor-common) (e.g., **Axes**, **Legend**, and **Placement**).
 
 ## Likert Chart {#sec-likert-dlg}

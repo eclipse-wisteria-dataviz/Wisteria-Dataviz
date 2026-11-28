@@ -8,7 +8,7 @@ source('../R/appdown.r')
 # Transforming Data {#sec-transforming-data}
 
 A project's datasets can be transformed into new datasets.
-These transformations are available in the **Transformations** section of the **Data** tab:
+These transformations are available from `r menu(c("Data", "Transformations"))`:
 
 - `r keys("Subset")`: Creates a subset of a dataset.
 - `r keys("Join")`: Joins two datasets.

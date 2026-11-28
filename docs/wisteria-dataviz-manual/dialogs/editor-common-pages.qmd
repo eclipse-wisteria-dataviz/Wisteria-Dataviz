@@ -9,12 +9,20 @@ source('../R/appdown.r')
 
 Graphs and other objects are added to a page from the ribbon:
 
-- **Graphs** tab: The **Graphs** section groups the graphs into categories (`r keys("Basic")`, `r keys("Business")`, `r keys("Statistical")`, `r keys("SPC")`, `r keys("Survey")`, `r keys("Education")`, `r keys("Social Sciences")`, and `r keys("Sports")`).
+- `r menu(c("Graphs", "2D Graphs"))`: Groups the graphs into categories (`r keys("Basic")`, `r keys("Business")`, `r keys("Statistical")`, `r keys("SPC")`, `r keys("Survey")`, `r keys("Education")`, `r keys("Social Sciences")`, and `r keys("Sports")`).
   Click a category and select a graph from its menu.
-- **Objects** tab: The **Objects** section inserts labels, KPI cards, images, shapes, axes, spacers, and dividers.
+- `r menu(c("Objects", "Insert"))`: Inserts labels, KPI cards, images, shapes, axes, spacers, and dividers.
 
 Each of these opens an editor dialog.
-To edit an existing item, select it and click the `r keys("Edit")` button in the **Objects** section of the **Objects** tab.
+To edit an existing item, select it and click `r menu(c("Home", "Editing", "Edit"))`.
+
+To copy an item to another place, select it and click `r menu(c("Home", "Editing", "Copy"))`.
+Then show the page to copy it to and click `r menu(c("Home", "Editing", "Paste"))`.
+Items can only be pasted onto pages.
+
+`r menu(c("Home", "Editing", "Copy"))` also works when a dataset, the constants, or an analysis's results are shown.
+It copies the selected cells (or the current cell) as tab-delimited text, which can be pasted into a spreadsheet.
+If entire columns are selected, then the column names are copied too.
 
 An editor dialog has a list of pages along its left side.
 The first pages are specific to the item being inserted, and are described in the following chapters.

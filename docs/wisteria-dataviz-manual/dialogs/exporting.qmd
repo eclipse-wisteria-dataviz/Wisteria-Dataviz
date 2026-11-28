@@ -8,7 +8,7 @@ source('../R/appdown.r')
 # Exporting {#sec-exporting}
 
 A project's pages can be exported to several formats.
-To export a project, click the **File** tab and select **Export**.
+To export a project, click `r menu(c("File", "Export"))`.
 From here, select the export format and click its export button.
 
 The following formats are available:
@@ -26,14 +26,14 @@ Your selections in these dialogs are saved with the project.
 
 If a graph from the [**Graphs**](#sec-graphs-section) section is selected, then the **Export** page also has a **Selected Graph** section.
 This section is shown above the project's export formats, which are listed under **Project**.
-Click **Export Graph** to save the graph as an image.
+Click `r keys("Export Graph")` to save the graph as an image.
 You will be asked for the image format (e.g., PNG, SVG, or PDF), and then where to save the file.
 
 ## Exporting a Dataset {#sec-export-dataset}
 
 If a dataset from the **Data** section is selected, then the **Export** page also has a **Selected Dataset** section.
 This section is shown above the project's export formats.
-Click **Export Dataset** to save the dataset as a text file.
+Click `r keys("Export Dataset")` to save the dataset as a text file.
 In the save dialog, choose either comma-separated values (`.csv`) or tab-delimited text (`.txt`) as the file type.
 
 The columns are saved in the following order: the ID column, the categorical columns, the date columns, and then the continuous columns.
