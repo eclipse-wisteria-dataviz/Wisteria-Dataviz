@@ -775,6 +775,18 @@ class WisteriaView final : public wxView
     [[nodiscard]]
     std::vector<Wisteria::Graphs::Table*> GetPageTablesUsingAnalysis(const wxString& guid) const;
 
+    /** @brief Removes the columns that a table lists (in its "variables")
+            that are no longer in its dataset.
+        @details A table can't be loaded if it lists a column that isn't in its dataset.
+            This keeps an analysis's page tables loading after the analysis's
+            columns change. Variable selection formulas are left as they are.
+            If no listed columns are left, then the table shows all the columns.
+        @param table The table to update.
+        @param dataset The table's dataset.
+        @returns @c true if any columns were removed.*/
+    static bool RemoveMissingTableColumns(Wisteria::Graphs::Table& table,
+                                          const Wisteria::Data::Dataset& dataset);
+
     /// @brief Asks for a file path and exports a dataset to it as delimited text.
     /// @param dataset The dataset to export.
     /// @param defaultName The default file name.

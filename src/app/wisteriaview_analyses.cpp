@@ -162,6 +162,54 @@ void WisteriaView::RunAnalysisAndReport(const size_t index)
     }
 
 //-------------------------------------------
+bool WisteriaView::RemoveMissingTableColumns(Wisteria::Graphs::Table& table,
+                                             const Wisteria::Data::Dataset& dataset)
+    {
+    // the template is the raw JSON: a quoted formula string, or an array of
+    // column names and formulas
+    const auto variablesNode = wxSimpleJSON::Create(table.GetPropertyTemplate(L"variables"), true);
+    if (!variablesNode->IsOk() || !variablesNode->IsValueArray())
+        {
+        return false;
+        }
+
+    const auto isFormula = [](const wxString& entry)
+    { return entry.starts_with(L"{{") && entry.ends_with(L"}}"); };
+    wxArrayString keptEntries;
+    bool removedAny{ false };
+    for (const auto& entry : variablesNode->AsStrings())
+        {
+        if (isFormula(entry) || dataset.ContainsColumn(entry))
+            {
+            keptEntries.Add(entry);
+            }
+        else
+            {
+            removedAny = true;
+            }
+        }
+    if (!removedAny)
+        {
+        return false;
+        }
+
+    if (keptEntries.empty())
+        {
+        table.SetPropertyTemplate(L"variables", L"\"{{Everything()}}\"");
+        }
+    else
+        {
+        auto keptNode = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_ARRAY, true);
+        for (const auto& entry : keptEntries)
+            {
+            keptNode->ArrayAdd(entry);
+            }
+        table.SetPropertyTemplate(L"variables", keptNode->Print(false));
+        }
+    return true;
+    }
+
+//-------------------------------------------
 std::vector<Wisteria::Graphs::Table*>
 WisteriaView::GetPageTablesUsingAnalysis(const wxString& guid) const
     {
@@ -312,10 +360,36 @@ void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
     // Rebuild the page tables from the new results. They are linked by the analysis's GUID,
     // so saving them (which the reload does) writes the analysis's new name if it was renamed.
     // This recreates the windows, so nothing here can be used afterward.
-    if (!GetPageTablesUsingAnalysis(analysis->GetGuid()).empty())
+    const auto pageTables = GetPageTablesUsingAnalysis(analysis->GetGuid());
+    if (pageTables.empty())
         {
-        ReloadProject();
+        return;
         }
+    // a table that lists a column that the results no longer have wouldn't load
+    size_t changedTables{ 0 };
+    for (auto* table : pageTables)
+        {
+        const auto linkedResult = Wisteria::ReportBuilder::GetLinkedAnalysisResult(*table);
+        const auto& results = analysis->GetResults();
+        if (linkedResult.has_value() && linkedResult->m_tableIndex < results.size() &&
+            results[linkedResult->m_tableIndex].m_data != nullptr &&
+            RemoveMissingTableColumns(*table, *results[linkedResult->m_tableIndex].m_data))
+            {
+            ++changedTables;
+            }
+        }
+    if (changedTables > 0)
+        {
+        wxMessageBox(
+            wxString::Format(wxPLURAL(L"%zu table on a page listed columns that are no longer in "
+                                      "this analysis's results. They were removed from the table.",
+                                      L"%zu tables on pages listed columns that are no longer in "
+                                      "this analysis's results. They were removed from the tables.",
+                                      changedTables),
+                             changedTables),
+            _(L"Edit Analysis"), wxOK | wxICON_INFORMATION, m_frame);
+        }
+    ReloadProject();
     }
 
 //-------------------------------------------

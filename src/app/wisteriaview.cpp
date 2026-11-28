@@ -1864,29 +1864,15 @@ void WisteriaView::CopyAnalysisResultsToPage()
                      wxOK | wxICON_INFORMATION, m_frame);
         return;
         }
-    const auto& results = *analysis.GetResults()[tableIndex].m_data;
-
     // the table finds the results by name, the same way that it finds a dataset,
     // so it stays connected to the analysis
     auto tableNode = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
     tableNode->Add(L"type", wxString{ L"table" });
     tableNode->Add(L"dataset",
                    Wisteria::ReportBuilder::GetAnalysisResultName(analysis, tableIndex));
-    // a table shows only the columns that it is given
-    wxArrayString columnNames;
-    if (results.HasValidIdData())
-        {
-        columnNames.Add(results.GetIdColumn().GetName());
-        }
-    for (const auto& column : results.GetCategoricalColumns())
-        {
-        columnNames.Add(column.GetName());
-        }
-    for (const auto& column : results.GetContinuousColumns())
-        {
-        columnNames.Add(column.GetName());
-        }
-    tableNode->Add(L"variables", columnNames);
+    // show all the columns, rather than a fixed list of them,
+    // so that the table still loads after the analysis's columns change
+    tableNode->Add(L"variables", wxString{ L"{{Everything()}}" });
     const wxString tableJson{ tableNode->Print(false) };
 
     if (auto* page = SelectPageToCopyTo(); page != nullptr)
