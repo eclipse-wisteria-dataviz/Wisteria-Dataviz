@@ -215,6 +215,14 @@
           name="Copy to page"
           description="Place the graph or analysis results being shown onto a page"
           phrases="Copy graph to page;Add graph to page;Move graph to page;Put graph on page;Copy results to page;Add results table to page;Put statistics on page"/>
+    <item id="wxID_UNDO" icon="images/undo.svg"
+          name="Undo"
+          description="Undo the last change to the project"
+          phrases="Undo;Undo change;Undo last change;Revert change;Go back;Take back"/>
+    <item id="wxID_REDO" icon="images/redo.svg"
+          name="Redo"
+          description="Redo the last change that was undone"
+          phrases="Redo;Redo change;Repeat undone change;Restore undone change"/>
     <item id="wxID_COPY" icon="images/copy.svg"
           name="Copy selection"
           description="Copy the selected item, or the selected cells of a table"

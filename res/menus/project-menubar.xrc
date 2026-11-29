@@ -68,6 +68,18 @@
             </object>
             <object class="wxMenu" name="project_editing_menu">
                 <label>Editing</label>
+                <object class="wxMenuItem" name="wxID_UNDO">
+                    <label>Undo</label>
+                    <accel>Ctrl+Z</accel>
+                </object>
+                <object class="wxMenuItem" name="wxID_REDO">
+                    <label>Redo</label>
+                    <accel>Ctrl+Y</accel>
+                    <extra-accels>
+                        <accel>Ctrl+Shift+Z</accel>
+                    </extra-accels>
+                </object>
+                <object class="separator"/>
                 <object class="wxMenuItem" name="wxID_COPY">
                     <label>Copy</label>
                     <accel>Ctrl+C</accel>

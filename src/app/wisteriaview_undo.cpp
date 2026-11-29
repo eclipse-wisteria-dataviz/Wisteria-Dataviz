@@ -54,7 +54,86 @@ WisteriaView::UndoScope::~UndoScope()
         {
         processor->Submit(
             new ProjectSnapshotCommand{ m_view, m_name, std::move(m_before), std::move(after) });
+        m_view->UpdateGraphButtonStates();
         }
+    }
+
+//-------------------------------------------
+bool WisteriaView::CanUndo(const bool includeFocusedText) const
+    {
+    if (includeFocusedText)
+        {
+        if (const auto* textEntry = GetFocusedTextEntry(); textEntry != nullptr)
+            {
+            return textEntry->CanUndo();
+            }
+        }
+    const auto* processor =
+        (GetDocument() != nullptr) ? GetDocument()->GetCommandProcessor() : nullptr;
+    return !m_isProcessing && processor != nullptr && processor->CanUndo();
+    }
+
+//-------------------------------------------
+bool WisteriaView::CanRedo(const bool includeFocusedText) const
+    {
+    if (includeFocusedText)
+        {
+        if (const auto* textEntry = GetFocusedTextEntry(); textEntry != nullptr)
+            {
+            return textEntry->CanRedo();
+            }
+        }
+    const auto* processor =
+        (GetDocument() != nullptr) ? GetDocument()->GetCommandProcessor() : nullptr;
+    return !m_isProcessing && processor != nullptr && processor->CanRedo();
+    }
+
+//-------------------------------------------
+void WisteriaView::OnUndo(wxCommandEvent& event)
+    {
+    // Ctrl+Z in a text control (e.g., Tell Me or a cell being edited) undoes its text
+    if (event.GetEventType() == wxEVT_MENU)
+        {
+        if (auto* textEntry = GetFocusedTextEntry(); textEntry != nullptr)
+            {
+            if (textEntry->CanUndo())
+                {
+                textEntry->Undo();
+                }
+            return;
+            }
+        }
+
+    if (!CanUndo(false))
+        {
+        return;
+        }
+    GetDocument()->GetCommandProcessor()->Undo();
+    UpdateGraphButtonStates();
+    }
+
+//-------------------------------------------
+void WisteriaView::OnRedo(wxCommandEvent& event)
+    {
+    // Ctrl+Y in a text control (e.g., Tell Me or a cell being edited) redoes its text
+    if (event.GetEventType() == wxEVT_MENU)
+        {
+        if (auto* textEntry = GetFocusedTextEntry(); textEntry != nullptr)
+            {
+            if (textEntry->CanRedo())
+                {
+                textEntry->Redo();
+                }
+            return;
+            }
+        }
+
+    if (!CanRedo(false))
+        {
+        return;
+        }
+    GetDocument()->GetCommandProcessor()->Redo();
+    UpdateGraphButtonStates();
     }
 
 //-------------------------------------------
@@ -142,6 +221,8 @@ void WisteriaView::ClearUndoHistory()
     if (auto* doc = GetDocument(); doc != nullptr && doc->GetCommandProcessor() != nullptr)
         {
         doc->GetCommandProcessor()->ClearCommands();
+        doc->GetCommandProcessor()->SetMenuStrings();
         }
     m_lastSnapshot.reset();
+    UpdateGraphButtonStates();
     }

@@ -363,7 +363,7 @@ namespace Wisteria
                                                           const wxString& filePath,
                                                           wxWindow* parent)
         {
-        return LoadConfigurationJson(wxSimpleJSON::Create(jsonText), filePath, parent);
+        return LoadConfigurationJson(wxSimpleJSON::Create(jsonText, true), filePath, parent);
         }
 
     //---------------------------------------------------

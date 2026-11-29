@@ -207,9 +207,9 @@ void WisteriaApp::RegisterTellMeFeatures()
         }
 
     const std::initializer_list<std::pair<const wchar_t*, wxWindowID>> stockIds{
-        { L"wxID_NEW", wxID_NEW },    { L"wxID_OPEN", wxID_OPEN },   { L"wxID_PRINT", wxID_PRINT },
-        { L"wxID_COPY", wxID_COPY },  { L"wxID_PASTE", wxID_PASTE }, { L"wxID_HELP", wxID_HELP },
-        { L"wxID_ABOUT", wxID_ABOUT }
+        { L"wxID_NEW", wxID_NEW },     { L"wxID_OPEN", wxID_OPEN },   { L"wxID_PRINT", wxID_PRINT },
+        { L"wxID_COPY", wxID_COPY },   { L"wxID_PASTE", wxID_PASTE }, { L"wxID_HELP", wxID_HELP },
+        { L"wxID_ABOUT", wxID_ABOUT }, { L"wxID_UNDO", wxID_UNDO },   { L"wxID_REDO", wxID_REDO }
     };
     for (const auto& [name, id] : stockIds)
         {
@@ -1640,6 +1640,12 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
         auto* editingPanel = new wxRibbonPanel(homePage, wxID_ANY, _(L"Editing"));
         editingPanel->SetKeyTip(_DT(L"E"));
         auto* editingButtonBar = new wxRibbonButtonBar(editingPanel, ID_EDITING_BUTTONBAR);
+        editingButtonBar->AddButton(wxID_UNDO, _(L"Undo"), ReadSvgIcon(L"images/undo.svg"),
+                                    _(L"Undo the last change to the project"));
+        editingButtonBar->SetKeyTip(wxID_UNDO, _DT(L"Z"));
+        editingButtonBar->AddButton(wxID_REDO, _(L"Redo"), ReadSvgIcon(L"images/redo.svg"),
+                                    _(L"Redo the last change that was undone"));
+        editingButtonBar->SetKeyTip(wxID_REDO, _DT(L"Y"));
         editingButtonBar->AddButton(wxID_COPY, _(L"Copy"), ReadSvgIcon(L"images/copy.svg"),
                                     _(L"Copy the selection"));
         editingButtonBar->SetKeyTip(wxID_COPY, _DT(L"C"));

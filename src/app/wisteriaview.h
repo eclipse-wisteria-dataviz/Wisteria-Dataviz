@@ -570,6 +570,18 @@ class WisteriaView final : public wxView
     /// @param includeFocusedText @c true to also check the focused text control.
     [[nodiscard]]
     bool CanPaste(bool includeFocusedText) const;
+    /// @returns @c true if Undo can undo.
+    /// @param includeFocusedText @c true to also check the focused text control.
+    [[nodiscard]]
+    bool CanUndo(bool includeFocusedText) const;
+    /// @returns @c true if Redo can redo.
+    /// @param includeFocusedText @c true to also check the focused text control.
+    [[nodiscard]]
+    bool CanRedo(bool includeFocusedText) const;
+    /// @brief Undoes the focused text control's last edit, or else the last project change.
+    void OnUndo(wxCommandEvent& event);
+    /// @brief Redoes the focused text control's last edit, or else the last undone project change.
+    void OnRedo(wxCommandEvent& event);
     /// @returns The focused text control, or null if a text control does not have the focus.
     [[nodiscard]]
     static wxTextEntry* GetFocusedTextEntry();

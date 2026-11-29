@@ -218,6 +218,9 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
         wxAcceleratorEntry(wxACCEL_CTRL, L'P', wxID_PRINT),
         wxAcceleratorEntry(wxACCEL_CTRL, L'C', wxID_COPY),
         wxAcceleratorEntry(wxACCEL_CTRL, L'V', wxID_PASTE),
+        wxAcceleratorEntry(wxACCEL_CTRL, L'Z', wxID_UNDO),
+        wxAcceleratorEntry(wxACCEL_CTRL, L'Y', wxID_REDO),
+        wxAcceleratorEntry(wxACCEL_CTRL | wxACCEL_SHIFT, L'Z', wxID_REDO),
         wxAcceleratorEntry(wxACCEL_NORMAL, WXK_F5, ID_REFRESH_ALL)
     };
 #if defined(__WXOSX__)
@@ -279,11 +282,32 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
         wxEVT_UPDATE_UI, [this, isFromRibbon](wxUpdateUIEvent& event)
         { event.Enable(CanPaste(!isFromRibbon(event))); }, wxID_PASTE);
 
+    // Undo and Redo are bound to the view, which receives events before the
+    // document manager's own Undo and Redo handlers
+    Bind(
+        wxEVT_UPDATE_UI, [this, isFromRibbon](wxUpdateUIEvent& event)
+        { event.Enable(CanUndo(!isFromRibbon(event))); }, wxID_UNDO);
+    Bind(
+        wxEVT_UPDATE_UI, [this, isFromRibbon](wxUpdateUIEvent& event)
+        { event.Enable(CanRedo(!isFromRibbon(event))); }, wxID_REDO);
+    Bind(wxEVT_MENU, &WisteriaView::OnUndo, this, wxID_UNDO);
+    Bind(wxEVT_MENU, &WisteriaView::OnRedo, this, wxID_REDO);
+    Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnUndo, this, wxID_UNDO);
+    Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnRedo, this, wxID_REDO);
+
 #if defined(__WXOSX__)
     // macOS always shows a native menu bar, which mirrors the project's ribbon
     if (auto* menuBar = wxGetApp().CreateMenuBar(L"project_menubar"); menuBar != nullptr)
         {
         m_frame->SetMenuBar(menuBar);
+        // show the name of the change in the Undo and Redo labels
+        if (const auto* undoItem = menuBar->FindItem(wxID_UNDO);
+            undoItem != nullptr && doc->GetCommandProcessor() != nullptr)
+            {
+            doc->GetCommandProcessor()->SetEditMenu(undoItem->GetMenu());
+            doc->GetCommandProcessor()->SetRedoAccelerator(L"\tCtrl+Y");
+            doc->GetCommandProcessor()->SetMenuStrings();
+            }
         // the filter menu's choices depend on the selected graph, so build them
         // when the menu is opened
         if (const auto* filterItem = menuBar->FindItem(ID_FILTER_CHOICES);
@@ -322,6 +346,10 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_quickToolbar = new wxAuiToolBar(panel, wxID_ANY);
     m_quickToolbar->AddTool(ID_SAVE_PROJECT, _(L"Save the project"),
                             wxArtProvider::GetBitmapBundle(wxART_FILE_SAVE, wxART_BUTTON));
+    m_quickToolbar->AddTool(wxID_UNDO, _(L"Undo the last change"),
+                            wxArtProvider::GetBitmapBundle(wxART_UNDO, wxART_BUTTON));
+    m_quickToolbar->AddTool(wxID_REDO, _(L"Redo the last undone change"),
+                            wxArtProvider::GetBitmapBundle(wxART_REDO, wxART_BUTTON));
     m_quickToolbar->AddTool(wxID_COPY, _(L"Copy selection"),
                             wxArtProvider::GetBitmapBundle(wxART_COPY, wxART_BUTTON));
     m_quickToolbar->AddTool(wxID_PRINT, _(L"Print the selected window"),
@@ -499,7 +527,10 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     Bind(wxEVT_TIMER, &WisteriaView::OnAutoRefreshTimer, this, m_autoRefreshTimer.GetId());
     const auto toggleAutoRefresh = [this]([[maybe_unused]]
                                           wxCommandEvent& event)
-    { SetAutoRefresh(!m_autoRefresh); };
+    {
+        const UndoScope undo{ this, _(L"Auto Refresh") };
+        SetAutoRefresh(!m_autoRefresh);
+    };
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, toggleAutoRefresh, ID_AUTO_REFRESH);
     m_frame->Bind(wxEVT_MENU, toggleAutoRefresh, ID_AUTO_REFRESH);
 
@@ -1712,7 +1743,6 @@ void WisteriaView::CopyGridSelection(const wxGrid* grid)
 //-------------------------------------------
 void WisteriaView::OnPasteItem(wxCommandEvent& event)
     {
-    const UndoScope undo{ this, _(L"Paste") };
     // Ctrl+V in a text control pastes into it
     if (event.GetEventType() == wxEVT_MENU)
         {
@@ -1725,6 +1755,8 @@ void WisteriaView::OnPasteItem(wxCommandEvent& event)
             return;
             }
         }
+
+    const UndoScope undo{ this, _(L"Paste") };
 
     auto* canvas = GetActivePage();
     if (canvas == nullptr)
@@ -2104,6 +2136,7 @@ bool WisteriaView::SelectPagesToExport(const Wisteria::ReportBuilder::ExportForm
 //-------------------------------------------
 void WisteriaView::OnSvgExport([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Change SVG Export Options") };
     if (m_pages.empty())
         {
         return;
@@ -2229,6 +2262,7 @@ void WisteriaView::ExportSvg(const Wisteria::ReportBuilder& builder,
 //-------------------------------------------
 void WisteriaView::OnHtmlExport([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Change HTML Export Options") };
     if (m_pages.empty())
         {
         return;
@@ -2405,6 +2439,7 @@ void WisteriaView::ExportHtml(
 //-------------------------------------------
 void WisteriaView::OnPdfExport([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Change PDF Export Options") };
     if (m_pages.empty())
         {
         return;
@@ -2495,6 +2530,7 @@ void WisteriaView::ExportPdf(const Wisteria::ReportBuilder& builder,
 //-------------------------------------------
 void WisteriaView::OnPptxExport([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Change PowerPoint Export Options") };
     if (m_pages.empty())
         {
         return;
@@ -2591,6 +2627,7 @@ void WisteriaView::ExportPptx(const Wisteria::ReportBuilder& builder,
 //-------------------------------------------
 void WisteriaView::OnOdpExport([[maybe_unused]] wxCommandEvent& event)
     {
+    const UndoScope undo{ this, _(L"Change OpenDocument Presentation Export Options") };
     if (m_pages.empty())
         {
         return;
@@ -3383,6 +3420,8 @@ void WisteriaView::UpdateEditingButtonStates() const
         {
         return;
         }
+    m_editingButtonBar->EnableButton(wxID_UNDO, CanUndo(false));
+    m_editingButtonBar->EnableButton(wxID_REDO, CanRedo(false));
     m_editingButtonBar->EnableButton(wxID_COPY, CanCopy(false));
     // pasting only places items onto a page
     m_editingButtonBar->EnableButton(wxID_PASTE, CanPaste(false));
@@ -3488,6 +3527,8 @@ void WisteriaView::UpdateGraphButtonStates() const
 
     if (m_quickToolbar != nullptr)
         {
+        m_quickToolbar->EnableTool(wxID_UNDO, CanUndo(false));
+        m_quickToolbar->EnableTool(wxID_REDO, CanRedo(false));
         m_quickToolbar->EnableTool(wxID_COPY, CanCopy(false));
         m_quickToolbar->Refresh();
         }
@@ -3514,6 +3555,8 @@ void WisteriaView::UpdateMenuBarStates() const
     // mirror the ribbon buttons' enabled states
     menuBar->Enable(ID_EDIT_PAGE, IsPageSelected());
     menuBar->Enable(ID_REARRANGE_PAGES, m_pages.size() >= 2);
+    menuBar->Enable(wxID_UNDO, CanUndo(true));
+    menuBar->Enable(wxID_REDO, CanRedo(true));
     menuBar->Enable(wxID_COPY, CanCopy(true));
     menuBar->Enable(wxID_PASTE, CanPaste(true));
     menuBar->Enable(ID_COPY_GRAPH_TO_PAGE, CanCopyToPage());
