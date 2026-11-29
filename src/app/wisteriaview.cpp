@@ -13,6 +13,7 @@
 #include "../reporting/svgreportprintout.h"
 #include "../ui/controls/datasetgridtable.h"
 #include "../ui/controls/tellmectrl.h"
+#include "../ui/controls/variableviewgridtable.h"
 #include "../ui/dialogs/datasetimportdlg.h"
 #include "../ui/dialogs/editors/filterablegraphdlg.h"
 #include "../ui/dialogs/editors/insert_bullet_chart_dlg.h"
@@ -80,6 +81,7 @@
 #include <wx/ffile.h>
 #include <wx/file.h>
 #include <wx/filename.h>
+#include <wx/notebook.h>
 #include <wx/rearrangectrl.h>
 #include <wx/regex.h>
 #include <wx/scopeguard.h>
@@ -1100,39 +1102,15 @@ bool WisteriaView::LoadProject(const wxString& filename,
             nextId = wxNewId();
 
             const auto optIt = importOpts.find(dsName);
-            const auto& colInfo = (optIt != importOpts.cend()) ?
-                                      optIt->second.m_columnPreviewInfo :
-                                      Wisteria::Data::Dataset::ColumnPreviewInfo{};
-            auto* table = colInfo.empty() ? new Wisteria::UI::DatasetGridTable(dataset) :
-                                            new Wisteria::UI::DatasetGridTable(dataset, colInfo);
-
-            // apply currency symbols to the continuous columns
-            size_t contIdx{ 0 };
-            for (const auto& col : colInfo)
+            if (optIt != importOpts.cend())
                 {
-                if (col.m_type == Wisteria::Data::Dataset::ColumnImportType::Numeric)
-                    {
-                    if (!col.m_currencySymbol.empty())
-                        {
-                        table->SetCurrencySymbol(contIdx, col.m_currencySymbol);
-                        }
-                    ++contIdx;
-                    }
+                CreateDatasetWindow(dataset, dsId, optIt->second.m_columnPreviewInfo,
+                                    optIt->second.m_importInfo.GetMDCodes());
                 }
-
-            auto* grid = new wxGrid(m_workArea, dsId);
-            grid->SetDoubleBuffered(true);
-            grid->GetGridWindow()->SetDoubleBuffered(true);
-            grid->SetTable(table, true);
-            grid->SetDefaultCellFitMode(wxGridFitMode::Ellipsize());
-            grid->EnableEditing(false);
-            ApplyColumnHeaderIcons(grid, table);
-            m_workArea->GetSizer()->Add(grid, wxSizerFlags{ 1 }.Expand());
-            m_workArea->Layout();
-            grid->AutoSizeColumns(false);
-            AdjustGridColumnsForIcons(grid);
-            grid->Hide();
-            m_workWindows.AddWindow(grid);
+            else
+                {
+                CreateDatasetWindow(dataset, dsId, {}, {});
+                }
 
             m_sideBar->InsertSubItemById(dataFolderId, dsName, dsId,
                                          GetDatasetIconFromName(dsName));
@@ -1630,12 +1608,20 @@ wxGrid* WisteriaView::GetShownGrid() const
         {
         return nullptr;
         }
-    // dataset grids and the constants grid
+    // the constants grid, and dataset notebooks (data view or variable view)
     for (auto* child : m_workArea->GetChildren())
         {
-        if (auto* grid = dynamic_cast<wxGrid*>(child); grid != nullptr && grid->IsShown())
+        if (!child->IsShown())
+            {
+            continue;
+            }
+        if (auto* grid = dynamic_cast<wxGrid*>(child); grid != nullptr)
             {
             return grid;
+            }
+        if (const auto* notebook = dynamic_cast<wxNotebook*>(child); notebook != nullptr)
+            {
+            return dynamic_cast<wxGrid*>(notebook->GetCurrentPage());
             }
         }
     return nullptr;
@@ -2817,6 +2803,87 @@ void WisteriaView::AdjustGridColumnsForIcons(wxGrid* grid)
             }
         grid->SetColSize(col, newWidth);
         }
+    }
+
+//-------------------------------------------
+void WisteriaView::CreateDatasetWindow(const std::shared_ptr<Wisteria::Data::Dataset>& dataset,
+                                       const wxWindowID windowId,
+                                       const Wisteria::Data::Dataset::ColumnPreviewInfo& columnInfo,
+                                       const std::vector<std::wstring>& mdCodes)
+    {
+    auto* notebook =
+        new wxNotebook(m_workArea, windowId, wxDefaultPosition, wxDefaultSize, wxNB_BOTTOM);
+
+    // data view
+    auto* table = columnInfo.empty() ? new Wisteria::UI::DatasetGridTable(dataset) :
+                                       new Wisteria::UI::DatasetGridTable(dataset, columnInfo);
+
+    // apply currency symbols to the continuous columns
+    size_t contIdx{ 0 };
+    for (const auto& col : columnInfo)
+        {
+        if (col.m_type == Wisteria::Data::Dataset::ColumnImportType::Numeric)
+            {
+            if (!col.m_currencySymbol.empty())
+                {
+                table->SetCurrencySymbol(contIdx, col.m_currencySymbol);
+                }
+            ++contIdx;
+            }
+        }
+
+    auto* grid = new wxGrid{ notebook, wxID_ANY };
+    grid->SetDoubleBuffered(true);
+    grid->GetGridWindow()->SetDoubleBuffered(true);
+    grid->SetTable(table, true);
+    grid->SetDefaultCellFitMode(wxGridFitMode::Ellipsize());
+    grid->EnableEditing(false);
+    ApplyColumnHeaderIcons(grid, table);
+    notebook->AddPage(grid, _(L"Data View"), true);
+
+    // variable view
+    auto* varTable =
+        new Wisteria::UI::VariableViewGridTable{ dataset, *table, columnInfo, mdCodes };
+    auto* varGrid = new wxGrid(notebook, wxID_ANY);
+    varGrid->SetDoubleBuffered(true);
+    varGrid->GetGridWindow()->SetDoubleBuffered(true);
+    varGrid->SetTable(varTable, true);
+    varGrid->SetDefaultCellFitMode(wxGridFitMode::Ellipsize());
+    varGrid->EnableEditing(false);
+        // icons for the measurement levels
+        {
+        using MeasurementLevel = Wisteria::UI::VariableViewGridTable::MeasurementLevel;
+        const auto iconSize = wxSize{ varGrid->FromDIP(16), varGrid->FromDIP(16) };
+        const auto nominalBmp =
+            wxGetApp().GetResourceManager().GetSVG(L"images/categorical.svg").GetBitmap(iconSize);
+        const auto scaleBmp =
+            wxGetApp().GetResourceManager().GetSVG(L"images/scale.svg").GetBitmap(iconSize);
+        const int measureCol{ static_cast<int>(
+            Wisteria::UI::VariableViewGridTable::VariableViewColumn::Measure) };
+        for (int row = 0; row < varTable->GetNumberRows(); ++row)
+            {
+            varGrid->SetCellRenderer(
+                row, measureCol,
+                new Wisteria::UI::IconTextCellRenderer(
+                    (varTable->GetMeasurementLevel(row) == MeasurementLevel::Scale) ? scaleBmp :
+                                                                                      nominalBmp));
+            }
+        }
+    notebook->AddPage(varGrid, _(L"Variable View"));
+
+    m_workArea->GetSizer()->Add(notebook, wxSizerFlags{ 1 }.Expand());
+    m_workArea->Layout();
+    grid->AutoSizeColumns(false);
+    AdjustGridColumnsForIcons(grid);
+    varGrid->AutoSizeColumns(false);
+    // keep long value-label lists from making the grid overly wide
+    const int maxColWidth{ varGrid->FromDIP(300) };
+    for (int col = 0; col < varGrid->GetNumberCols(); ++col)
+        {
+        varGrid->SetColSize(col, std::min(varGrid->GetColSize(col), maxColWidth));
+        }
+    notebook->Hide();
+    m_workWindows.AddWindow(notebook);
     }
 
 //-------------------------------------------

@@ -608,6 +608,16 @@ class WisteriaView final : public wxView
     static std::optional<size_t> ParseDefaultPageNumber(const wxString& name);
     static void ApplyColumnHeaderIcons(const wxGrid* grid, Wisteria::UI::DatasetGridTable* table);
     static void AdjustGridColumnsForIcons(wxGrid* grid);
+    /// @brief Creates a dataset's work window (a notebook with Data View and
+    ///     Variable View tabs), hidden and added to the work area.
+    /// @param dataset The dataset to show.
+    /// @param windowId The ID for the window (matches its sidebar item).
+    /// @param columnInfo The column preview info from the original data file (may be empty).
+    /// @param mdCodes The import's missing-data codes (may be empty).
+    void CreateDatasetWindow(const std::shared_ptr<Wisteria::Data::Dataset>& dataset,
+                             wxWindowID windowId,
+                             const Wisteria::Data::Dataset::ColumnPreviewInfo& columnInfo,
+                             const std::vector<std::wstring>& mdCodes);
     /// @brief Destroys all work-area windows (canvases, dataset grids, constants grid),
     ///     drops the sidebar tree, and resets the report model.
     void TearDownProject();

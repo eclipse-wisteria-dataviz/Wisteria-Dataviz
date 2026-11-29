@@ -1198,21 +1198,7 @@ void WisteriaView::AddDatasetToProject(const std::shared_ptr<Wisteria::Data::Dat
 
     const wxWindowID dsId = wxNewId();
 
-    auto* table = new Wisteria::UI::DatasetGridTable(dataset);
-
-    auto* grid = new wxGrid(m_workArea, dsId);
-    grid->SetDoubleBuffered(true);
-    grid->GetGridWindow()->SetDoubleBuffered(true);
-    grid->SetTable(table, true);
-    grid->SetDefaultCellFitMode(wxGridFitMode::Ellipsize());
-    grid->EnableEditing(false);
-    ApplyColumnHeaderIcons(grid, table);
-    m_workArea->GetSizer()->Add(grid, wxSizerFlags{ 1 }.Expand());
-    m_workArea->Layout();
-    grid->AutoSizeColumns(false);
-    AdjustGridColumnsForIcons(grid);
-    grid->Hide();
-    m_workWindows.AddWindow(grid);
+    CreateDatasetWindow(dataset, dsId, {}, {});
 
     // add as subitem under the "Data" folder
     if (m_sideBar->GetFolderCount() > 0)
@@ -1239,36 +1225,7 @@ void WisteriaView::AddDatasetToProject(
 
     const wxWindowID dsId = wxNewId();
 
-    auto* table = columnInfo.empty() ? new Wisteria::UI::DatasetGridTable(dataset) :
-                                       new Wisteria::UI::DatasetGridTable(dataset, columnInfo);
-
-    // apply currency symbols from the column preview info
-    size_t contIdx{ 0 };
-    for (const auto& col : columnInfo)
-        {
-        if (col.m_type == Wisteria::Data::Dataset::ColumnImportType::Numeric)
-            {
-            if (!col.m_currencySymbol.empty())
-                {
-                table->SetCurrencySymbol(contIdx, col.m_currencySymbol);
-                }
-            ++contIdx;
-            }
-        }
-
-    auto* grid = new wxGrid(m_workArea, dsId);
-    grid->SetDoubleBuffered(true);
-    grid->GetGridWindow()->SetDoubleBuffered(true);
-    grid->SetTable(table, true);
-    grid->SetDefaultCellFitMode(wxGridFitMode::Ellipsize());
-    grid->EnableEditing(false);
-    ApplyColumnHeaderIcons(grid, table);
-    m_workArea->GetSizer()->Add(grid, wxSizerFlags{ 1 }.Expand());
-    m_workArea->Layout();
-    grid->AutoSizeColumns(false);
-    AdjustGridColumnsForIcons(grid);
-    grid->Hide();
-    m_workWindows.AddWindow(grid);
+    CreateDatasetWindow(dataset, dsId, columnInfo, importOptions.m_importInfo.GetMDCodes());
 
     // add as subitem under the "Data" folder
     if (m_sideBar->GetFolderCount() > 0)
