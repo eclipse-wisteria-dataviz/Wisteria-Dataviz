@@ -1,0 +1,9 @@
+@software{{${CMAKE_PROJECT_NAME}},
+  author       = {${PROGRAM_AUTHOR}},
+  title        = {${Wisteria_DESCRIPTION}},
+  url          = {${Wisteria_HOMEPAGE_URL}},
+  organization = {${PUBLISHER}},
+  version      = {${FULL_DISPLAY_VERSION}},
+  year         = {${BUILD_YEAR}},
+  note         = {${PROGRAM_COMMENTS}}
+}
