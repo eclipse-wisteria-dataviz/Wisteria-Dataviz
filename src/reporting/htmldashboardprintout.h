@@ -412,6 +412,21 @@ namespace Wisteria
         /// @returns The script tagging shapes so their painted color survives dark mode.
         [[nodiscard]]
         static wxString GetDashboardScriptInk();
+        /** @brief Makes the element IDs in a rendered page unique within the dashboard.
+            @details The SVG DC numbers its IDs (gradients, clip paths, etc.) from zero for
+                every render and reuses hatch pattern names, so each ID is prefixed with
+                @c scope (and numbered if repeated). References point to the most recent
+                definition before them.
+            @param svg The rendered SVG content.
+            @param scope A prefix unique to this render.
+            @returns The SVG content with scoped IDs.*/
+        [[nodiscard]]
+        static wxString ScopeSvgIds(const wxString& svg, const wxString& scope);
+        /** @brief Adds fallback fonts to each single-font @c font-family in a rendered page.
+            @param svg The rendered SVG content.
+            @returns The SVG content with font fallbacks.*/
+        [[nodiscard]]
+        static wxString AddSvgFontFallbacks(const wxString& svg);
         /// @returns The script handling paging, hashes, and chrome measurement.
         [[nodiscard]]
         static wxString GetDashboardScriptNavigation();
@@ -624,21 +639,6 @@ namespace Wisteria
         static void ShowFilterChoice(const FilterableGraphs& pageFilters,
                                      const std::vector<FilterState>& originalStates,
                                      const wxString& choice, bool isAllChoice);
-        /** @brief Makes the element IDs in a rendered page unique within the dashboard.
-            @details The SVG DC numbers its IDs (gradients, clip paths, etc.) from zero for
-                every render and reuses hatch pattern names, so each ID is prefixed with
-                @c scope (and numbered if repeated). References point to the most recent
-                definition before them.
-            @param svg The rendered SVG content.
-            @param scope A prefix unique to this render.
-            @returns The SVG content with scoped IDs.*/
-        [[nodiscard]]
-        static wxString ScopeSvgIds(const wxString& svg, const wxString& scope);
-        /** @brief Adds fallback fonts to each single-font @c font-family in a rendered page.
-            @param svg The rendered SVG content.
-            @returns The SVG content with font fallbacks.*/
-        [[nodiscard]]
-        static wxString AddSvgFontFallbacks(const wxString& svg);
         /** @brief Replaces each embedded image in a rendered page with a reference to
                 a shared copy, so that an image appears only once in the dashboard.
             @param svg The rendered SVG content.
