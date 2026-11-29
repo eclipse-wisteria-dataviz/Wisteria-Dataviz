@@ -259,9 +259,12 @@ namespace Wisteria::UI
             for (int col = 0; col < colCount; ++col)
                 {
                 VariableRow varRow{ .m_name = dataTable.GetColLabelValue(col),
+                                    .m_type = wxString{},
                                     .m_decimals = L"0",
+                                    .m_label = wxString{},
                                     .m_values = _(L"None"),
-                                    .m_missing = missingText };
+                                    .m_missing = missingText,
+                                    .m_measure = wxString{} };
                 const auto* preview = findPreview(varRow.m_name);
 
                 switch (dataTable.GetColumnType(col))
