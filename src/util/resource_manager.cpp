@@ -9,6 +9,7 @@
 #include "resource_manager.h"
 #include "../base/image.h"
 #include "../ui/mainframe.h"
+#include <wx/file.h>
 #include <wx/fs_zip.h>
 #include <wx/propgrid/manager.h>
 #include <wx/propgrid/propgrid.h>
@@ -142,6 +143,31 @@ wxBitmapBundle ResourceManager::GetSVG(wxString path)
         }
 
     return imagePos->second;
+    }
+
+//-------------------------------------------------------
+wxString ResourceManager::GetTextFile(wxString path) const
+    {
+    if (!wxFile::Exists(path))
+        {
+        const wxFileName fn{ m_resourceFile };
+        if (!fn.HasExt())
+            {
+            path = GetResourceFilePath(path);
+            }
+        }
+    if (wxFile::Exists(path))
+        {
+        wxString content;
+        wxFile textFile{ path };
+        if (!textFile.IsOpened() || !textFile.ReadAll(&content, wxConvUTF8))
+            {
+            return {};
+            }
+        return content;
+        }
+
+    return { m_zipCatalog.ReadTextFile(path) };
     }
 
 //-------------------------------------------------------

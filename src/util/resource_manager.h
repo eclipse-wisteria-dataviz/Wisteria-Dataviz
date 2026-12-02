@@ -99,6 +99,12 @@ class ResourceManager
     [[nodiscard]]
     wxBitmapBundle GetSVG(wxString path);
 
+    /// @returns The content of a text file, or empty if it can't be found.
+    /// @param path The path to the file.\n
+    ///     Can be relative to the ZIP file loaded by this class, or a local file.
+    [[nodiscard]]
+    wxString GetTextFile(wxString path) const;
+
     /// @returns The largest copy of the image from a bundle returned by @c GetSVG()
     ///     that fits within the given size (without rescaling it).
     /// @param bmpBundle A bundle returned by @c GetSVG().
