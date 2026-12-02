@@ -7,6 +7,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "analysis.h"
+#include "crosstabulation.h"
 #include "descriptivestatistics.h"
 
 namespace Wisteria::Analyses
@@ -17,6 +18,10 @@ namespace Wisteria::Analyses
         if (typeName.CmpNoCase(DescriptiveStatistics::GetTypeNameStatic()) == 0)
             {
             return std::make_unique<DescriptiveStatistics>();
+            }
+        if (typeName.CmpNoCase(CrossTabulation::GetTypeNameStatic()) == 0)
+            {
+            return std::make_unique<CrossTabulation>();
             }
         return nullptr;
         }

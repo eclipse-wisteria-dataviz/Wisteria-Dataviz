@@ -28,6 +28,7 @@ images/constants-delete.svg
 images/constants.svg
 images/continue.svg
 images/copy.svg
+images/crosstab.svg
 images/cut.svg
 images/dashboard.svg
 images/data-add.svg

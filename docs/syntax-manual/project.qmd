@@ -97,6 +97,7 @@ The following properties are available:
   - `"type"`: The type of analysis. \
     Available options:
     - `"descriptive-statistics"`: Summarizes continuous columns.
+    - `"cross-tabulation"`: Counts how often each pairing of two columns' values occurs.
   - `"name"`: A string value representing the name of the analysis.
   - `"guid"`: A string value uniquely identifying the analysis. \
     This is optional.
@@ -117,6 +118,26 @@ The following properties are available:
     - `"max"`: The maximum.
     - `"skewness"`: The skewness (adjusted Fisher-Pearson coefficient, G1).
     - `"kurtosis"`: The excess kurtosis (G2).
+
+  A `"cross-tabulation"` analysis also contains the following properties:
+  - `"variables"`: An item containing the following properties:
+    - `"row"`: The categorical or continuous column whose values run down the rows.
+    - `"column"`: The categorical or continuous column whose values run across the columns.
+  - `"cell-values"`: A string specifying which value each cell holds. \
+    Available options:
+    - `"count"`: How many observations have the cell's row and column values. \
+      This is the default.
+    - `"row-percent"`: The cell's count as a percentage of its row's total.
+    - `"column-percent"`: The cell's count as a percentage of its column's total.
+    - `"total-percent"`: The cell's count as a percentage of all observations.
+  - `"show-totals"`: A boolean specifying whether to include a *Total* row and column. \
+    The default is `true`. \
+    The totals are always counts, so with percentages they show what each percentage is out of.
+  - `"min-row-total"`: A number specifying the lowest total that a row needs to be kept. \
+    The default is `0`, which keeps all rows.
+  - `"min-column-total"`: A number specifying the lowest total that a column needs to be kept. \
+    The default is `0`, which keeps all columns. \
+    Removing a row lowers the column totals (and vice versa), so rows and columns are removed until all remaining ones meet their minimums.
 
   A [table](#table-properties) on a page can show an analysis's results. \
   To do this, set the table's `"dataset"` to the analysis's `"name"`. \
@@ -201,7 +222,28 @@ A project with descriptive statistics of two columns, for each region:
 }
 ```
 
-The same analysis, with its results shown in a table on a page:
+A project with a cross tabulation of high schools and the colleges that their students went to, as percentages of each high school's students:
+
+```json
+{
+  "name": "RETENTION",
+  "analyses": [
+    {
+      "type": "cross-tabulation",
+      "name": "Colleges by high school",
+      "dataset": "Students",
+      "variables": {
+        "row": "High School",
+        "column": "College"
+      },
+      "cell-values": "row-percent",
+      "min-row-total": 5
+    }
+  ]
+}
+```
+
+The descriptive statistics analysis, with its results shown in a table on a page:
 
 ```json
 {

@@ -254,6 +254,7 @@ class WisteriaView final : public wxView
     void OnSubsetDataset(wxCommandEvent& event);
     void OnJoinDataset(wxCommandEvent& event);
     void OnDescriptiveStatistics(wxCommandEvent& event);
+    void OnCrossTabulation(wxCommandEvent& event);
     void OnEditAnalysis(wxCommandEvent& event);
     void OnDeleteAnalysis(wxCommandEvent& event);
     void OnExportAnalysis(wxCommandEvent& event);

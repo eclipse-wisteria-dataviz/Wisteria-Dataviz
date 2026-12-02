@@ -4,6 +4,7 @@
 
 SET(APP_WISTERIA_SRC
     src/analyses/analysis.cpp
+    src/analyses/crosstabulation.cpp
     src/analyses/descriptivestatistics.cpp
     src/app/analysisresultswindow.cpp
     src/app/appsettings.cpp
@@ -150,6 +151,7 @@ SET(APP_WISTERIA_SRC
     src/ui/dialogs/datasetimportdlg.cpp
     src/ui/dialogs/editors/accessibilityoptionspanel.cpp
     src/ui/dialogs/editors/axisoptionspanel.cpp
+    src/ui/dialogs/editors/crosstabdlg.cpp
     src/ui/dialogs/editors/descriptivestatsdlg.cpp
     src/ui/dialogs/editors/filterablegraphdlg.cpp
     src/ui/dialogs/editors/insert_bullet_chart_dlg.cpp

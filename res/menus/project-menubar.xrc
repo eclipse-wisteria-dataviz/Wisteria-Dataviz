@@ -150,6 +150,9 @@
                 <object class="wxMenuItem" name="ID_DESCRIPTIVE_STATISTICS">
                     <label>Descriptive Statistics...</label>
                 </object>
+                <object class="wxMenuItem" name="ID_CROSS_TABULATION">
+                    <label>Cross Tabulation...</label>
+                </object>
             </object>
         </object>
         <object class="wxMenu" name="project_analyses_menu">

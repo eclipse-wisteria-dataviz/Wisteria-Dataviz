@@ -6,8 +6,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 ///////////////////////////////////////////////////////////////////////////////
 
+#include "../analyses/crosstabulation.h"
 #include "../analyses/descriptivestatistics.h"
 #include "../ui/controls/datasetgridtable.h"
+#include "../ui/dialogs/editors/crosstabdlg.h"
 #include "../ui/dialogs/editors/descriptivestatsdlg.h"
 #include "analysisresultswindow.h"
 #include "wisteriaapp.h"
@@ -333,6 +335,38 @@ void WisteriaView::OnDescriptiveStatistics([[maybe_unused]] wxCommandEvent& even
     }
 
 //-------------------------------------------
+void WisteriaView::OnCrossTabulation([[maybe_unused]] wxCommandEvent& event)
+    {
+    const UndoScope undo{ this, _(L"Cross Tabulation") };
+    if (m_reportBuilder.GetDatasets().empty())
+        {
+        wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
+                     wxOK | wxICON_INFORMATION, m_frame);
+        return;
+        }
+
+    Wisteria::Analyses::CrossTabulation analysis;
+    if (const auto datasetName = GetSelectedDatasetName(); datasetName.has_value())
+        {
+        analysis.SetSourceDatasetName(datasetName.value());
+        analysis.SetName(wxString::Format(_(L"%s (Cross Tabulation)"), datasetName.value()));
+        }
+
+    Wisteria::UI::CrossTabDlg dlg(&m_reportBuilder, analysis, m_frame, _(L"Cross Tabulation"));
+    SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
+    if (dlg.ShowModal() != wxID_OK)
+        {
+        return;
+        }
+
+    auto newAnalysis = dlg.GetAnalysis();
+    newAnalysis->SetName(GetUniqueAnalysisName(newAnalysis->GetName()));
+    const size_t index = m_reportBuilder.AddAnalysis(std::move(newAnalysis));
+    RunAnalysisAndReport(index);
+    AddAnalysisToSection(index);
+    }
+
+//-------------------------------------------
 void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
     {
     const UndoScope undo{ this, _(L"Edit Analysis") };
@@ -356,6 +390,19 @@ void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
         {
         Wisteria::UI::DescriptiveStatsDlg dlg(&m_reportBuilder, *descriptiveStats, m_frame,
                                               _(L"Edit Descriptive Statistics"));
+        SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
+        if (dlg.ShowModal() != wxID_OK)
+            {
+            return;
+            }
+        editedAnalysis = dlg.GetAnalysis();
+        }
+    else if (const auto* crossTab =
+                 dynamic_cast<const Wisteria::Analyses::CrossTabulation*>(analysis.get());
+             crossTab != nullptr)
+        {
+        Wisteria::UI::CrossTabDlg dlg(&m_reportBuilder, *crossTab, m_frame,
+                                      _(L"Edit Cross Tabulation"));
         SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
         if (dlg.ShowModal() != wxID_OK)
             {

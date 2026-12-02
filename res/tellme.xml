@@ -284,6 +284,10 @@
           name="Calculate descriptive statistics"
           description="Summarize a dataset's continuous columns"
           phrases="Descriptives;Descriptive statistics;Summary statistics;Mean;Standard deviation;Quartiles;Skewness;Kurtosis;Summarize data"/>
+    <item id="ID_CROSS_TABULATION" icon="images/crosstab.svg"
+          name="Cross tabulate two columns"
+          description="Count how often each pairing of two columns' values occurs"
+          phrases="Cross tab;Crosstab;Cross tabulation;Contingency table;Two-way table;Frequency table;Count combinations"/>
     <item id="ID_EXPORT_ANALYSIS" icon="images/file-save.svg"
           name="Export analysis results"
           description="Save the shown results table to a text file"

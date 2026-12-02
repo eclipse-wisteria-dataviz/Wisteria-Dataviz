@@ -16,6 +16,7 @@ SET(TEST_SRC_FILES
     colortests.cpp
     crawfordgraphrendertests.cpp
     crosstabtests.cpp
+    crosstabulationtests.cpp
     danielsonbryan2plotrendertests.cpp
     datatests.cpp
     descriptivestatisticstests.cpp

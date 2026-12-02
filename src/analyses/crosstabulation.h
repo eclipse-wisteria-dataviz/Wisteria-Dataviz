@@ -1,0 +1,117 @@
+/** @addtogroup Analyses
+    @brief Statistical analyses that produce tables of results.
+    @date 2005-2026
+    @copyright Blake Madden
+    @author Blake Madden
+    @details This program is free software; you can redistribute it and/or modify
+     it under the terms of the 3-Clause BSD License.
+
+     SPDX-License-Identifier: BSD-3-Clause
+@{*/
+
+#ifndef WISTERIA_CROSS_TABULATION_H
+#define WISTERIA_CROSS_TABULATION_H
+
+#include "../base/enums.h"
+#include "analysis.h"
+#include <optional>
+
+namespace Wisteria::Analyses
+    {
+    /** @brief Tallies how often each combination of two columns' values occurs.
+        @details The results table has a row for each value of the row column and a
+            column for each value of the column column. Each cell is a count or a percentage
+            (from 0 to 100), and the optional Total row and column are always counts.
+
+            For grouped rows or columns, use Graphs::MatrixHeatMap.*/
+    class CrossTabulation final : public Analysis
+        {
+      public:
+        /// @returns The type name used in project files.
+        [[nodiscard]]
+        static wxString GetTypeNameStatic()
+            {
+            return L"cross-tabulation";
+            }
+
+        /// @private
+        [[nodiscard]]
+        wxString GetTypeName() const final
+            {
+            return GetTypeNameStatic();
+            }
+
+        /// @private
+        [[nodiscard]]
+        wxString GetDisplayTypeName() const final
+            {
+            return _(L"Cross Tabulation");
+            }
+
+        /// @private
+        [[nodiscard]]
+        std::unique_ptr<Analysis> Clone() const final
+            {
+            return std::make_unique<CrossTabulation>(*this);
+            }
+
+        /// @private
+        [[nodiscard]]
+        std::vector<AnalysisResultTable> Run(const Data::Dataset& source,
+                                             std::vector<wxString>& warnings) const final;
+
+        /// @private
+        void SaveOptions(wxSimpleJSON::Ptr_t& node) const final;
+
+        /// @private
+        void LoadOptions(const wxSimpleJSON::Ptr_t& node) final;
+
+        /// @returns The categorical or continuous column whose values run down the rows.
+        [[nodiscard]]
+        const wxString& GetRowColumn() const noexcept
+            {
+            return m_rowColumn;
+            }
+
+        /// @brief Sets the categorical or continuous column whose values run down the rows.
+        /// @param column The column name.
+        void SetRowColumn(const wxString& column) { m_rowColumn = column; }
+
+        /// @returns The categorical or continuous column whose values run across the columns.
+        [[nodiscard]]
+        const wxString& GetColumnColumn() const noexcept
+            {
+            return m_columnColumn;
+            }
+
+        /// @brief Sets the categorical or continuous column whose values run across the columns.
+        /// @param column The column name.
+        void SetColumnColumn(const wxString& column) { m_columnColumn = column; }
+
+        /// @brief Which value each cell holds.
+        CrossTabValue m_cellValues{ CrossTabValue::Count };
+        /// @brief Whether to include a Total row and column.
+        bool m_showTotals{ true };
+        /// @brief The lowest total that a row needs to be kept, or @c 0 to keep all rows.
+        size_t m_minRowTotal{ 0 };
+        /// @brief The lowest total that a column needs to be kept, or @c 0 to keep all columns.
+        size_t m_minColumnTotal{ 0 };
+
+      private:
+        /// @returns The project file string for a cell value type.
+        [[nodiscard]]
+        static wxString CellValuesToString(CrossTabValue value);
+
+        /// @returns The cell value type for a project file string,
+        ///     or @c std::nullopt if not recognized.
+        [[nodiscard]]
+        static std::optional<CrossTabValue> CellValuesFromString(const wxString& value);
+
+        wxString m_rowColumn;
+        wxString m_columnColumn;
+        };
+    } // namespace Wisteria::Analyses
+
+/** @}*/
+
+#endif // WISTERIA_CROSS_TABULATION_H
