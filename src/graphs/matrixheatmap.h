@@ -12,6 +12,7 @@
 #ifndef WISTERIA_MATRIX_HEATMAP_H
 #define WISTERIA_MATRIX_HEATMAP_H
 
+#include "../data/crosstab.h"
 #include "graph2d.h"
 
 namespace Wisteria::Graphs
@@ -154,7 +155,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         CrossTabValue GetCellValues() const noexcept
             {
-            return m_cellValueType;
+            return m_crossTab.GetCellValues();
             }
 
         /// @brief Sets whether to show a total for each row and column,
@@ -181,7 +182,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         size_t GetMinimumRowTotal() const noexcept
             {
-            return m_minRowTotal;
+            return m_crossTab.GetMinimumRowTotal();
             }
 
         /// @brief Sets the lowest total that a column needs to be shown.
@@ -193,7 +194,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         size_t GetMinimumColumnTotal() const noexcept
             {
-            return m_minColumnTotal;
+            return m_crossTab.GetMinimumColumnTotal();
             }
 
         /// @returns A row's total count, or zero if @p row is out of range.
@@ -201,7 +202,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         size_t GetRowTotal(const size_t row) const noexcept
             {
-            return (row < m_rowTotals.size()) ? m_rowTotals[row] : 0;
+            return m_crossTab.GetRowTotal(row);
             }
 
         /// @returns A column's total count, or zero if @p column is out of range.
@@ -209,14 +210,14 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         size_t GetColumnTotal(const size_t column) const noexcept
             {
-            return (column < m_columnTotals.size()) ? m_columnTotals[column] : 0;
+            return m_crossTab.GetColumnTotal(column);
             }
 
         /// @returns The number of observations with both a row and a column value.
         [[nodiscard]]
         size_t GetGrandTotal() const noexcept
             {
-            return m_grandTotal;
+            return m_crossTab.GetGrandTotal();
             }
 
         /// @returns The column whose values run down the rows.
@@ -251,28 +252,28 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         size_t GetMinCount() const noexcept
             {
-            return m_minCount;
+            return m_crossTab.GetMinCount();
             }
 
-        /// @returns The highest count among all combinations.
+        /// @returns The highest count among the combinations that occur.
         [[nodiscard]]
         size_t GetMaxCount() const noexcept
             {
-            return m_maxCount;
+            return m_crossTab.GetMaxCount();
             }
 
         /// @returns The number of rows.
         [[nodiscard]]
         size_t GetRowCategoryCount() const noexcept
             {
-            return m_rowAxis.m_categories.size();
+            return m_crossTab.GetRowCount();
             }
 
         /// @returns The number of columns.
         [[nodiscard]]
         size_t GetColumnCategoryCount() const noexcept
             {
-            return m_columnAxis.m_categories.size();
+            return m_crossTab.GetColumnCount();
             }
 
         /// @returns A row's label, or empty if @p row is out of range.
@@ -280,8 +281,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         wxString GetRowLabel(const size_t row) const
             {
-            return (row < m_rowAxis.m_categories.size()) ? m_rowAxis.m_categories[row].m_label :
-                                                           wxString{};
+            return m_crossTab.GetRowLabel(row);
             }
 
         /// @returns A row's group label, or empty if @p row is out of range or not grouped.
@@ -289,9 +289,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         wxString GetRowGroupLabel(const size_t row) const
             {
-            return (row < m_rowAxis.m_categories.size()) ?
-                       m_rowAxis.m_categories[row].m_groupLabel :
-                       wxString{};
+            return m_crossTab.GetRowGroupLabel(row);
             }
 
         /// @returns A column's label, or empty if @p column is out of range.
@@ -299,9 +297,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         wxString GetColumnLabel(const size_t column) const
             {
-            return (column < m_columnAxis.m_categories.size()) ?
-                       m_columnAxis.m_categories[column].m_label :
-                       wxString{};
+            return m_crossTab.GetColumnLabel(column);
             }
 
         /// @returns A column's group label, or empty if @p column is out of range or not grouped.
@@ -309,9 +305,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         wxString GetColumnGroupLabel(const size_t column) const
             {
-            return (column < m_columnAxis.m_categories.size()) ?
-                       m_columnAxis.m_categories[column].m_groupLabel :
-                       wxString{};
+            return m_crossTab.GetColumnGroupLabel(column);
             }
 
         /// @returns How many observations have a row's and a column's values,
@@ -321,9 +315,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         size_t GetCount(const size_t row, const size_t column) const noexcept
             {
-            return (row < m_counts.size() && column < m_counts[row].size()) ?
-                       m_counts[row][column] :
-                       0;
+            return m_crossTab.GetCount(row, column);
             }
 
         /// @returns The value shown in a cell (a count, or a percentage from 0 to 100),
@@ -333,9 +325,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         double GetCellValue(const size_t row, const size_t column) const noexcept
             {
-            return (row < m_cellValues.size() && column < m_cellValues[row].size()) ?
-                       m_cellValues[row][column] :
-                       0;
+            return m_crossTab.GetCellValue(row, column);
             }
 
         /** @brief Builds and returns a legend.
@@ -345,91 +335,39 @@ namespace Wisteria::Graphs
         std::unique_ptr<GraphItems::Label> CreateLegend(const LegendOptions& options) final;
 
       private:
-        /// @brief A value along an axis, along with the group it is in.
-        struct AxisCategory
-            {
-            wxString m_groupLabel;
-            wxString m_label;
-            double m_numericValue{ 0 };
-            };
-
-        /// @brief The unique categories along an axis, in display order.
-        struct AxisCategories
-            {
-            std::vector<AxisCategory> m_categories;
-            bool m_isNumeric{ false };
-            bool m_isGrouped{ false };
-            };
-
         /// @brief Sets the graph's descriptive string for screen readers.
         void SetAutoAccessibilityAttributes() final;
 
         void RecalcSizes(wxDC& dc) final;
 
-        /// @returns The display order of the categories along an axis, with each
-        ///     observation's index into those categories (or @c std::nullopt if missing).
-        /// @param valueColumnName The column whose values are along the axis.
-        /// @param groupColumnName The column grouping the axis, or empty if not grouped.
-        /// @param[out] axis The axis's categories.
-        [[nodiscard]]
-        std::vector<std::optional<size_t>> BuildAxis(const wxString& valueColumnName,
-                                                     const wxString& groupColumnName,
-                                                     AxisCategories& axis) const;
-
-        /// @brief Removes the rows and columns whose totals are below their minimums,
-        ///     then calculates the cells' values.
-        void ApplyMinimumTotals();
-
-        /// @brief Calculates the cells' values from the counts and colors the cells by them.
-        void CalcCellValues();
+        /// @brief Colors the cells by their values.
+        void CalcColors();
 
         /// @returns A cell value, formatted for display.
         /// @param value The value to format.
         [[nodiscard]]
         wxString FormatCellValue(double value) const;
 
-        /// @returns A category's label, followed by its group (if it has one).
-        /// @param category The category to describe.
+        /// @returns A label, followed by its group (if it has one).
+        /// @param label The label.
+        /// @param groupLabel The label's group, or empty if not grouped.
         [[nodiscard]]
-        static wxString FormatCategoryLabel(const AxisCategory& category)
+        static wxString FormatCategoryLabel(const wxString& label, const wxString& groupLabel)
             {
-            return category.m_groupLabel.empty() ?
-                       category.m_label :
-                       wxString::Format(L"%s (%s)", category.m_label, category.m_groupLabel);
+            return groupLabel.empty() ? label : wxString::Format(L"%s (%s)", label, groupLabel);
             }
 
         /// @returns Whether the cells show percentages instead of counts.
         [[nodiscard]]
         bool IsShowingPercentages() const noexcept
             {
-            return m_cellValueType != CrossTabValue::Count;
+            return m_crossTab.GetCellValues() != CrossTabValue::Count;
             }
 
-        // every category and count, before any are removed by the minimum totals
-        AxisCategories m_allRowAxis;
-        AxisCategories m_allColumnAxis;
-        std::vector<std::vector<size_t>> m_allCounts;
-        size_t m_minRowTotal{ 0 };
-        size_t m_minColumnTotal{ 0 };
-
-        // the categories shown
-        AxisCategories m_rowAxis;
-        AxisCategories m_columnAxis;
-        // the counts shown, indexed by row and then column
-        std::vector<std::vector<size_t>> m_counts;
-        // the values shown in the cells, indexed the same as the counts
-        std::vector<std::vector<double>> m_cellValues;
+        // the categories, counts, totals, and cell values
+        Data::CrossTabulation m_crossTab;
         std::vector<std::vector<wxColour>> m_cellColors;
         std::vector<wxColour> m_reversedColorSpectrum; // used for the legend
-        size_t m_minCount{ 0 };
-        size_t m_maxCount{ 0 };
-        double m_minCellValue{ 0 };
-        double m_maxCellValue{ 0 };
-        CrossTabValue m_cellValueType{ CrossTabValue::Count };
-
-        std::vector<size_t> m_rowTotals;
-        std::vector<size_t> m_columnTotals;
-        size_t m_grandTotal{ 0 };
         bool m_showTotals{ false };
 
         wxString m_rowColumnName;

@@ -44,6 +44,7 @@ SET(APP_WISTERIA_SRC
     src/base/shapes_stats.cpp
     src/base/shapes_vehicles.cpp
     src/data/clone.cpp
+    src/data/crosstab.cpp
     src/data/dataset.cpp
     src/data/excelreader.cpp
     src/data/geodataset.cpp

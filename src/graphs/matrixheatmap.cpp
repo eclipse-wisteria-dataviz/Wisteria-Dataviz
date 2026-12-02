@@ -34,124 +34,6 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
         }
 
     //----------------------------------------------------------------
-    std::vector<std::optional<size_t>> MatrixHeatMap::BuildAxis(const wxString& valueColumnName,
-                                                                const wxString& groupColumnName,
-                                                                AxisCategories& axis) const
-        {
-        axis = AxisCategories{};
-
-        // the values are read as categorical first and continuous second
-        const auto categoricalColumn = GetDataset()->GetCategoricalColumn(valueColumnName);
-        const bool isCategorical{ categoricalColumn !=
-                                  GetDataset()->GetCategoricalColumns().cend() };
-        const auto continuousColumn = GetDataset()->GetContinuousColumn(valueColumnName);
-        if (!isCategorical && continuousColumn == GetDataset()->GetContinuousColumns().cend())
-            {
-            throw std::runtime_error(
-                wxString::Format(_(L"'%s': categorical or continuous column not found for "
-                                   "matrix heatmap."),
-                                 valueColumnName)
-                    .ToUTF8());
-            }
-        axis.m_isNumeric = !isCategorical;
-
-        axis.m_isGrouped = !groupColumnName.empty();
-        const auto groupColumn = axis.m_isGrouped ? GetCategoricalColumn(groupColumnName) :
-                                                    GetDataset()->GetCategoricalColumns().cend();
-
-        // each observation's category, or nothing if its value is missing
-        std::vector<std::optional<AxisCategory>> observations(GetDataset()->GetRowCount());
-        for (size_t i = 0; i < observations.size(); ++i)
-            {
-            AxisCategory category;
-            if (isCategorical)
-                {
-                if (categoricalColumn->IsMissingData(i))
-                    {
-                    continue;
-                    }
-                category.m_label = categoricalColumn->GetValueAsLabel(i);
-                }
-            else
-                {
-                const double value{ continuousColumn->GetValue(i) };
-                if (!std::isfinite(value))
-                    {
-                    continue;
-                    }
-                // round to the label's precision, so that values shown with the same
-                // label are the same category
-                constexpr int LABEL_PRECISION{ 6 };
-                const double precisionFactor{ std::pow(10.0, LABEL_PRECISION) };
-                const double roundedValue{ std::round(value * precisionFactor) / precisionFactor };
-                category.m_numericValue = std::isfinite(roundedValue) ? roundedValue : value;
-                category.m_label =
-                    wxNumberFormatter::ToString(category.m_numericValue, LABEL_PRECISION,
-                                                wxNumberFormatter::Style::Style_NoTrailingZeroes);
-                }
-            if (axis.m_isGrouped)
-                {
-                category.m_groupLabel = groupColumn->GetValueAsLabel(i);
-                }
-            observations[i] = std::move(category);
-            }
-
-        const bool isNumeric{ axis.m_isNumeric };
-        const auto compareStrings = [](const wxString& lhs, const wxString& rhs)
-        {
-            const int result{ lhs.CmpNoCase(rhs) };
-            return (result != 0) ? (result < 0) : (lhs.Cmp(rhs) < 0);
-        };
-        const auto lessThan =
-            [isNumeric, &compareStrings](const AxisCategory& lhs, const AxisCategory& rhs)
-        {
-            if (lhs.m_groupLabel != rhs.m_groupLabel)
-                {
-                // the unlabeled group goes last
-                if (lhs.m_groupLabel.empty())
-                    {
-                    return false;
-                    }
-                if (rhs.m_groupLabel.empty())
-                    {
-                    return true;
-                    }
-                return compareStrings(lhs.m_groupLabel, rhs.m_groupLabel);
-                }
-            return isNumeric ? (lhs.m_numericValue < rhs.m_numericValue) :
-                               compareStrings(lhs.m_label, rhs.m_label);
-        };
-        const auto isEquivalent = [&lessThan](const AxisCategory& lhs, const AxisCategory& rhs)
-        { return !lessThan(lhs, rhs) && !lessThan(rhs, lhs); };
-
-        // the unique categories, sorted
-        for (const auto& observation : observations)
-            {
-            if (observation)
-                {
-                axis.m_categories.push_back(observation.value());
-                }
-            }
-        std::ranges::sort(axis.m_categories, lessThan);
-        const auto duplicates = std::ranges::unique(axis.m_categories, isEquivalent);
-        axis.m_categories.erase(duplicates.begin(), duplicates.end());
-
-        // map each observation to its category's position
-        std::vector<std::optional<size_t>> positions(observations.size());
-        for (size_t i = 0; i < observations.size(); ++i)
-            {
-            if (observations[i])
-                {
-                const auto foundPos =
-                    std::ranges::lower_bound(axis.m_categories, observations[i].value(), lessThan);
-                positions[i] = static_cast<size_t>(
-                    std::ranges::distance(axis.m_categories.cbegin(), foundPos));
-                }
-            }
-        return positions;
-        }
-
-    //----------------------------------------------------------------
     void MatrixHeatMap::SetData(
         const std::shared_ptr<const Data::Dataset>& data, const wxString& rowColumnName,
         const wxString& columnColumnName,
@@ -165,236 +47,67 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
         m_columnColumnName = columnColumnName;
         m_rowGroupColumnName = rowGroupColumnName.value_or(wxString{});
         m_columnGroupColumnName = columnGroupColumnName.value_or(wxString{});
-        m_allRowAxis = AxisCategories{};
-        m_allColumnAxis = AxisCategories{};
-        m_allCounts.clear();
-        m_rowAxis = AxisCategories{};
-        m_columnAxis = AxisCategories{};
-        m_counts.clear();
-        m_cellValues.clear();
-        m_rowTotals.clear();
-        m_columnTotals.clear();
-        m_grandTotal = 0;
+        m_crossTab.Clear();
         m_cellColors.clear();
-        m_minCount = m_maxCount = 0;
-        m_minCellValue = m_maxCellValue = 0;
 
         if (GetDataset() == nullptr)
             {
             return;
             }
 
-        const auto rowPositions = BuildAxis(m_rowColumnName, m_rowGroupColumnName, m_allRowAxis);
-        const auto columnPositions =
-            BuildAxis(m_columnColumnName, m_columnGroupColumnName, m_allColumnAxis);
-
-        // tally each combination
-        m_allCounts.assign(m_allRowAxis.m_categories.size(),
-                           std::vector<size_t>(m_allColumnAxis.m_categories.size(), 0));
-        for (size_t i = 0; i < rowPositions.size(); ++i)
-            {
-            if (rowPositions[i] && columnPositions[i])
-                {
-                ++m_allCounts[rowPositions[i].value()][columnPositions[i].value()];
-                }
-            }
-
-        ApplyMinimumTotals();
+        m_crossTab.SetData(*GetDataset(), m_rowColumnName, m_columnColumnName, m_rowGroupColumnName,
+                           m_columnGroupColumnName);
+        CalcColors();
         }
 
     //----------------------------------------------------------------
     void MatrixHeatMap::SetCellValues(const CrossTabValue cellValues)
         {
-        m_cellValueType = cellValues;
-        CalcCellValues();
+        m_crossTab.SetCellValues(cellValues);
+        CalcColors();
         }
 
     //----------------------------------------------------------------
     void MatrixHeatMap::SetMinimumRowTotal(const size_t minTotal)
         {
-        m_minRowTotal = minTotal;
-        ApplyMinimumTotals();
+        m_crossTab.SetMinimumRowTotal(minTotal);
+        CalcColors();
         }
 
     //----------------------------------------------------------------
     void MatrixHeatMap::SetMinimumColumnTotal(const size_t minTotal)
         {
-        m_minColumnTotal = minTotal;
-        ApplyMinimumTotals();
+        m_crossTab.SetMinimumColumnTotal(minTotal);
+        CalcColors();
         }
 
     //----------------------------------------------------------------
-    void MatrixHeatMap::ApplyMinimumTotals()
+    void MatrixHeatMap::CalcColors()
         {
-        const size_t allRowCount{ m_allRowAxis.m_categories.size() };
-        const size_t allColumnCount{ m_allColumnAxis.m_categories.size() };
-
-        // Removing a row lowers the column totals (and vice versa), which can put others
-        // below their minimums. Rows and columns are removed until all remaining ones
-        // meet their minimums.
-        std::vector<bool> isRowKept(allRowCount, true);
-        std::vector<bool> isColumnKept(allColumnCount, true);
-        // removes the rows (or columns) whose totals are below the minimum
-        const auto removeBelowMinimum =
-            [](const std::vector<size_t>& totals, const size_t minTotal, std::vector<bool>& isKept)
-        {
-            bool removedAny{ false };
-            for (size_t i = 0; i < totals.size(); ++i)
-                {
-                if (isKept[i] && totals[i] < minTotal)
-                    {
-                    isKept[i] = false;
-                    removedAny = true;
-                    }
-                }
-            return removedAny;
-        };
-        bool removedAny{ false };
-        do
-            {
-            // the totals of the remaining rows and columns
-            std::vector<size_t> rowTotals(allRowCount, 0);
-            std::vector<size_t> columnTotals(allColumnCount, 0);
-            for (size_t row = 0; row < allRowCount; ++row)
-                {
-                for (size_t col = 0; col < allColumnCount; ++col)
-                    {
-                    if (isRowKept[row] && isColumnKept[col])
-                        {
-                        rowTotals[row] += m_allCounts[row][col];
-                        columnTotals[col] += m_allCounts[row][col];
-                        }
-                    }
-                }
-            const bool removedRows{ removeBelowMinimum(rowTotals, m_minRowTotal, isRowKept) };
-            const bool removedColumns{ removeBelowMinimum(columnTotals, m_minColumnTotal,
-                                                          isColumnKept) };
-            removedAny = removedRows || removedColumns;
-            } while (removedAny);
-
-        // the indices of the remaining rows (or columns)
-        const auto collectKept = [](const std::vector<bool>& isKept)
-        {
-            std::vector<size_t> kept;
-            kept.reserve(isKept.size());
-            for (size_t i = 0; i < isKept.size(); ++i)
-                {
-                if (isKept[i])
-                    {
-                    kept.push_back(i);
-                    }
-                }
-            return kept;
-        };
-        const std::vector<size_t> keptRows{ collectKept(isRowKept) };
-        const std::vector<size_t> keptColumns{ collectKept(isColumnKept) };
-
-        const auto copyKept =
-            [](const AxisCategories& allAxis, const std::vector<size_t>& kept, AxisCategories& axis)
-        {
-            axis = AxisCategories{};
-            axis.m_isNumeric = allAxis.m_isNumeric;
-            axis.m_isGrouped = allAxis.m_isGrouped;
-            axis.m_categories.reserve(kept.size());
-            for (const size_t index : kept)
-                {
-                axis.m_categories.push_back(allAxis.m_categories[index]);
-                }
-        };
-        copyKept(m_allRowAxis, keptRows, m_rowAxis);
-        copyKept(m_allColumnAxis, keptColumns, m_columnAxis);
-
-        m_counts.assign(keptRows.size(), std::vector<size_t>(keptColumns.size(), 0));
-        for (size_t row = 0; row < keptRows.size(); ++row)
-            {
-            for (size_t col = 0; col < keptColumns.size(); ++col)
-                {
-                m_counts[row][col] = m_allCounts[keptRows[row]][keptColumns[col]];
-                }
-            }
-
-        CalcCellValues();
-        }
-
-    //----------------------------------------------------------------
-    void MatrixHeatMap::CalcCellValues()
-        {
-        const size_t rowCount{ m_counts.size() };
-        const size_t columnCount{ m_columnAxis.m_categories.size() };
-
-        // the totals, which the percentages are also of
-        m_rowTotals.assign(rowCount, 0);
-        m_columnTotals.assign(columnCount, 0);
-        m_grandTotal = 0;
-        for (size_t row = 0; row < rowCount; ++row)
-            {
-            for (size_t col = 0; col < columnCount; ++col)
-                {
-                m_rowTotals[row] += m_counts[row][col];
-                m_columnTotals[col] += m_counts[row][col];
-                m_grandTotal += m_counts[row][col];
-                }
-            }
-
-        // converts a count to the value shown, given the totals of its row and column
-        const auto calcValue =
-            [this](const size_t count, const size_t rowTotal, const size_t columnTotal)
-        {
-            const auto countValue{ static_cast<double>(count) };
-            switch (m_cellValueType)
-                {
-            case CrossTabValue::RowPercentage:
-                return safe_divide<double>(countValue, rowTotal) * 100;
-            case CrossTabValue::ColumnPercentage:
-                return safe_divide<double>(countValue, columnTotal) * 100;
-            case CrossTabValue::TotalPercentage:
-                return safe_divide<double>(countValue, m_grandTotal) * 100;
-            case CrossTabValue::Count:
-                [[fallthrough]];
-            default:
-                return countValue;
-                }
-        };
-
-        m_cellValues.assign(rowCount, std::vector<double>(columnCount, 0));
-        for (size_t row = 0; row < rowCount; ++row)
-            {
-            for (size_t col = 0; col < columnCount; ++col)
-                {
-                m_cellValues[row][col] =
-                    calcValue(m_counts[row][col], m_rowTotals[row], m_columnTotals[col]);
-                }
-            }
+        const size_t rowCount{ m_crossTab.GetRowCount() };
+        const size_t columnCount{ m_crossTab.GetColumnCount() };
 
         // prepare the colors
         m_reversedColorSpectrum = GetColorScheme()->GetColors();
         std::ranges::reverse(m_reversedColorSpectrum);
 
         // combinations that never occur are left uncolored
-        std::vector<double> occurringCounts;
         std::vector<double> occurringValues;
         for (size_t row = 0; row < rowCount; ++row)
             {
             for (size_t col = 0; col < columnCount; ++col)
                 {
-                if (m_counts[row][col] > 0)
+                if (m_crossTab.GetCount(row, col) > 0)
                     {
-                    occurringCounts.push_back(static_cast<double>(m_counts[row][col]));
-                    occurringValues.push_back(m_cellValues[row][col]);
+                    occurringValues.push_back(m_crossTab.GetCellValue(row, col));
                     }
                 }
             }
         m_cellColors.assign(rowCount, std::vector<wxColour>(columnCount));
         if (occurringValues.empty())
             {
-            m_minCount = m_maxCount = 0;
-            m_minCellValue = m_maxCellValue = 0;
             return;
             }
-        m_minCount = static_cast<size_t>(*std::ranges::min_element(occurringCounts));
-        m_maxCount = static_cast<size_t>(*std::ranges::max_element(occurringCounts));
-        m_minCellValue = *std::ranges::min_element(occurringValues);
-        m_maxCellValue = *std::ranges::max_element(occurringValues);
 
         Colors::ColorBrewer colorBrewer;
         colorBrewer.SetColorScale(GetColorScheme()->GetColors().cbegin(),
@@ -405,7 +118,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             {
             for (size_t col = 0; col < columnCount; ++col)
                 {
-                if (m_counts[row][col] > 0)
+                if (m_crossTab.GetCount(row, col) > 0)
                     {
                     m_cellColors[row][col] = brewedColors[colorIndex++];
                     }
@@ -440,15 +153,16 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
     void MatrixHeatMap::RecalcSizes(wxDC & dc)
         {
         // if no data, then bail
-        if (GetDataset() == nullptr || m_counts.empty() || m_columnAxis.m_categories.empty())
+        if (GetDataset() == nullptr || m_crossTab.GetRowCount() == 0 ||
+            m_crossTab.GetColumnCount() == 0)
             {
             return;
             }
 
         Graph2D::RecalcSizes(dc);
 
-        const size_t rowCount{ m_rowAxis.m_categories.size() };
-        const size_t columnCount{ m_columnAxis.m_categories.size() };
+        const size_t rowCount{ m_crossTab.GetRowCount() };
+        const size_t columnCount{ m_crossTab.GetColumnCount() };
         // the totals take an extra row and column
         const size_t displayRowCount{ rowCount + (m_showTotals ? 1 : 0) };
         const size_t displayColumnCount{ columnCount + (m_showTotals ? 1 : 0) };
@@ -507,13 +221,22 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             size_t m_length{ 0 };
             };
 
-        const auto collectLabels = [this, &totalLabel](const AxisCategories& axis)
+        const auto rowLabelAt = [this](const size_t row) { return m_crossTab.GetRowLabel(row); };
+        const auto rowGroupLabelAt = [this](const size_t row)
+        { return m_crossTab.GetRowGroupLabel(row); };
+        const auto columnLabelAt = [this](const size_t col)
+        { return m_crossTab.GetColumnLabel(col); };
+        const auto columnGroupLabelAt = [this](const size_t col)
+        { return m_crossTab.GetColumnGroupLabel(col); };
+
+        const auto collectLabels =
+            [this, &totalLabel](const size_t categoryCount, const auto& labelAt)
         {
             std::vector<wxString> labels;
-            labels.reserve(axis.m_categories.size() + 1);
-            for (const auto& category : axis.m_categories)
+            labels.reserve(categoryCount + 1);
+            for (size_t i = 0; i < categoryCount; ++i)
                 {
-                labels.push_back(category.m_label);
+                labels.push_back(labelAt(i));
                 }
             if (m_showTotals)
                 {
@@ -521,18 +244,20 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
                 }
             return labels;
         };
-        const auto collectGroupRuns = [](const AxisCategories& axis)
+        const auto collectGroupRuns =
+            [](const bool isGrouped, const size_t categoryCount, const auto& groupLabelAt)
         {
             std::vector<GroupRun> runs;
-            if (!axis.m_isGrouped)
+            if (!isGrouped)
                 {
                 return runs;
                 }
-            for (size_t i = 0; i < axis.m_categories.size(); ++i)
+            for (size_t i = 0; i < categoryCount; ++i)
                 {
-                if (runs.empty() || runs.back().m_label != axis.m_categories[i].m_groupLabel)
+                const wxString groupLabel{ groupLabelAt(i) };
+                if (runs.empty() || runs.back().m_label != groupLabel)
                     {
-                    runs.push_back(GroupRun{ axis.m_categories[i].m_groupLabel, i, 0 });
+                    runs.push_back(GroupRun{ groupLabel, i, 0 });
                     }
                 ++runs.back().m_length;
                 }
@@ -549,11 +274,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             return labels;
         };
 
-        const std::vector<GroupRun> rowGroupRuns{ collectGroupRuns(m_rowAxis) };
-        const std::vector<GroupRun> columnGroupRuns{ collectGroupRuns(m_columnAxis) };
+        const std::vector<GroupRun> rowGroupRuns{ collectGroupRuns(m_crossTab.IsRowGrouped(),
+                                                                   rowCount, rowGroupLabelAt) };
+        const std::vector<GroupRun> columnGroupRuns{ collectGroupRuns(
+            m_crossTab.IsColumnGrouped(), columnCount, columnGroupLabelAt) };
 
-        const std::vector<wxString> rowLabels{ collectLabels(m_rowAxis) };
-        const std::vector<wxString> columnLabels{ collectLabels(m_columnAxis) };
+        const std::vector<wxString> rowLabels{ collectLabels(rowCount, rowLabelAt) };
+        const std::vector<wxString> columnLabels{ collectLabels(columnCount, columnLabelAt) };
         const std::vector<wxString> rowGroupLabels{ collectGroupLabels(rowGroupRuns) };
         const std::vector<wxString> columnGroupLabels{ collectGroupLabels(columnGroupRuns) };
 
@@ -696,11 +423,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
         };
         // The font fits the highest cell value and the grand total (the widest of the totals,
         // which are drawn bold).
-        const wxFont valueFont{ fitFont(axisFont, FormatCellValue(m_maxCellValue), boxSize,
-                                        boxSize) };
-        const wxFont grandTotalFont{ m_showTotals ? fitFont(axisFont, formatCount(m_grandTotal),
-                                                            boxSize, boxSize, true) :
-                                                    valueFont };
+        const wxFont valueFont{ fitFont(axisFont, FormatCellValue(m_crossTab.GetMaxCellValue()),
+                                        boxSize, boxSize) };
+        const wxFont grandTotalFont{ m_showTotals ?
+                                         fitFont(axisFont, formatCount(m_crossTab.GetGrandTotal()),
+                                                 boxSize, boxSize, true) :
+                                         valueFont };
         const wxFont cellLabelFont{ (grandTotalFont.GetFractionalPointSize() <
                                      valueFont.GetFractionalPointSize()) ?
                                         grandTotalFont :
@@ -716,7 +444,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             {
             for (size_t col = 0; col < columnCount; ++col)
                 {
-                const size_t count{ m_counts[row][col] };
+                const size_t count{ m_crossTab.GetCount(row, col) };
                 const wxColour cellColor{ (count > 0 && m_cellColors[row][col].IsOk()) ?
                                               m_cellColors[row][col] :
                                               wxTransparentColor };
@@ -729,11 +457,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
 
                 const wxString countStr{ wxNumberFormatter::ToString(
                     static_cast<double>(count), 0, Settings::GetDefaultNumberFormat()) };
-                const wxString cellValueStr{ FormatCellValue(m_cellValues[row][col]) };
+                const wxString cellValueStr{ FormatCellValue(m_crossTab.GetCellValue(row, col)) };
                 // Grouped values include their group, so same-named values in different
                 // groups are told apart. Percentages also show the count that they are from.
-                const wxString rowStr{ FormatCategoryLabel(m_rowAxis.m_categories[row]) };
-                const wxString columnStr{ FormatCategoryLabel(m_columnAxis.m_categories[col]) };
+                const wxString rowStr{ FormatCategoryLabel(m_crossTab.GetRowLabel(row),
+                                                           m_crossTab.GetRowGroupLabel(row)) };
+                const wxString columnStr{ FormatCategoryLabel(
+                    m_crossTab.GetColumnLabel(col), m_crossTab.GetColumnGroupLabel(col)) };
                 const wxString selectionLabel{
                     IsShowingPercentages() ?
                         wxString::Format(L"%s × %s: %s (%s)", rowStr, columnStr, cellValueStr,
@@ -790,15 +520,15 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             for (size_t row = 0; row < rowCount; ++row)
                 {
                 addTotal(wxPoint{ totalsColumnCenter, boxStart(gridTop, row) + halfBox },
-                         m_rowTotals[row]);
+                         m_crossTab.GetRowTotal(row));
                 }
             // each column's total, in the row below
             for (size_t col = 0; col < columnCount; ++col)
                 {
                 addTotal(wxPoint{ boxStart(gridLeft, col) + halfBox, totalsRowCenter },
-                         m_columnTotals[col]);
+                         m_crossTab.GetColumnTotal(col));
                 }
-            addTotal(wxPoint{ totalsColumnCenter, totalsRowCenter }, m_grandTotal);
+            addTotal(wxPoint{ totalsColumnCenter, totalsRowCenter }, m_crossTab.GetGrandTotal());
 
             // short lines between each total and the next one
             const wxCoord quarterBox{ static_cast<wxCoord>(boxSize / 4) };
@@ -936,7 +666,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
     std::unique_ptr<GraphItems::Label> MatrixHeatMap::CreateLegend(const LegendOptions& options)
         {
         SetLegendInfo(options);
-        if (GetDataset() == nullptr || m_maxCount == 0)
+        if (GetDataset() == nullptr || m_crossTab.GetMaxCount() == 0)
             {
             return nullptr;
             }
@@ -945,8 +675,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             GraphItems::GraphItemInfo{
                 // add spaces on the empty lines to work around SVG exporting
                 // stripping out the blank lines
-                wxString::Format(L"%s\n \n \n%s", FormatCellValue(m_maxCellValue),
-                                 FormatCellValue(m_minCellValue)) }
+                wxString::Format(L"%s\n \n \n%s", FormatCellValue(m_crossTab.GetMaxCellValue()),
+                                 FormatCellValue(m_crossTab.GetMinCellValue())) }
                 .Padding(0, 0, 0, GraphItems::Label::GetMinLegendWidthDIPs() * 1.5)
                 .DPIScaling(GetDPIScaleFactor())
                 .Anchoring(Anchoring::TopLeftCorner)
@@ -956,7 +686,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             {
             const auto defaultHeader = [this]()
             {
-                switch (m_cellValueType)
+                switch (m_crossTab.GetCellValues())
                     {
                 case CrossTabValue::RowPercentage:
                     return wxString{ _(L"% of Row") };
@@ -988,7 +718,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
     //----------------------------------------------------------------
     void MatrixHeatMap::SetAutoAccessibilityAttributes()
         {
-        if (GetDataset() == nullptr || m_counts.empty() || m_maxCount == 0)
+        if (GetDataset() == nullptr || m_crossTab.GetRowCount() == 0 ||
+            m_crossTab.GetMaxCount() == 0)
             {
             return;
             }
@@ -1015,9 +746,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             return IsShowingPercentages() ? FormatCellValue(value) :
                                             wxString{ std::to_wstring(static_cast<size_t>(value)) };
         };
-        const wxString minStr{ formatAccessibleValue(m_minCellValue) };
-        const wxString maxStr{ formatAccessibleValue(m_maxCellValue) };
-        switch (m_cellValueType)
+        const wxString minStr{ formatAccessibleValue(m_crossTab.GetMinCellValue()) };
+        const wxString maxStr{ formatAccessibleValue(m_crossTab.GetMaxCellValue()) };
+        switch (m_crossTab.GetCellValues())
             {
         case CrossTabValue::RowPercentage:
             label += wxString::Format(
@@ -1049,18 +780,20 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
         label += L": ";
 
         // only the combinations that occur are listed
-        for (size_t row = 0; row < m_counts.size(); ++row)
+        for (size_t row = 0; row < m_crossTab.GetRowCount(); ++row)
             {
-            for (size_t col = 0; col < m_counts[row].size(); ++col)
+            for (size_t col = 0; col < m_crossTab.GetColumnCount(); ++col)
                 {
-                if (m_counts[row][col] == 0)
+                if (m_crossTab.GetCount(row, col) == 0)
                     {
                     continue;
                     }
-                const wxString rowStr{ FormatCategoryLabel(m_rowAxis.m_categories[row]) };
-                const wxString columnStr{ FormatCategoryLabel(m_columnAxis.m_categories[col]) };
+                const wxString rowStr{ FormatCategoryLabel(m_crossTab.GetRowLabel(row),
+                                                           m_crossTab.GetRowGroupLabel(row)) };
+                const wxString columnStr{ FormatCategoryLabel(
+                    m_crossTab.GetColumnLabel(col), m_crossTab.GetColumnGroupLabel(col)) };
                 label += wxString::Format(L"%s × %s: %s, ", rowStr, columnStr,
-                                          formatAccessibleValue(m_cellValues[row][col]));
+                                          formatAccessibleValue(m_crossTab.GetCellValue(row, col)));
                 }
             }
         if (label.ends_with(L", "))
@@ -1073,7 +806,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             label += L". ";
             label += wxString::Format(
                 /* TRANSLATORS: matrix heatmap accessibility: number of observations counted. */
-                _(L"Total: %s"), std::to_wstring(m_grandTotal));
+                _(L"Total: %s"), std::to_wstring(m_crossTab.GetGrandTotal()));
             }
 
         AddAccessibilityAttribute(label, GetCaption().GetText(), L". ");
