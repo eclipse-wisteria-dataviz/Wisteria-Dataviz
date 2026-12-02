@@ -461,3 +461,213 @@ TEST_CASE("MatrixHeatMap totals", "[matrixheatmap]")
         CHECK(emptyRowChart->GetGrandTotal() == 8);
         }
     }
+
+TEST_CASE("MatrixHeatMap minimum totals", "[matrixheatmap]")
+    {
+    using Catch::Matchers::WithinAbs;
+
+    // rows: Central, St. Agnes, West (totals 3, 3, 2)
+    // columns: Ivy College, State U, Tech (totals 4, 3, 1)
+    auto* canvas = MakeCanvas();
+    auto chart = BuildChart(canvas, MakeStudentDataset(SampleStudents()), L"hs", L"college");
+
+    SECTION("Everything is shown by default")
+        {
+        CHECK(chart->GetMinimumRowTotal() == 0);
+        CHECK(chart->GetMinimumColumnTotal() == 0);
+        CHECK(chart->GetRowCategoryCount() == 3);
+        CHECK(chart->GetColumnCategoryCount() == 3);
+        }
+
+    SECTION("Rows below the minimum are removed")
+        {
+        chart->SetMinimumRowTotal(3);
+        REQUIRE(chart->GetMinimumRowTotal() == 3);
+        REQUIRE(chart->GetRowCategoryCount() == 2);
+        CHECK(chart->GetRowLabel(0) == L"Central");
+        CHECK(chart->GetRowLabel(1) == L"St. Agnes");
+        // the columns are unaffected, even Tech, which only West went to
+        REQUIRE(chart->GetColumnCategoryCount() == 3);
+        CHECK(chart->GetCount(0, 1) == 2);
+        CHECK(chart->GetCount(1, 0) == 3);
+        // the totals are of the remaining rows
+        CHECK(chart->GetColumnTotal(0) == 4);
+        CHECK(chart->GetColumnTotal(1) == 2);
+        CHECK(chart->GetColumnTotal(2) == 0);
+        CHECK(chart->GetGrandTotal() == 6);
+        }
+
+    SECTION("Columns below the minimum are removed")
+        {
+        chart->SetMinimumColumnTotal(2);
+        REQUIRE(chart->GetMinimumColumnTotal() == 2);
+        REQUIRE(chart->GetColumnCategoryCount() == 2);
+        CHECK(chart->GetColumnLabel(0) == L"Ivy College");
+        CHECK(chart->GetColumnLabel(1) == L"State U");
+        REQUIRE(chart->GetRowCategoryCount() == 3);
+        // the totals are of the remaining columns
+        CHECK(chart->GetRowTotal(0) == 3);
+        CHECK(chart->GetRowTotal(1) == 3);
+        CHECK(chart->GetRowTotal(2) == 1);
+        CHECK(chart->GetGrandTotal() == 7);
+        }
+
+    SECTION("A minimum equal to a total keeps it")
+        {
+        chart->SetMinimumRowTotal(2);
+        CHECK(chart->GetRowCategoryCount() == 3);
+        chart->SetMinimumColumnTotal(1);
+        CHECK(chart->GetColumnCategoryCount() == 3);
+        }
+
+    SECTION("Rows and columns are removed together")
+        {
+        chart->SetMinimumRowTotal(3);
+        chart->SetMinimumColumnTotal(2);
+        REQUIRE(chart->GetRowCategoryCount() == 2);
+        CHECK(chart->GetRowLabel(0) == L"Central");
+        CHECK(chart->GetRowLabel(1) == L"St. Agnes");
+        REQUIRE(chart->GetColumnCategoryCount() == 2);
+        CHECK(chart->GetColumnLabel(0) == L"Ivy College");
+        CHECK(chart->GetColumnLabel(1) == L"State U");
+        CHECK(chart->GetCount(0, 0) == 1);
+        CHECK(chart->GetCount(0, 1) == 2);
+        CHECK(chart->GetCount(1, 0) == 3);
+        CHECK(chart->GetCount(1, 1) == 0);
+        CHECK(chart->GetGrandTotal() == 6);
+        }
+
+    SECTION("Removals continue until all remaining totals meet their minimums")
+        {
+        // West's total is 2 until Tech is removed, which drops it to 1, so West is removed too
+        chart->SetMinimumRowTotal(2);
+        chart->SetMinimumColumnTotal(2);
+        REQUIRE(chart->GetRowCategoryCount() == 2);
+        CHECK(chart->GetRowLabel(0) == L"Central");
+        CHECK(chart->GetRowLabel(1) == L"St. Agnes");
+        REQUIRE(chart->GetColumnCategoryCount() == 2);
+        CHECK(chart->GetColumnLabel(0) == L"Ivy College");
+        CHECK(chart->GetColumnLabel(1) == L"State U");
+        // State U still meets its minimum without West
+        CHECK(chart->GetColumnTotal(1) == 2);
+        for (size_t row = 0; row < chart->GetRowCategoryCount(); ++row)
+            {
+            CHECK(chart->GetRowTotal(row) >= 2);
+            }
+        for (size_t col = 0; col < chart->GetColumnCategoryCount(); ++col)
+            {
+            CHECK(chart->GetColumnTotal(col) >= 2);
+            }
+
+        // the order that they are set in doesn't matter
+        auto reversedChart =
+            BuildChart(canvas, MakeStudentDataset(SampleStudents()), L"hs", L"college");
+        reversedChart->SetMinimumColumnTotal(2);
+        reversedChart->SetMinimumRowTotal(2);
+        CHECK(reversedChart->GetRowCategoryCount() == 2);
+        CHECK(reversedChart->GetColumnCategoryCount() == 2);
+        }
+
+    SECTION("Removals can cascade until nothing is left")
+        {
+        auto students = SampleStudents();
+        // a second Tech student from West, so Tech meets a minimum of 2 on its own
+        students.push_back({ 0, 0, 2, 0, 2022 });
+        auto cascadeChart = BuildChart(canvas, MakeStudentDataset(students), L"hs", L"college");
+        // rows: Central 3, St. Agnes 3, West 3; columns: Ivy College 4, State U 3, Tech 2
+        cascadeChart->SetMinimumRowTotal(4);
+        // every row is below 4, so all of them are removed
+        CHECK(cascadeChart->GetRowCategoryCount() == 0);
+        CHECK(cascadeChart->GetGrandTotal() == 0);
+
+        cascadeChart->SetMinimumRowTotal(3);
+        cascadeChart->SetMinimumColumnTotal(3);
+        // Tech is removed (2), which drops West to 1 so it is removed, which drops State U
+        // to 2 so it is removed, which drops Central to 1 so it is removed
+        REQUIRE(cascadeChart->GetRowCategoryCount() == 1);
+        CHECK(cascadeChart->GetRowLabel(0) == L"St. Agnes");
+        REQUIRE(cascadeChart->GetColumnCategoryCount() == 1);
+        CHECK(cascadeChart->GetColumnLabel(0) == L"Ivy College");
+        CHECK(cascadeChart->GetCount(0, 0) == 3);
+        CHECK(cascadeChart->GetGrandTotal() == 3);
+        }
+
+    SECTION("Percentages are of the remaining cells")
+        {
+        chart->SetMinimumColumnTotal(2);
+        chart->SetCellValues(CrossTabValue::RowPercentage);
+        // West's only remaining student went to State U
+        REQUIRE(chart->GetRowLabel(2) == L"West");
+        CHECK_THAT(chart->GetCellValue(2, 1), WithinAbs(100, 1e-9));
+
+        chart->SetCellValues(CrossTabValue::TotalPercentage);
+        CHECK_THAT(chart->GetCellValue(1, 0), WithinAbs(300.0 / 7, 1e-6));
+        }
+
+    SECTION("Clearing a minimum restores the removed rows")
+        {
+        chart->SetMinimumRowTotal(3);
+        REQUIRE(chart->GetRowCategoryCount() == 2);
+        chart->SetMinimumRowTotal(0);
+        CHECK(chart->GetMinimumRowTotal() == 0);
+        REQUIRE(chart->GetRowCategoryCount() == 3);
+        CHECK(chart->GetRowLabel(2) == L"West");
+        CHECK(chart->GetGrandTotal() == 8);
+        }
+
+    SECTION("Minimums set before the data are applied to it")
+        {
+        auto earlyChart = std::make_shared<MatrixHeatMap>(canvas);
+        earlyChart->SetMinimumRowTotal(3);
+        earlyChart->SetMinimumColumnTotal(2);
+        earlyChart->SetData(MakeStudentDataset(SampleStudents()), L"hs", L"college");
+        CHECK(earlyChart->GetRowCategoryCount() == 2);
+        CHECK(earlyChart->GetColumnCategoryCount() == 2);
+        }
+
+    SECTION("A minimum of one removes rows with no complete records")
+        {
+        auto students = SampleStudents();
+        students.push_back({ 1, 0, 9, 0, 2020 });
+        auto emptyRowChart = BuildChart(canvas, MakeStudentDataset(students), L"hs", L"college");
+        REQUIRE(emptyRowChart->GetRowCategoryCount() == 4);
+        emptyRowChart->SetMinimumRowTotal(1);
+        REQUIRE(emptyRowChart->GetRowCategoryCount() == 3);
+        CHECK(emptyRowChart->GetRowLabel(0) == L"Central");
+        CHECK(emptyRowChart->GetRowLabel(1) == L"St. Agnes");
+        CHECK(emptyRowChart->GetRowLabel(2) == L"West");
+        }
+
+    SECTION("A minimum of zero removes nothing")
+        {
+        chart->SetMinimumRowTotal(0);
+        chart->SetMinimumColumnTotal(0);
+        CHECK(chart->GetRowCategoryCount() == 3);
+        CHECK(chart->GetColumnCategoryCount() == 3);
+        }
+
+    SECTION("Removing everything leaves an empty matrix")
+        {
+        chart->SetMinimumRowTotal(100);
+        CHECK(chart->GetRowCategoryCount() == 0);
+        CHECK(chart->GetColumnCategoryCount() == 3);
+        CHECK(chart->GetGrandTotal() == 0);
+        CHECK(chart->GetMaxCount() == 0);
+        CHECK(chart->CreateLegend(LegendOptions{}) == nullptr);
+        CHECK_NOTHROW(LayOutOffscreen(canvas, chart));
+        }
+    }
+
+TEST_CASE("MatrixHeatMap layout with minimum totals", "[matrixheatmap][render]")
+    {
+    const size_t baseObjects{ BaseObjectCount() };
+
+    auto* canvas = MakeCanvas();
+    auto chart = BuildChart(canvas, MakeStudentDataset(SampleStudents()), L"hs", L"college");
+    chart->SetMinimumRowTotal(3);
+    chart->SetMinimumColumnTotal(2);
+    LayOutOffscreen(canvas, chart);
+
+    // 4 cells, 3 non-zero counts, 2 row labels, 2 column labels
+    CHECK(chart->GetObjectCount() == baseObjects + 4 + 3 + 2 + 2);
+    }

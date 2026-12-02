@@ -77,7 +77,8 @@ If more than one graph has the same title, then a number is added after it (e.g.
 
 To work with the graph being shown:
 
-- `r menu(c("Home", "Editing", "Edit"))`: Opens the graph's editor. (You can also double-click the graph.)
+- `r menu(c("Home", "Editing", "Edit"))`: Opens the graph's editor.
+  (You can also double-click the graph.)
 - `r menu(c("Home", "Editing", "Delete"))`: Removes the graph from this section.
   (You can also select the graph and press `r keys("Delete")`.)
 

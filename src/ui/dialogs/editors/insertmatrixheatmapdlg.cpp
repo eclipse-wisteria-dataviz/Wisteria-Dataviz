@@ -9,6 +9,7 @@
 #include "insertmatrixheatmapdlg.h"
 #include "../../app/wisteriaview.h"
 #include "../variableselectdlg.h"
+#include <limits>
 
 namespace Wisteria::UI
     {
@@ -189,6 +190,24 @@ namespace Wisteria::UI
                                          wxGenericValidator{ &m_showTotals }),
                           wxSizerFlags{}.Border());
 
+        // minimum totals (0 removes nothing)
+        auto* minTotalsSizer = new wxFlexGridSizer(
+            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
+        const auto addMinimumTotal =
+            [optionsPage, minTotalsSizer](const wxString& caption, int& minTotal)
+        {
+            minTotalsSizer->Add(new wxStaticText(optionsPage, wxID_ANY, caption),
+                                wxSizerFlags{}.CenterVertical());
+            auto* minTotalSpin =
+                new wxSpinCtrl(optionsPage, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize,
+                               wxSP_ARROW_KEYS, 0, std::numeric_limits<int>::max(), 0);
+            minTotalSpin->SetValidator(wxGenericValidator{ &minTotal });
+            minTotalsSizer->Add(minTotalSpin, wxSizerFlags{}.CenterVertical());
+        };
+        addMinimumTotal(_(L"Remove rows with a total below:"), m_minRowTotal);
+        addMinimumTotal(_(L"Remove columns with a total below:"), m_minColumnTotal);
+        optionsSizer->Add(minTotalsSizer, wxSizerFlags{}.Border());
+
         // bind events
         datasetChoice->Bind(wxEVT_CHOICE,
                             [this]([[maybe_unused]] wxCommandEvent&) { OnDatasetChanged(); });
@@ -333,6 +352,14 @@ namespace Wisteria::UI
 
         m_cellValuesIndex = static_cast<int>(heatmap->GetCellValues());
         m_showTotals = heatmap->IsShowingTotals();
+        // the spin controls can't go above the largest int
+        const auto toSpinValue = [](const size_t minTotal)
+        {
+            return static_cast<int>(
+                std::min<size_t>(minTotal, static_cast<size_t>(std::numeric_limits<int>::max())));
+        };
+        m_minRowTotal = toSpinValue(heatmap->GetMinimumRowTotal());
+        m_minColumnTotal = toSpinValue(heatmap->GetMinimumColumnTotal());
 
         TransferDataToWindow();
         }
@@ -355,6 +382,8 @@ namespace Wisteria::UI
                       asOptional(GetRowGroupVariable()), asOptional(GetColumnGroupVariable()));
         plot->SetCellValues(GetCellValues());
         plot->ShowTotals(IsShowingTotals());
+        plot->SetMinimumRowTotal(GetMinimumRowTotal());
+        plot->SetMinimumColumnTotal(GetMinimumColumnTotal());
         ApplyAxisOverrides(*plot);
 
         if (oldGraph != nullptr)

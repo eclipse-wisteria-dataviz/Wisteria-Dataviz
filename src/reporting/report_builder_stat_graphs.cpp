@@ -7,6 +7,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "reportbuilder.h"
+#include <limits>
 
 namespace Wisteria
     {
@@ -549,6 +550,18 @@ namespace Wisteria
                 heatmap->SetCellValues(cellValues.value());
                 }
             heatmap->ShowTotals(graphNode->GetProperty(L"show-totals")->AsBool(false));
+
+            // the minimum totals default to 0, which removes nothing
+            const auto loadMinimumTotal = [&graphNode](const wxString& property)
+            {
+                const double value{ graphNode->GetProperty(property)->AsDouble(0) };
+                return (value > 0) ?
+                           static_cast<size_t>(std::min(
+                               value, static_cast<double>(std::numeric_limits<int>::max()))) :
+                           size_t{ 0 };
+            };
+            heatmap->SetMinimumRowTotal(loadMinimumTotal(L"min-row-total"));
+            heatmap->SetMinimumColumnTotal(loadMinimumTotal(L"min-column-total"));
 
             LoadGraph(graphNode, canvas, currentRow, currentColumn, heatmap);
             return heatmap;

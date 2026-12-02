@@ -216,7 +216,8 @@ A value is counted separately within each of its groups, so two schools with the
 
 ### Options {-}
 
-**Cell values**: Which value each cell shows. The cells are colored by this value.
+**Cell values**: Which value each cell shows.
+The cells are colored by this value.
 
 - **Counts**: How many observations have the pairing.
 - **Percent of each row**: The pairing's share of its row.
@@ -230,6 +231,17 @@ For example, the percentage of a college's students who came from each high scho
 The totals are always counts and are not colored.
 With percentages, they show what each percentage is out of.
 For example, with **Percent of each row** selected, a row's total shows how many students its percentages are of.
+
+**Remove rows with a total below**: Removes the rows with fewer observations than this number.
+For example, this can remove the high schools that sent only one or two students to college.
+Set to 0 to show all rows.
+
+**Remove columns with a total below**: Removes the columns with fewer observations than this number.
+Set to 0 to show all columns.
+
+Removing a row lowers the column totals (and vice versa), so rows and columns are removed until all remaining ones meet their minimums.
+The totals and percentages shown are then of the remaining cells.
+For example, if a college is removed, a high school's row percentages are of its students who went to the remaining colleges.
 
 ::: {.notesection data-latex=""}
 For the color scheme, the first colors are mapped to the lower values and the last colors are mapped to the higher values.

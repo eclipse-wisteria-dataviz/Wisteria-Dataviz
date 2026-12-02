@@ -5486,6 +5486,14 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
             {
             node->Add(L"show-totals", true);
             }
+        if (heatmap->GetMinimumRowTotal() > 0)
+            {
+            node->Add(L"min-row-total", static_cast<double>(heatmap->GetMinimumRowTotal()));
+            }
+        if (heatmap->GetMinimumColumnTotal() > 0)
+            {
+            node->Add(L"min-column-total", static_cast<double>(heatmap->GetMinimumColumnTotal()));
+            }
         }
     else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::WinLossSparkline)))
         {

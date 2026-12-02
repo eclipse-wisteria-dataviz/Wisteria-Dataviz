@@ -14,6 +14,7 @@
 
 #include "../../graphs/matrixheatmap.h"
 #include "insertgraphdlg.h"
+#include <algorithm>
 #include <vector>
 #include <wx/wx.h>
 
@@ -26,7 +27,8 @@ namespace Wisteria::UI
               for selecting the row and column variables and their optional groups.
             - Labels showing the current variable selections.
             - A choice of whether the cells show counts or percentages.
-            - An option to show a total for each row and column.*/
+            - An option to show a total for each row and column.
+            - Options to remove the rows and columns whose totals are below a minimum.*/
     class InsertMatrixHeatMapDlg final : public InsertGraphDlg
         {
       public:
@@ -97,6 +99,22 @@ namespace Wisteria::UI
             return m_showTotals;
             }
 
+        /// @returns The lowest total that a row needs to be shown,
+        ///     or @c 0 if all rows are shown.
+        [[nodiscard]]
+        size_t GetMinimumRowTotal() const noexcept
+            {
+            return static_cast<size_t>(std::max(0, m_minRowTotal));
+            }
+
+        /// @returns The lowest total that a column needs to be shown,
+        ///     or @c 0 if all columns are shown.
+        [[nodiscard]]
+        size_t GetMinimumColumnTotal() const noexcept
+            {
+            return static_cast<size_t>(std::max(0, m_minColumnTotal));
+            }
+
         /// @brief Populates all dialog controls from an existing matrix heat map.
         /// @param graph The graph to read settings from.
         void LoadFromGraph(const Graphs::Graph2D& graph);
@@ -142,6 +160,9 @@ namespace Wisteria::UI
         // the index of the CrossTabValue to show in the cells
         int m_cellValuesIndex{ 0 };
         bool m_showTotals{ false };
+        // the minimum totals (0 removes nothing)
+        int m_minRowTotal{ 0 };
+        int m_minColumnTotal{ 0 };
         };
     } // namespace Wisteria::UI
 

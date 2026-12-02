@@ -165,6 +165,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
         m_columnColumnName = columnColumnName;
         m_rowGroupColumnName = rowGroupColumnName.value_or(wxString{});
         m_columnGroupColumnName = columnGroupColumnName.value_or(wxString{});
+        m_allRowAxis = AxisCategories{};
+        m_allColumnAxis = AxisCategories{};
+        m_allCounts.clear();
         m_rowAxis = AxisCategories{};
         m_columnAxis = AxisCategories{};
         m_counts.clear();
@@ -181,28 +184,135 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             return;
             }
 
-        const auto rowPositions = BuildAxis(m_rowColumnName, m_rowGroupColumnName, m_rowAxis);
+        const auto rowPositions = BuildAxis(m_rowColumnName, m_rowGroupColumnName, m_allRowAxis);
         const auto columnPositions =
-            BuildAxis(m_columnColumnName, m_columnGroupColumnName, m_columnAxis);
+            BuildAxis(m_columnColumnName, m_columnGroupColumnName, m_allColumnAxis);
 
         // tally each combination
-        m_counts.assign(m_rowAxis.m_categories.size(),
-                        std::vector<size_t>(m_columnAxis.m_categories.size(), 0));
+        m_allCounts.assign(m_allRowAxis.m_categories.size(),
+                           std::vector<size_t>(m_allColumnAxis.m_categories.size(), 0));
         for (size_t i = 0; i < rowPositions.size(); ++i)
             {
             if (rowPositions[i] && columnPositions[i])
                 {
-                ++m_counts[rowPositions[i].value()][columnPositions[i].value()];
+                ++m_allCounts[rowPositions[i].value()][columnPositions[i].value()];
                 }
             }
 
-        CalcCellValues();
+        ApplyMinimumTotals();
         }
 
     //----------------------------------------------------------------
     void MatrixHeatMap::SetCellValues(const CrossTabValue cellValues)
         {
         m_cellValueType = cellValues;
+        CalcCellValues();
+        }
+
+    //----------------------------------------------------------------
+    void MatrixHeatMap::SetMinimumRowTotal(const size_t minTotal)
+        {
+        m_minRowTotal = minTotal;
+        ApplyMinimumTotals();
+        }
+
+    //----------------------------------------------------------------
+    void MatrixHeatMap::SetMinimumColumnTotal(const size_t minTotal)
+        {
+        m_minColumnTotal = minTotal;
+        ApplyMinimumTotals();
+        }
+
+    //----------------------------------------------------------------
+    void MatrixHeatMap::ApplyMinimumTotals()
+        {
+        const size_t allRowCount{ m_allRowAxis.m_categories.size() };
+        const size_t allColumnCount{ m_allColumnAxis.m_categories.size() };
+
+        // Removing a row lowers the column totals (and vice versa), which can put others
+        // below their minimums. Rows and columns are removed until all remaining ones
+        // meet their minimums.
+        std::vector<bool> isRowKept(allRowCount, true);
+        std::vector<bool> isColumnKept(allColumnCount, true);
+        // removes the rows (or columns) whose totals are below the minimum
+        const auto removeBelowMinimum =
+            [](const std::vector<size_t>& totals, const size_t minTotal, std::vector<bool>& isKept)
+        {
+            bool removedAny{ false };
+            for (size_t i = 0; i < totals.size(); ++i)
+                {
+                if (isKept[i] && totals[i] < minTotal)
+                    {
+                    isKept[i] = false;
+                    removedAny = true;
+                    }
+                }
+            return removedAny;
+        };
+        bool removedAny{ false };
+        do
+            {
+            // the totals of the remaining rows and columns
+            std::vector<size_t> rowTotals(allRowCount, 0);
+            std::vector<size_t> columnTotals(allColumnCount, 0);
+            for (size_t row = 0; row < allRowCount; ++row)
+                {
+                for (size_t col = 0; col < allColumnCount; ++col)
+                    {
+                    if (isRowKept[row] && isColumnKept[col])
+                        {
+                        rowTotals[row] += m_allCounts[row][col];
+                        columnTotals[col] += m_allCounts[row][col];
+                        }
+                    }
+                }
+            const bool removedRows{ removeBelowMinimum(rowTotals, m_minRowTotal, isRowKept) };
+            const bool removedColumns{ removeBelowMinimum(columnTotals, m_minColumnTotal,
+                                                          isColumnKept) };
+            removedAny = removedRows || removedColumns;
+            } while (removedAny);
+
+        // the indices of the remaining rows (or columns)
+        const auto collectKept = [](const std::vector<bool>& isKept)
+        {
+            std::vector<size_t> kept;
+            kept.reserve(isKept.size());
+            for (size_t i = 0; i < isKept.size(); ++i)
+                {
+                if (isKept[i])
+                    {
+                    kept.push_back(i);
+                    }
+                }
+            return kept;
+        };
+        const std::vector<size_t> keptRows{ collectKept(isRowKept) };
+        const std::vector<size_t> keptColumns{ collectKept(isColumnKept) };
+
+        const auto copyKept =
+            [](const AxisCategories& allAxis, const std::vector<size_t>& kept, AxisCategories& axis)
+        {
+            axis = AxisCategories{};
+            axis.m_isNumeric = allAxis.m_isNumeric;
+            axis.m_isGrouped = allAxis.m_isGrouped;
+            axis.m_categories.reserve(kept.size());
+            for (const size_t index : kept)
+                {
+                axis.m_categories.push_back(allAxis.m_categories[index]);
+                }
+        };
+        copyKept(m_allRowAxis, keptRows, m_rowAxis);
+        copyKept(m_allColumnAxis, keptColumns, m_columnAxis);
+
+        m_counts.assign(keptRows.size(), std::vector<size_t>(keptColumns.size(), 0));
+        for (size_t row = 0; row < keptRows.size(); ++row)
+            {
+            for (size_t col = 0; col < keptColumns.size(); ++col)
+                {
+                m_counts[row][col] = m_allCounts[keptRows[row]][keptColumns[col]];
+                }
+            }
+
         CalcCellValues();
         }
 

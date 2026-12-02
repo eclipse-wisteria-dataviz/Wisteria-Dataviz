@@ -57,6 +57,13 @@ namespace Wisteria::Graphs
          Call ShowTotals() to add a total for each row and column, along with the grand total.
          The totals are always counts and are not colored.
 
+        @par Removing Sparse Rows and Columns:
+         Call SetMinimumRowTotal() or SetMinimumColumnTotal() to remove the rows or columns
+         with too few observations (e.g., high schools that sent fewer than five students).
+         Removing a row lowers the column totals (and vice versa), so rows and columns are
+         removed until all remaining ones meet their minimums.
+         The totals and percentages shown are then of the remaining cells.
+
         @par Sorting:
          Groups are sorted alphabetically, and the values within each group are sorted
          alphabetically (or numerically, for continuous columns). Rows run top to bottom
@@ -163,6 +170,30 @@ namespace Wisteria::Graphs
         bool IsShowingTotals() const noexcept
             {
             return m_showTotals;
+            }
+
+        /// @brief Sets the lowest total that a row needs to be shown.
+        /// @param minTotal The minimum total, or @c 0 to show all rows.
+        void SetMinimumRowTotal(size_t minTotal);
+
+        /// @returns The lowest total that a row needs to be shown,
+        ///     or @c 0 if all rows are shown.
+        [[nodiscard]]
+        size_t GetMinimumRowTotal() const noexcept
+            {
+            return m_minRowTotal;
+            }
+
+        /// @brief Sets the lowest total that a column needs to be shown.
+        /// @param minTotal The minimum total, or @c 0 to show all columns.
+        void SetMinimumColumnTotal(size_t minTotal);
+
+        /// @returns The lowest total that a column needs to be shown,
+        ///     or @c 0 if all columns are shown.
+        [[nodiscard]]
+        size_t GetMinimumColumnTotal() const noexcept
+            {
+            return m_minColumnTotal;
             }
 
         /// @returns A row's total count, or zero if @p row is out of range.
@@ -345,6 +376,10 @@ namespace Wisteria::Graphs
                                                      const wxString& groupColumnName,
                                                      AxisCategories& axis) const;
 
+        /// @brief Removes the rows and columns whose totals are below their minimums,
+        ///     then calculates the cells' values.
+        void ApplyMinimumTotals();
+
         /// @brief Calculates the cells' values from the counts and colors the cells by them.
         void CalcCellValues();
 
@@ -370,9 +405,17 @@ namespace Wisteria::Graphs
             return m_cellValueType != CrossTabValue::Count;
             }
 
+        // every category and count, before any are removed by the minimum totals
+        AxisCategories m_allRowAxis;
+        AxisCategories m_allColumnAxis;
+        std::vector<std::vector<size_t>> m_allCounts;
+        size_t m_minRowTotal{ 0 };
+        size_t m_minColumnTotal{ 0 };
+
+        // the categories shown
         AxisCategories m_rowAxis;
         AxisCategories m_columnAxis;
-        // the counts, indexed by row and then column
+        // the counts shown, indexed by row and then column
         std::vector<std::vector<size_t>> m_counts;
         // the values shown in the cells, indexed the same as the counts
         std::vector<std::vector<double>> m_cellValues;
