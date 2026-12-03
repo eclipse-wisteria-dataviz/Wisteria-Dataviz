@@ -67,16 +67,32 @@ namespace Wisteria
         std::vector<std::vector<wxAlignment>> m_cellAlignments;
         };
 
+    /// @brief An HTML document to include as a page in an exported report.
+    /// @details Only exports that can show HTML (e.g., an HTML dashboard) include it.
+    ///     Other exports skip it.
+    struct ReportHtmlContent
+        {
+        /// @brief The full HTML document, including its own styles.
+        /// @details Its scripts don't run, and only inline resources
+        ///     (e.g., `data:` images) are loaded.
+        wxString m_html;
+        /// @brief Optional SVG markup (e.g., a logo) shown as the page's thumbnail,
+        ///     for exports that show thumbnails (e.g., an HTML dashboard's gallery).
+        /// @details If empty, a generic document icon is shown instead.
+        wxString m_thumbnailSvg;
+        };
+
     /// @brief An item to include in an exported report.
     /// @details A canvas uses its own printer headers and footers.
-    ///     The other fields only apply to list and grid controls, which are exported as tables.
+    ///     The other fields only apply to list and grid controls, which are exported as tables,
+    ///     and to HTML documents where noted.
     struct ReportExportPage
         {
-        /// @brief The canvas, list control, or grid control to export.
-        std::variant<Canvas*, const wxListCtrl*, const wxGrid*> m_content;
-        /// @brief The title above the table.
+        /// @brief The canvas, list control, grid control, or HTML document to export.
+        std::variant<Canvas*, const wxListCtrl*, const wxGrid*, ReportHtmlContent> m_content;
+        /// @brief The title above the table, or the title of the HTML document's page.
         wxString m_title;
-        /// @brief The stable ID of the table, used to exclude it from an export.
+        /// @brief The stable ID of the table or HTML document, used to exclude it from an export.
         /// @note A canvas uses its own GUID instead.
         wxString m_guid;
         /// @brief The left, center, and right header of the table's printed pages.

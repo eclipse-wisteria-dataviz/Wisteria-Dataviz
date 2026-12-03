@@ -90,8 +90,18 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptState()
   function schemeFor(value) {
     return value === 'auto' ? 'light dark' : value;
   }
+  // the frames' documents are separate, so they are given the mode directly
+  function applyFrameColorMode(frame) {
+    try {
+      const doc = frame.contentDocument;
+      if (doc && doc.documentElement) {
+        doc.documentElement.style.colorScheme = schemeFor(colorMode);
+      }
+    } catch (e) {}
+  }
   function applyColorMode() {
     root.style.colorScheme = schemeFor(colorMode);
+    document.querySelectorAll('.page-frame').forEach(applyFrameColorMode);
     document.querySelectorAll('#dash-theme-menu button').forEach(function(item) {
       item.setAttribute('aria-checked', item.dataset.mode === colorMode ? 'true' : 'false');
     });
@@ -147,6 +157,13 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptChoices()
         layer: el.getAttribute('data-layer') || '',
         title: el.getAttribute('aria-label') || format(strings.page, i + 1)
       };
+      // an HTML document is shown in a frame, without an SVG
+      if (el.classList.contains('page-html')) {
+        page.html = true;
+        page.svg = null;
+        page.frame = el.querySelector('.page-frame');
+        return page;
+      }
       // a page with filterable graphs has a version of itself for each
       // combination of its filter groups' choices
       const choiceEls = el.querySelectorAll(':scope > .page-variant');
@@ -395,32 +412,6 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptGallery()
     root.style.setProperty('--strip-height',
                            view === 'gallery' && strip ? strip.offsetHeight + 'px' : '0px');
   }
-  function buildGallery() {
-    const strip = document.getElementById('dash-gallery');
-    if (!strip) return;
-    const svgNs = 'http://www.w3.org/2000/svg';
-    pages.forEach(function(page, i) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'dash-card';
-      card.setAttribute('aria-label', format(strings.goTo, page.title));
-      const thumb = document.createElementNS(svgNs, 'svg');
-      thumb.setAttribute('class', 'dash-card-thumb');
-      thumb.setAttribute('viewBox', page.el.querySelector('.page-svg').getAttribute('viewBox'));
-      thumb.setAttribute('aria-hidden', 'true');
-      const use = document.createElementNS(svgNs, 'use');
-      use.setAttribute('href', '#page-content-' + i);
-      thumb.appendChild(use);
-      const label = document.createElement('span');
-      label.className = 'dash-card-title';
-      label.textContent = page.title;
-      card.appendChild(thumb);
-      card.appendChild(label);
-      card.addEventListener('click', function() { goTo(i, true); });
-      strip.appendChild(card);
-      page.card = card;
-    });
-  }
   function updateProgress() {
     if (view !== 'slides') return;
     const span = document.documentElement.scrollHeight - window.innerHeight;
@@ -435,6 +426,14 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptGallery()
       }
       page.shown = shown;
     });
+  }
+  // a document page (in a frame) has no drawing to save or copy as an image
+  function updatePageActions() {
+    const onDocument = !!(pages[current] && pages[current].html);
+    const saveBtn = document.getElementById('dash-save');
+    if (saveBtn) saveBtn.disabled = onDocument;
+    const imageItem = document.querySelector('#dash-copy-menu [data-copy="png"]');
+    if (imageItem) imageItem.disabled = onDocument;
   }
   function renderView() {
     root.setAttribute('data-view', view);
@@ -453,11 +452,65 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptGallery()
       else btn.removeAttribute('aria-current');
     });
     updateFilters();
+    updatePageActions();
     updateProgress();
     measureChrome();
     writeHash();
     document.title = pages.length > 1 && pages[current] ?
       pages[current].title + ' - ' + baseTitle : baseTitle;
+  }
+)JS";
+    }
+
+//------------------------------------------------------
+wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptGalleryCards()
+    {
+    return LR"JS(
+  function buildGallery() {
+    const strip = document.getElementById('dash-gallery');
+    if (!strip) return;
+    const svgNs = 'http://www.w3.org/2000/svg';
+    pages.forEach(function(page, i) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'dash-card';
+      card.setAttribute('aria-label', format(strings.goTo, page.title));
+      let thumb;
+      if (page.html) {
+        // a document page has no drawing to reuse, so it gets its own thumbnail
+        // (if it has one) or a generic document icon
+        thumb = document.createElement('div');
+        thumb.className = 'dash-card-thumb dash-card-html';
+        thumb.setAttribute('aria-hidden', 'true');
+        const custom = page.el.querySelector(':scope > template.page-thumb');
+        if (custom && custom.content.querySelector('svg')) {
+          thumb.classList.add('dash-card-custom');
+          const art = custom.content.cloneNode(true);
+          // the card is already labeled, so the image's own title isn't shown as a tooltip
+          art.querySelectorAll('title').forEach(function(n) { n.remove(); });
+          thumb.appendChild(art);
+        } else {
+          thumb.innerHTML = '<svg viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10H4z' +
+            'M9.5 1.5v3h3M6 7.5h4.5M6 9.5h4.5M6 11.5h3"/></svg>';
+        }
+      } else {
+        thumb = document.createElementNS(svgNs, 'svg');
+        thumb.setAttribute('class', 'dash-card-thumb');
+        thumb.setAttribute('viewBox', page.el.querySelector('.page-svg').getAttribute('viewBox'));
+        thumb.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS(svgNs, 'use');
+        use.setAttribute('href', '#page-content-' + i);
+        thumb.appendChild(use);
+      }
+      const label = document.createElement('span');
+      label.className = 'dash-card-title';
+      label.textContent = page.title;
+      card.appendChild(thumb);
+      card.appendChild(label);
+      card.addEventListener('click', function() { goTo(i, true); });
+      strip.appendChild(card);
+      page.card = card;
+    });
   }
 )JS";
     }
@@ -695,6 +748,16 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptInk()
   }
   let inkAssigned = false;
   function tagPageInk(page) {
+    // a document page's graphs are in its frame
+    if (page.html) {
+      tagFrameInk(page.frame);
+      page.inked = true;
+      return;
+    }
+    if (!page.svg) {
+      page.inked = true;
+      return;
+    }
     try { tagInk(page); } catch (e) {}
     try { if (page.alt) tagInk(page.alt); } catch (e) {}
     page.inked = true;
@@ -880,11 +943,19 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptMarks()
     const c = key.split(',').map(Number);
     return (Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])) < 12;
   }
-  function classifyMark(el, style, limitArea) {
+  // the factor that converts an area inside a nested, scaled <svg> to the page's units
+  function viewportAreaScale(viewport) {
+    const vb = viewport.viewBox.baseVal;
+    if (!vb || !(vb.width > 0) || !(vb.height > 0)) return 1;
+    const scale = Math.min(viewport.width.baseVal.value / vb.width,
+                           viewport.height.baseVal.value / vb.height);
+    return (scale > 0) ? scale * scale : 1;
+  }
+  function classifyMark(el, style, limitArea, areaScale) {
     if (el.hasAttribute('transform')) return 'fade';
     try {
       const box = el.getBBox();
-      if (box.width * box.height > limitArea) return '';
+      if (box.width * box.height * areaScale > limitArea) return '';
     } catch (e) {}
     const tag = el.tagName;
     if (tag === 'circle' || tag === 'ellipse') return 'pop';
@@ -932,12 +1003,19 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptMotion()
     if (shapes.length <= maxAnimatedMarks) {
       const viewBox = svg.viewBox.baseVal;
       const limitArea = viewBox.width * viewBox.height * 0.2;
+      const areaScales = new Map();
       page.scopes = new Map();
       // all reads come before any writes so that layout is computed once
       const marks = [];
       shapes.forEach(function(el) {
         const style = getComputedStyle(el);
-        const kind = classifyMark(el, style, limitArea);
+        const viewport = el.ownerSVGElement;
+        let areaScale = 1;
+        if (viewport && viewport !== svg) {
+          if (!areaScales.has(viewport)) areaScales.set(viewport, viewportAreaScale(viewport));
+          areaScale = areaScales.get(viewport);
+        }
+        const kind = classifyMark(el, style, limitArea, areaScale);
         if (!kind) return;
         let length = 0;
         if (kind === 'draw') {
@@ -1039,7 +1117,11 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptReveal()
     startCounters(page);
     const svg = page.svg;
     page.el.classList.add('is-revealed', 'is-entering');
-    if (!svg) return;
+    // a document page has no entrance animation to wait for
+    if (!svg) {
+      page.el.classList.remove('is-entering');
+      return;
+    }
     svg.addEventListener('animationend', function done(e) {
       if (e.target !== svg) return;
       page.el.classList.remove('is-entering');
@@ -1529,6 +1611,14 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptPrint()
     });
   }
   function printPage(page) {
+    // a document page prints its own document, at its full length
+    if (page.html) {
+      try {
+        page.frame.contentWindow.focus();
+        page.frame.contentWindow.print();
+      } catch (e) {}
+      return;
+    }
     const svg = visibleSvg(page);
     if (!svg) return;
     clearPrintMarks();
@@ -1950,13 +2040,32 @@ wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptEvents()
 wxString Wisteria::HtmlDashboardPrintout::GetDashboardScriptLoad()
     {
     return LR"JS(
+  // a frame's own scripts don't run, so the graphs in its document are tagged from here
+  function tagFrameInk(frame) {
+    try {
+      frame.contentDocument.querySelectorAll('svg.dash-graph').forEach(function(svg) {
+        try { tagInk({ svg: svg }); } catch (e) {}
+      });
+    } catch (e) {}
+  }
   document.addEventListener('DOMContentLoaded', function() {
     // Remove the native-tooltip sources only.
     // Keep chart <desc> elements, screen readers need them.
     document.querySelectorAll('.page-svg title').forEach(function(n) { n.remove(); });
-    document.querySelectorAll('.page-svg > g[id^="page-content"] > desc').forEach(function(n) { n.remove(); });
+    document.querySelectorAll('.page-svg > g[id^="page-content"] > desc, ' +
+                              '.page-svg > g[id^="page-content"] > svg > desc')
+      .forEach(function(n) { n.remove(); });
     collectPages();
     readHash(true);
+    // a frame that is still loading gets the color mode once its document is ready,
+    // and its ink if the other pages' ink was already assigned
+    document.querySelectorAll('.page-frame').forEach(function(frame) {
+      frame.addEventListener('load', function() {
+        applyFrameColorMode(frame);
+        const page = pages.find(function(p) { return p.frame === frame; });
+        if (page && inkAssigned) inkPage(page);
+      });
+    });
     applyColorMode();
     buildRail();
     buildGallery();
@@ -2964,6 +3073,10 @@ Wisteria::HtmlDashboardPrintout::HtmlDashboardPrintout(const std::vector<ReportE
                 safe_divide<size_t>(tables[i].m_rows.size() + rowsPerPage - 1, rowsPerPage), 1);
             }
         }
+    // HTML documents are shown in frames, which need to be allowed by the security policy
+    const auto htmlPageCount{ static_cast<size_t>(std::ranges::count_if(
+        pages, [](const ReportExportPage& page)
+        { return std::holds_alternative<ReportHtmlContent>(page.m_content); })) };
 
     // every page sets aside room below its graphs for a filter caption,
     // so that all pages stay the same size
@@ -2995,9 +3108,10 @@ Wisteria::HtmlDashboardPrintout::HtmlDashboardPrintout(const std::vector<ReportE
         }
 
     // a lone page is always shown as a slide, without the view toggle or page rail
-    const bool singlePage{ tablePageCount + std::count_if(canvases.cbegin(), canvases.cend(),
-                                                          [](const auto* canvas)
-                                                          { return canvas != nullptr; }) ==
+    const bool singlePage{ tablePageCount + htmlPageCount +
+                               std::count_if(canvases.cbegin(), canvases.cend(),
+                                             [](const auto* canvas)
+                                             { return canvas != nullptr; }) ==
                            1 };
     const wxString initialView{ HtmlDashboardOptions::ViewToString(
         singlePage ? HtmlDashboardOptions::DashboardView::Slides : options.m_view) };
@@ -3075,15 +3189,16 @@ Wisteria::HtmlDashboardPrintout::HtmlDashboardPrintout(const std::vector<ReportE
     wxString script{
         GetDashboardScriptState() + GetDashboardScriptChoices() + GetDashboardScriptChoiceSwitch() +
         GetDashboardScriptChoiceMenu() + GetDashboardScriptPages() + GetDashboardScriptGallery() +
-        GetDashboardScriptFilters() + GetDashboardScriptFilterSections() +
-        GetDashboardScriptFilterMenu() + GetDashboardScriptInk() + GetDashboardScriptNavigation() +
-        GetDashboardScriptCounters() + GetDashboardScriptMarks() + GetDashboardScriptMotion() +
-        GetDashboardScriptSpotlight() + GetDashboardScriptReveal() + GetDashboardScriptZoom() +
-        GetDashboardScriptTooltips() + GetDashboardScriptHelp() + GetDashboardScriptSaveCopy() +
-        GetDashboardScriptSave() + GetDashboardScriptSaveMenu() + GetDashboardScriptPrint() +
-        GetDashboardScriptPresent() + GetDashboardScriptThemeMenu() + GetDashboardScriptTheme() +
-        GetDashboardScriptKeys() + GetDashboardScriptTouch() + GetDashboardScriptMenus() +
-        GetDashboardScriptEvents() + GetDashboardScriptLoad()
+        GetDashboardScriptGalleryCards() + GetDashboardScriptFilters() +
+        GetDashboardScriptFilterSections() + GetDashboardScriptFilterMenu() +
+        GetDashboardScriptInk() + GetDashboardScriptNavigation() + GetDashboardScriptCounters() +
+        GetDashboardScriptMarks() + GetDashboardScriptMotion() + GetDashboardScriptSpotlight() +
+        GetDashboardScriptReveal() + GetDashboardScriptZoom() + GetDashboardScriptTooltips() +
+        GetDashboardScriptHelp() + GetDashboardScriptSaveCopy() + GetDashboardScriptSave() +
+        GetDashboardScriptSaveMenu() + GetDashboardScriptPrint() + GetDashboardScriptPresent() +
+        GetDashboardScriptThemeMenu() + GetDashboardScriptTheme() + GetDashboardScriptKeys() +
+        GetDashboardScriptTouch() + GetDashboardScriptMenus() + GetDashboardScriptEvents() +
+        GetDashboardScriptLoad()
     };
     script.Replace(L"{{TOGGLE}}", options.m_includeColorModeToggle ? L"true" : L"false");
     script.Replace(L"{{COUNTUP}}", options.m_countUpNumbers ? L"true" : L"false");
@@ -3105,8 +3220,13 @@ Wisteria::HtmlDashboardPrintout::HtmlDashboardPrintout(const std::vector<ReportE
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
             "<meta name=\"color-scheme\" content=\"light dark\">\n"
             "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; "
-            "script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
-            "base-uri 'none'; form-action 'none'\">\n";
+            "script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; ";
+    if (htmlPageCount > 0)
+        {
+        // the frames' documents are inline (about:srcdoc), so nothing else can be framed
+        html += L"frame-src about:; ";
+        }
+    html += L"base-uri 'none'; form-action 'none'\">\n";
     if (wxTheApp != nullptr && !wxTheApp->GetAppDisplayName().empty())
         {
         html += wxString::Format(L"<meta name=\"generator\" content=\"%s\">\n",
@@ -3342,6 +3462,47 @@ Wisteria::HtmlDashboardPrintout::HtmlDashboardPrintout(const std::vector<ReportE
     for (size_t canvasIndex = 0; canvasIndex < canvases.size(); ++canvasIndex)
         {
         auto* canvas = canvases[canvasIndex];
+        if (const auto* const htmlContent =
+                std::get_if<ReportHtmlContent>(&pages[canvasIndex].m_content);
+            htmlContent != nullptr)
+            {
+            // the document is shown in a frame, so that its styles and scripts are kept
+            // apart from the dashboard's. It reflows, so it serves both orientations.
+            wxString pageTitle{ (canvasIndex < options.m_pageTitles.size() &&
+                                 !options.m_pageTitles[canvasIndex].empty()) ?
+                                    options.m_pageTitles[canvasIndex] :
+                                    pages[canvasIndex].m_title };
+            if (pageTitle.empty())
+                {
+                pageTitle = wxString::Format(_(L"Page %zu"), pageIndex + 1);
+                }
+            // the gallery's thumbnail for the page, kept inert until the script copies it
+            wxString thumbnail;
+            if (const auto svgStart = htmlContent->m_thumbnailSvg.find(L"<svg");
+                svgStart != wxString::npos)
+                {
+                // an XML prolog or doctype before the <svg> element doesn't belong in HTML
+                thumbnail = L"<template class=\"page-thumb\">" +
+                            htmlContent->m_thumbnailSvg.substr(svgStart) + L"</template>\n";
+                }
+            // a document without a GUID falls back to its position in the report
+            const wxString& htmlGuid{ pages[canvasIndex].m_guid };
+            html += wxString::Format(
+                L"<section class=\"page page-html\" id=\"page-%zu\" data-index=\"%zu\" "
+                "data-guid=\"%s\" data-layer=\"\" aria-label=\"%s\" tabindex=\"-1\">\n"
+                "<iframe class=\"page-frame\" sandbox=\"allow-same-origin allow-modals\" "
+                "title=\"%s\" srcdoc=\"%s\"></iframe>\n"
+                "%s<h2 class=\"page-title\">%s</h2>\n</section>\n",
+                pageIndex, pageIndex,
+                SVGReportPrintout::EscapeXmlAttr(
+                    htmlGuid.empty() ? wxString::Format(L"html-%zu", canvasIndex) : htmlGuid),
+                SVGReportPrintout::EscapeXmlAttr(pageTitle),
+                SVGReportPrintout::EscapeXmlAttr(pageTitle),
+                SVGReportPrintout::EscapeXmlAttr(htmlContent->m_html), thumbnail,
+                SVGReportPrintout::EscapeXmlText(pageTitle));
+            ++pageIndex;
+            continue;
+            }
         if (canvas == nullptr)
             {
             const ReportTableData& table{ tables[canvasIndex] };
@@ -3379,15 +3540,27 @@ Wisteria::HtmlDashboardPrintout::HtmlDashboardPrintout(const std::vector<ReportE
                     "tabindex=\"-1\">\n",
                     pageIndex, pageIndex, SVGReportPrintout::EscapeXmlAttr(pageGuid),
                     SVGReportPrintout::EscapeXmlAttr(sectionTitle));
+                // painted like a canvas's background, so that the stylesheet adapts it to
+                // dark mode on the page, while the gallery's thumbnail (which the page's
+                // stylesheet doesn't reach) keeps its black text on white
+                const auto tableBackground = [](const wxSize& size)
+                {
+                    return wxString::Format(L"<rect x=\"0\" y=\"0\" width=\"%d\" height=\"%d\" "
+                                            "fill=\"#FFFFFF\"/>\n",
+                                            size.GetWidth(), size.GetHeight());
+                };
                 html += WrapPageSvg(
-                    RenderTableRows(table, firstRow, rowCount, shownTitle, pageSize, captionFont) +
+                    tableBackground(pageSize) +
+                        RenderTableRows(table, firstRow, rowCount, shownTitle, pageSize,
+                                        captionFont) +
                         RenderTableWatermark(pages[canvasIndex], pageSize, captionFont),
                     pageSize, captionHeight, dualOrientations, false, pageIndex, wxString{});
                 if (dualOrientations)
                     {
                     html += WrapPageSvg(
-                        RenderTableRows(table, firstRow, rowCount, shownTitle, swappedSize,
-                                        captionFont) +
+                        tableBackground(swappedSize) +
+                            RenderTableRows(table, firstRow, rowCount, shownTitle, swappedSize,
+                                            captionFont) +
                             RenderTableWatermark(pages[canvasIndex], swappedSize, captionFont),
                         swappedSize, captionHeight, dualOrientations, true, pageIndex, wxString{});
                     }
@@ -3410,12 +3583,35 @@ Wisteria::HtmlDashboardPrintout::HtmlDashboardPrintout(const std::vector<ReportE
                                     &sharedImages](const wxSize& size, const bool isSwapped,
                                                    const wxString& idSuffix = wxString{})
         {
+            // a canvas that doesn't fit to the page is drawn at its own (minimum) size,
+            // then scaled (keeping its aspect ratio) to fill the page
+            const bool wasFittingToPage{ canvas->IsFittingToPageWhenPrinting() };
+            wxSize renderSize{ size };
+            if (!wasFittingToPage && canvas->GetCanvasMinWidthDIPs() > 0 &&
+                canvas->GetCanvasMinHeightDIPs() > 0)
+                {
+                renderSize =
+                    wxSize{ canvas->GetCanvasMinWidthDIPs(), canvas->GetCanvasMinHeightDIPs() };
+                }
+            // the canvas is laid out at exactly the render size, rather than its on-screen
+            // size (which would be clipped if larger than the render size)
+            canvas->FitToPageWhenPrinting(true);
+            const wxString renderedSvg{ SVGReportPrintout::RenderCanvasToSvg(canvas, renderSize) };
+            canvas->FitToPageWhenPrinting(wasFittingToPage);
             // every render (page, orientation and filter choice) gets its own element IDs
-            const wxString content{ ShareSvgImages(
+            wxString content{ ShareSvgImages(
                 ScopeSvgIds(
-                    AddSvgFontFallbacks(SVGReportPrintout::RenderCanvasToSvg(canvas, size)),
+                    AddSvgFontFallbacks(renderedSvg),
                     wxString::Format(L"p%zu%s%s", pageIndex, isSwapped ? L"-alt" : L"", idSuffix)),
                 imageIds, sharedImages) };
+            if (renderSize != size)
+                {
+                content = wxString::Format(
+                    L"<svg x=\"0\" y=\"0\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\" "
+                    "preserveAspectRatio=\"xMidYMid meet\">\n%s</svg>",
+                    size.GetWidth(), size.GetHeight(), renderSize.GetWidth(),
+                    renderSize.GetHeight(), content);
+                }
             wxString caption;
             if (const wxString captionText{ GetFilterCaption(*canvas) }; !captionText.empty())
                 {

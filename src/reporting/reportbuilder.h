@@ -70,7 +70,9 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 #include <wx/numformatter.h>
 
@@ -1113,8 +1115,20 @@ namespace Wisteria
                     {
                     return false;
                     }
-                if (std::visit([](const auto* content) { return content == nullptr; },
-                               page.m_content))
+                if (std::visit(
+                        []<typename T>(const T& content)
+                        {
+                            // an HTML document is held by value, so it is never missing
+                            if constexpr (std::is_pointer_v<T>)
+                                {
+                                return content == nullptr;
+                                }
+                            else
+                                {
+                                return false;
+                                }
+                        },
+                        page.m_content))
                     {
                     return true;
                     }
@@ -1135,7 +1149,9 @@ namespace Wisteria
                     }
                 includedPages.push_back(page);
                 auto& includedPage{ includedPages.back() };
+                // only tables are watermarked
                 if (!std::holds_alternative<Canvas*>(includedPage.m_content) &&
+                    !std::holds_alternative<ReportHtmlContent>(includedPage.m_content) &&
                     includedPage.m_watermark.m_label.empty())
                     {
                     includedPage.m_watermark.m_label = m_watermarkLabel;

@@ -235,6 +235,14 @@ html[data-view="slides"] .dash-progress
 .dash-copy-btn:hover, .dash-full-btn:hover, .dash-hide-toolbar-btn:hover
   { border-color: var(--accent); }
 
+/* e.g., saving as an image while a document page is shown */
+.dash-save-btn:disabled, .dash-save-menu button:disabled
+  {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+  }
+
 .dash-views button[aria-pressed="true"],
 .dash-layers-btn[aria-expanded="true"], .dash-filters-btn[aria-expanded="true"],
 .dash-help-btn[aria-expanded="true"], .dash-save-btn[aria-expanded="true"],
@@ -331,6 +339,22 @@ html[data-view="slides"] .dash-progress
     visibility: hidden;
     pointer-events: none;
     }
+  }
+
+/* a document page is shown in a frame as wide as the other pages and as tall as the window,
+   scrolling within it. Its document reflows, so it fits any shape. */
+.page-frame
+  {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, calc((var(--full-height) - var(--toolbar-height) - var(--strip-height)
+    - 2 * var(--page-gap)) * var(--page-w) / var(--page-h)));
+  height: calc(var(--full-height) - var(--toolbar-height) - var(--strip-height)
+    - 2 * var(--page-gap));
+  margin: 0 auto;
+  background-color: light-dark(#FFFFFF, #000000);
+  border: 1px solid var(--border-color);
+  border-radius: var(--page-radius);
   }
 
 /* structural colors painted into the pages follow light/dark mode, not the theme */
@@ -547,6 +571,34 @@ html[data-view="gallery"] .dash-gallery
   background-color: light-dark(#FFFFFF, #000000);
   border: 1px solid var(--border-color);
   border-radius: 4px;
+  }
+
+/* a document page's card shows a document icon instead of a drawing */
+.dash-card-html
+  {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  color: var(--border-color);
+  }
+
+.dash-card-html:not(.dash-card-custom) svg
+  {
+  width: 30%;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  }
+
+/* a document page's own thumbnail (e.g., a logo), kept within the card */
+.dash-card-custom > svg
+  {
+  width: auto;
+  max-width: 80%;
+  height: 70%;
   }
 
 .dash-card-title
@@ -1081,6 +1133,12 @@ html.is-presenting .dash-toolbar:focus-within
     border: none;
     border-radius: 0;
     animation: none !important;
+    }
+  html[data-view] .page-frame
+    {
+    width: 100%;
+    border: none;
+    border-radius: 0;
     }
   .mk
     { animation: none !important; }

@@ -397,9 +397,12 @@ namespace Wisteria
         /// @returns The script handling page visibility, layers, and the URL hash.
         [[nodiscard]]
         static wxString GetDashboardScriptPages();
-        /// @returns The script building the gallery cards and rendering the current view.
+        /// @returns The script measuring the toolbar and rendering the current view.
         [[nodiscard]]
         static wxString GetDashboardScriptGallery();
+        /// @returns The script building the gallery cards.
+        [[nodiscard]]
+        static wxString GetDashboardScriptGalleryCards();
         /// @returns The script showing/hiding tagged graph items.
         [[nodiscard]]
         static wxString GetDashboardScriptFilters();
