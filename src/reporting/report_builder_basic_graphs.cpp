@@ -267,7 +267,16 @@ namespace Wisteria
 
         // sorting
         const auto sortNode = graphNode->GetProperty(L"bar-sort");
-        if (sortNode->IsOk())
+        // The longest bars are only sorted by length or label, so a custom order
+        // (which may name bars that aren't shown) is ignored for them.
+        const auto catBarChart = std::dynamic_pointer_cast<Graphs::CategoricalBarChart>(barChart);
+        const auto sortLabelsNode = sortNode->GetProperty(L"labels");
+        const bool isIgnoringCustomOrder{ catBarChart != nullptr &&
+                                          catBarChart->IsShowingOnlyLongestBars() &&
+                                          !sortNode->GetProperty(L"by")->IsOk() &&
+                                          sortLabelsNode->IsOk() &&
+                                          sortLabelsNode->IsValueArray() };
+        if (sortNode->IsOk() && !isIgnoringCustomOrder)
             {
             // cache that bar-sort was explicitly specified
             barChart->SetPropertyTemplate(L"bar-sort", L"true");
@@ -694,6 +703,19 @@ namespace Wisteria
             else if (bOrientation.CmpNoCase(L"vertical") == 0)
                 {
                 barChart->SetBarOrientation(Orientation::Vertical);
+                }
+
+            // the bars are built when the data is set, so these are set first
+            barChart->ShowOnlyLongestBars(
+                graphNode->GetProperty(L"show-only-longest-bars")->AsBool(false));
+            const double longestBarCount{
+                graphNode->GetProperty(L"longest-bar-count")
+                    ->AsDouble(Graphs::CategoricalBarChart::DEFAULT_LONGEST_BAR_COUNT)
+            };
+            if (longestBarCount >= 1)
+                {
+                barChart->SetLongestBarCount(static_cast<size_t>(std::min(
+                    longestBarCount, static_cast<double>(std::numeric_limits<int>::max()))));
                 }
 
             barChart->SetData(

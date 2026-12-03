@@ -14,6 +14,7 @@
 
 #include "../../graphs/categoricalbarchart.h"
 #include "insertgraphdlg.h"
+#include <algorithm>
 #include <vector>
 #include <wx/spinctrl.h>
 #include <wx/wx.h>
@@ -111,6 +112,20 @@ namespace Wisteria::UI
         Orientation GetBarOrientation() const noexcept
             {
             return (m_barOrientationIndex == 1) ? Orientation::Vertical : Orientation::Horizontal;
+            }
+
+        /// @returns Whether only the longest bars are shown.
+        [[nodiscard]]
+        bool IsShowingOnlyLongestBars() const noexcept
+            {
+            return m_showOnlyLongestBars;
+            }
+
+        /// @returns How many of the longest bars are shown.
+        [[nodiscard]]
+        size_t GetLongestBarCount() const noexcept
+            {
+            return static_cast<size_t>(std::max(1, m_longestBarCount));
             }
 
         /// @returns The selected bar label display.
@@ -343,6 +358,7 @@ namespace Wisteria::UI
         void OnBoxEffectChanged();
         void OnSerpentineModeChanged();
         void OnBarSortChanged();
+        void OnLongestBarsChanged();
         void OnBarShapeModeChanged();
         void OnBarShapeAllChanged();
         void UpdateVariableLabels();
@@ -376,6 +392,8 @@ namespace Wisteria::UI
         wxStaticText* m_serpentineThresholdLabel{ nullptr };
         wxSpinCtrlDouble* m_serpentineThresholdSpin{ nullptr };
         wxCheckBox* m_serpentineFoldArrowsCheck{ nullptr };
+        wxCheckBox* m_longestBarsCheck{ nullptr };
+        wxSpinCtrl* m_longestBarCountSpin{ nullptr };
         wxStaticText* m_categoricalVarLabel{ nullptr };
         wxStaticText* m_weightVarLabel{ nullptr };
         wxStaticText* m_groupVarLabel{ nullptr };
@@ -410,6 +428,9 @@ namespace Wisteria::UI
         int m_boxEffectIndex{ 0 };
         int m_barOrientationIndex{ 0 };
         int m_barLabelDisplayIndex{ 0 };
+        bool m_showOnlyLongestBars{ false };
+        int m_longestBarCount{ static_cast<int>(
+            Graphs::CategoricalBarChart::DEFAULT_LONGEST_BAR_COUNT) };
         int m_barShapeAllIndex{ 0 };
         int m_serpentineModeIndex{ 0 };
         double m_serpentineThreshold{ 3.0 };

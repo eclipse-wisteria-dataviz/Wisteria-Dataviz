@@ -4283,6 +4283,21 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
                 node->Add(L"bar-label-display", blStr.value());
                 }
             }
+        if (const auto* catBarChart =
+                dynamic_cast<const Wisteria::Graphs::CategoricalBarChart*>(graph);
+            catBarChart != nullptr)
+            {
+            if (catBarChart->IsShowingOnlyLongestBars())
+                {
+                node->Add(L"show-only-longest-bars", true);
+                }
+            if (catBarChart->GetLongestBarCount() !=
+                Wisteria::Graphs::CategoricalBarChart::DEFAULT_LONGEST_BAR_COUNT)
+                {
+                node->Add(L"longest-bar-count",
+                          static_cast<double>(catBarChart->GetLongestBarCount()));
+                }
+            }
         if (barChart->GetBarGroupPlacement() != Wisteria::LabelPlacement::NextToParent)
             {
             const auto bgStr = Wisteria::ReportEnumConvert::ConvertLabelPlacementToString(

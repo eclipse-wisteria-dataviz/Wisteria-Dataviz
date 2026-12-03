@@ -15,6 +15,8 @@
 #include "../variableselectdlg.h"
 #include "insertimgdlg.h"
 #include "insertshapedlg.h"
+#include <algorithm>
+#include <limits>
 #include <map>
 #include <wx/clrpicker.h>
 #include <wx/filename.h>
@@ -194,6 +196,19 @@ namespace Wisteria::UI
                                       orientations, 0,
                                       wxGenericValidator{ &m_barOrientationIndex }),
                          wxSizerFlags{}.CenterVertical());
+
+        // only showing the longest bars
+        m_longestBarsCheck = new wxCheckBox(
+            optionsPage, wxID_ANY, _(L"Show only the longest bars:"), wxDefaultPosition,
+            wxDefaultSize, 0, wxGenericValidator{ &m_showOnlyLongestBars });
+        orientSizer->Add(m_longestBarsCheck, wxSizerFlags{}.CenterVertical());
+        m_longestBarCountSpin = new wxSpinCtrl(
+            optionsPage, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1,
+            std::numeric_limits<int>::max(),
+            static_cast<int>(Graphs::CategoricalBarChart::DEFAULT_LONGEST_BAR_COUNT));
+        m_longestBarCountSpin->SetValidator(wxGenericValidator{ &m_longestBarCount });
+        m_longestBarCountSpin->Enable(false);
+        orientSizer->Add(m_longestBarCountSpin, wxSizerFlags{}.CenterVertical());
         leftSizer->Add(orientSizer, wxSizerFlags{}.Border());
 
         // bar label display
@@ -956,6 +971,15 @@ namespace Wisteria::UI
                               [this]([[maybe_unused]] wxCommandEvent&) { OnBarSortChanged(); });
         m_sortCustomRadio->Bind(wxEVT_RADIOBUTTON,
                                 [this]([[maybe_unused]] wxCommandEvent&) { OnBarSortChanged(); });
+        // changing which bars are shown moves the bars, so brackets placed against them are stale
+        m_longestBarsCheck->Bind(wxEVT_CHECKBOX,
+                                 [this]([[maybe_unused]] wxCommandEvent&)
+                                 {
+                                     m_barSortChanged = true;
+                                     OnLongestBarsChanged();
+                                 });
+        m_longestBarCountSpin->Bind(wxEVT_SPINCTRL, [this]([[maybe_unused]] wxSpinEvent&)
+                                    { m_barSortChanged = true; });
 
         m_shapeAllRadio->Bind(wxEVT_RADIOBUTTON, [this]([[maybe_unused]] wxCommandEvent&)
                               { OnBarShapeModeChanged(); });
@@ -1187,6 +1211,25 @@ namespace Wisteria::UI
         m_barSortChanged = true;
         m_barGroups.clear();
         SyncBarGroupsToList();
+        }
+
+    //-------------------------------------------
+    void InsertCatBarChartDlg::OnLongestBarsChanged()
+        {
+        if (m_longestBarsCheck == nullptr)
+            {
+            return;
+            }
+        const bool isShowingOnlyLongest{ m_longestBarsCheck->GetValue() };
+        m_longestBarCountSpin->Enable(isShowingOnlyLongest);
+
+        // a custom order may name bars that aren't shown, so it isn't available
+        m_sortCustomRadio->Enable(!isShowingOnlyLongest);
+        if (isShowingOnlyLongest && m_sortCustomRadio->GetValue())
+            {
+            m_sortDescRadio->SetValue(true);
+            OnBarSortChanged();
+            }
         }
 
     //-------------------------------------------
@@ -1765,6 +1808,10 @@ namespace Wisteria::UI
         m_boxEffectIndex = BoxEffectToIndex(barChart->GetBarEffect());
         m_barOrientationIndex = (barChart->GetBarOrientation() == Orientation::Vertical) ? 1 : 0;
         m_barLabelDisplayIndex = BinLabelDisplayToIndex(barChart->GetBinLabelDisplay());
+        m_showOnlyLongestBars = barChart->IsShowingOnlyLongestBars();
+        // the spin control can't go above the largest int
+        m_longestBarCount = static_cast<int>(std::min<size_t>(
+            barChart->GetLongestBarCount(), static_cast<size_t>(std::numeric_limits<int>::max())));
         m_applyBrushesToUngroupedBars = barChart->IsApplyingBrushesToUngroupedBars();
         m_constrainScalingAxisToBars = barChart->IsConstrainingScalingAxisToBars();
         m_serpentineModeIndex = SerpentineModeToIndex(barChart->GetSerpentineMode());
@@ -2006,6 +2053,8 @@ namespace Wisteria::UI
             m_sortComparisonLabel->Enable(isLengthOrLabelSort);
             m_sortComparisonChoice->Enable(isLengthOrLabelSort);
             }
+        // limits the sort options if only showing the longest bars
+        OnLongestBarsChanged();
         // sync bar-shape controls (populates list and sets enable state)
         if (m_shapeAllChoice != nullptr)
             {
@@ -2044,6 +2093,9 @@ namespace Wisteria::UI
                                                       std::optional<wxString>(GetWeightVariable());
         const std::optional<wxString> groupCol =
             GetGroupVariable().empty() ? std::nullopt : std::optional<wxString>(GetGroupVariable());
+        // the bars are built when the data is set, so these are set first
+        plot->ShowOnlyLongestBars(IsShowingOnlyLongestBars());
+        plot->SetLongestBarCount(GetLongestBarCount());
         plot->SetData(GetSelectedDataset(), GetCategoricalVariable(), weightCol, groupCol,
                       GetBarLabelDisplay());
 
@@ -2273,6 +2325,12 @@ namespace Wisteria::UI
             }
         for (const auto& group : GetBarGroups())
             {
+            // skip a group whose bars aren't shown (e.g., not among the longest bars)
+            if (!plot->FindBar(group.m_startLabel).has_value() ||
+                !plot->FindBar(group.m_endLabel).has_value())
+                {
+                continue;
+                }
             // keep a loaded brush's style (e.g., hatching), but with the dialog's color
             const auto brushStyle = (group.m_brush.IsOk() && group.m_brush != wxNullBrush) ?
                                         group.m_brush.GetStyle() :

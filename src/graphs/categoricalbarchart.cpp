@@ -144,9 +144,48 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::CategoricalBarChart, Wisteria::Graph
                 }
             }
 
+        // If only showing the longest bars, then find which ones to keep. The kept bars
+        // are moved next to each other, but stay in the same order.
+        std::map<Data::GroupIdType, double> barPositions;
+        if (m_showOnlyLongestBars)
+            {
+            std::map<Data::GroupIdType, double> barTotals;
+            for (const auto& blockTable : groups.get_data())
+                {
+                barTotals[blockTable.first.m_bin] += blockTable.second.second;
+                }
+            std::vector<std::pair<Data::GroupIdType, double>> longestBars(barTotals.cbegin(),
+                                                                          barTotals.cend());
+            // longest first, with ties kept in ID order
+            std::ranges::stable_sort(longestBars, [](const auto& lhv, const auto& rhv)
+                                     { return lhv.second > rhv.second; });
+            if (longestBars.size() > m_longestBarCount)
+                {
+                longestBars.resize(m_longestBarCount);
+                }
+            std::ranges::sort(longestBars, [](const auto& lhv, const auto& rhv)
+                              { return lhv.first < rhv.first; });
+            for (const auto& [barId, barTotal] : longestBars)
+                {
+                barPositions.insert(
+                    std::make_pair(barId, static_cast<double>(barPositions.size())));
+                }
+            }
+
         // add the bars (block-by-block)
         for (const auto& blockTable : groups.get_data())
             {
+            double barPosition{ static_cast<double>(blockTable.first.m_bin) };
+            if (m_showOnlyLongestBars)
+                {
+                const auto keptBar = barPositions.find(blockTable.first.m_bin);
+                if (keptBar == barPositions.cend())
+                    {
+                    continue;
+                    }
+                barPosition = keptBar->second;
+                }
+
             const wxColour blockColor =
                 GetColorScheme() ? (IsUsingGrouping() ?
                                         GetColorScheme()->GetColor(blockTable.first.m_schemeIndex) :
@@ -176,11 +215,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::CategoricalBarChart, Wisteria::Graph
             const GraphItems::Label blockLabel(blockLabelText);
 
             auto foundBar = std::ranges::find_if(
-                GetBars(), [&blockTable](const auto& bar) noexcept
-                { return compare_doubles(bar.GetAxisPosition(), blockTable.first.m_bin); });
+                GetBars(), [barPosition](const auto& bar) noexcept
+                { return compare_doubles(bar.GetAxisPosition(), barPosition); });
             if (foundBar == GetBars().end())
                 {
-                const Bar theBar(blockTable.first.m_bin,
+                const Bar theBar(barPosition,
                                  { BarBlock(BarBlockInfo(blockTable.second.second)
                                                 .Brush(blockBrush)
                                                 .Color(blockColor)

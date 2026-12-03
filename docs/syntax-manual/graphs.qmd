@@ -459,6 +459,12 @@ Properties for `"categorical-bar-chart"` nodes:
   Available options are:
   - `"vertical"`: Bars are drawn vertically (i.e., top to bottom).
   - `"horizontal"`: Bars are drawn horizontally (i.e., left to right).
+- `"show-only-longest-bars"`: A boolean specifying whether to only show the longest bars. \
+  Bars are measured by their totals (all of their groups, if grouped). \
+  A custom sort order (`"bar-sort"` with `"labels"`) is ignored when this is `true`. \
+  The default is `false`.
+- `"longest-bar-count"`: A number specifying how many of the longest bars to show when `"show-only-longest-bars"` is `true`. \
+  The default is `10`.
 - Properties available to [bar charts](#bar-chart-properties).
 - Some base properties available to [graphs](#graph-properties).
 :::

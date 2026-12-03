@@ -90,7 +90,8 @@ Properties common to all bar-chart-derived graphs:
        If `"direction"` is `"ascending"`, then the bars will be sorted top-to-bottom or
        left-to-right (based on the order of the provided labels). Otherwise, they will be
        sorted bottom-to-top or right-to-left. \
-       Note that this option is ignored if `"by"` is specified.
+       Note that this option is ignored if `"by"` is specified. \
+       It is also ignored by a [categorical bar chart](#categorical-bar-chart-properties) that only shows its longest bars.
 - `"bar-group-placement"`: A string specifying how the bar groups (brackets and cumulative bars)
     are aligned with their respective bars. \
     Available options are:
@@ -98,7 +99,9 @@ Properties common to all bar-chart-derived graphs:
     - `"next-to-parent"` (the default)
 - `"bar-groups"`: An array of bar groups, each containing the following properties:
   - `"start"`: The axis label or numeric position to start the group.
-  - `"end"`: The axis label or numeric position to end the group.
+  - `"end"`: The axis label or numeric position to end the group. \
+    An axis label must name a bar that is shown. \
+    For a [categorical bar chart](#categorical-bar-chart-properties) that only shows its longest bars, the label must be one of those bars.
   - `"decal"`: A label to display on the group bar.
   - `"brush"`: The brush to paint with, which includes [brush](#brush-properties) properties.
   - `"color"`: The base color to paint under the brush. \

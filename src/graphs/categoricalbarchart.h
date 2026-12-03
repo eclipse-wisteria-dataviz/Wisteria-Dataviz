@@ -150,6 +150,40 @@ namespace Wisteria::Graphs
             return m_weightColumn;
             }
 
+        /** @brief Only shows the longest bars.
+            @details Bars are measured by their totals (all their blocks, if grouped).
+                Bars with the same total are kept in the order of their labels' IDs.\n
+                This takes effect on the next call to SetData().
+            @param show @c true to only show the longest bars.
+            @sa SetLongestBarCount().*/
+        void ShowOnlyLongestBars(const bool show) noexcept { m_showOnlyLongestBars = show; }
+
+        /// @returns Whether only the longest bars are shown.
+        [[nodiscard]]
+        bool IsShowingOnlyLongestBars() const noexcept
+            {
+            return m_showOnlyLongestBars;
+            }
+
+        /** @brief Sets how many of the longest bars are shown.
+            @details This takes effect on the next call to SetData().
+            @param barCount The number of bars (at least @c 1). The default is @c 10.
+            @sa ShowOnlyLongestBars().*/
+        void SetLongestBarCount(const size_t barCount) noexcept
+            {
+            m_longestBarCount = std::max<size_t>(1, barCount);
+            }
+
+        /// @returns How many of the longest bars are shown.
+        [[nodiscard]]
+        size_t GetLongestBarCount() const noexcept
+            {
+            return m_longestBarCount;
+            }
+
+        /// @brief The default number of longest bars shown.
+        constexpr static size_t DEFAULT_LONGEST_BAR_COUNT{ 10 };
+
       private:
         void SetAutoAccessibilityAttributes() override;
 
@@ -241,6 +275,8 @@ namespace Wisteria::Graphs
 
         wxString m_categoricalColumnName;
         std::optional<wxString> m_weightColumn;
+        bool m_showOnlyLongestBars{ false };
+        size_t m_longestBarCount{ DEFAULT_LONGEST_BAR_COUNT };
 
         bool m_useIDColumnForBars{ false };
         bool m_useWeightColumn{ false };
