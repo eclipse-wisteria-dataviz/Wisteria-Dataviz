@@ -19,9 +19,25 @@ AnalysisResultsWindow::AnalysisResultsWindow(wxWindow* parent, const wxWindowID 
 
 //-------------------------------------------
 wxGrid* AnalysisResultsWindow::CreateGrid(wxWindow* parent,
-                                          const std::shared_ptr<Wisteria::Data::Dataset>& dataset)
+                                          const Wisteria::Analyses::AnalysisResultTable& result)
     {
-    auto* table = new Wisteria::UI::DatasetGridTable(dataset);
+    auto* table = new Wisteria::UI::DatasetGridTable(result.m_data);
+    if (result.m_precision.has_value())
+        {
+        table->SetPrecision(result.m_precision.value());
+        }
+    // the percentages are shown with a percent sign
+    if (result.m_data != nullptr)
+        {
+        const auto& continuousColumns = result.m_data->GetContinuousColumns();
+        for (size_t i = 0; i < continuousColumns.size(); ++i)
+            {
+            if (result.m_percentageColumns.contains(continuousColumns[i].GetName()))
+                {
+                table->SetPercentageColumn(i, result.m_nonPercentageRows);
+                }
+            }
+        }
     auto* grid = new wxGrid(parent, wxID_ANY);
     grid->SetDoubleBuffered(true);
     grid->GetGridWindow()->SetDoubleBuffered(true);
@@ -103,14 +119,14 @@ void AnalysisResultsWindow::SetResults(
         }
     else if (results.size() == 1)
         {
-        GetSizer()->Add(CreateGrid(this, results.front().m_data), wxSizerFlags{ 1 }.Expand());
+        GetSizer()->Add(CreateGrid(this, results.front()), wxSizerFlags{ 1 }.Expand());
         }
     else
         {
         m_notebook = new wxNotebook(this, wxID_ANY);
         for (const auto& result : results)
             {
-            m_notebook->AddPage(CreateGrid(m_notebook, result.m_data), result.m_name);
+            m_notebook->AddPage(CreateGrid(m_notebook, result), result.m_name);
             }
         GetSizer()->Add(m_notebook, wxSizerFlags{ 1 }.Expand());
         }

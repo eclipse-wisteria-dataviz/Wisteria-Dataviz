@@ -16,6 +16,8 @@
 #include "../util/guid.h"
 #include "../wxSimpleJSON/src/wxSimpleJSON.h"
 #include <memory>
+#include <optional>
+#include <set>
 #include <vector>
 
 /// @brief Statistical analyses that produce tables of results.
@@ -28,6 +30,22 @@ namespace Wisteria::Analyses
         wxString m_name;
         /// @brief The table's data.
         std::shared_ptr<Data::Dataset> m_data;
+        /// @brief The continuous columns whose values are percentages (from 0 to 100).
+        std::set<wxString> m_percentageColumns;
+        /// @brief The rows (by index) whose values are never percentages, such as a Total row.
+        std::set<size_t> m_nonPercentageRows;
+        /// @brief The decimal places that the continuous values are shown with,
+        ///     or @c std::nullopt for the default.
+        std::optional<int> m_precision;
+
+        /// @returns Whether a row's value in a column is a percentage (from 0 to 100).
+        /// @param row The row's index.
+        /// @param column The column's name.
+        [[nodiscard]]
+        bool IsPercentage(const size_t row, const wxString& column) const
+            {
+            return m_percentageColumns.contains(column) && !m_nonPercentageRows.contains(row);
+            }
         };
 
     /** @brief Base class for an analysis that runs on a dataset and produces

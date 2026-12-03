@@ -27,7 +27,7 @@ namespace Wisteria::UI
           m_rowColumn(analysis.GetRowColumn()), m_columnColumn(analysis.GetColumnColumn()),
           m_outputName(analysis.GetName()),
           m_cellValuesIndex(static_cast<int>(analysis.m_cellValues)),
-          m_showTotals(analysis.m_showTotals)
+          m_showTotals(analysis.m_showTotals), m_numericPrecision(analysis.m_numericPrecision)
         {
         // the spin controls can't go above the largest int
         const auto toSpinValue = [](const size_t minTotal)
@@ -149,6 +149,17 @@ namespace Wisteria::UI
         };
         addMinimumTotal(_(L"Remove rows with a total below:"), m_minRowTotal);
         addMinimumTotal(_(L"Remove columns with a total below:"), m_minColumnTotal);
+
+        // the decimal places of the cell percentages
+        optionsGrid->Add(
+            new wxStaticText(optionsBox->GetStaticBox(), wxID_ANY, _(L"Decimal places:")),
+            wxSizerFlags{}.CenterVertical());
+        auto* precisionSpin = new wxSpinCtrl(optionsBox->GetStaticBox(), wxID_ANY, wxString{},
+                                             wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0,
+                                             Data::CrossTabulation::MAX_NUMERIC_PRECISION,
+                                             Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION);
+        precisionSpin->SetValidator(wxGenericValidator{ &m_numericPrecision });
+        optionsGrid->Add(precisionSpin, wxSizerFlags{}.CenterVertical());
         optionsBox->Add(optionsGrid, wxSizerFlags{}.Border());
 
         optionsBox->Add(new wxCheckBox(optionsBox->GetStaticBox(), wxID_ANY, _(L"Show totals"),
@@ -324,6 +335,8 @@ namespace Wisteria::UI
         analysis->m_showTotals = m_showTotals;
         analysis->m_minRowTotal = static_cast<size_t>(std::max(0, m_minRowTotal));
         analysis->m_minColumnTotal = static_cast<size_t>(std::max(0, m_minColumnTotal));
+        analysis->m_numericPrecision =
+            std::clamp(m_numericPrecision, 0, Data::CrossTabulation::MAX_NUMERIC_PRECISION);
         return analysis;
         }
     } // namespace Wisteria::UI

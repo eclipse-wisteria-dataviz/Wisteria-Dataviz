@@ -605,6 +605,9 @@ Properties for `"matrix-heatmap"` nodes:
   The default is `0`, which shows all columns.
   Removing a row lowers the column totals (and vice versa), so rows and columns are removed until all remaining ones meet their minimums.
   The totals and percentages shown are then of the remaining cells.
+- `"numeric-precision"`: A number specifying how many decimal places the percentages in the cells are shown with.
+  This only changes how the cells are shown, not how the data is counted.
+  The default is `0` and the most is `6`.
 
 Each cell shows how many observations have that row's and column's values.
 Row percentages are useful when the rows differ in size, such as a large high school that would otherwise darken its whole row.

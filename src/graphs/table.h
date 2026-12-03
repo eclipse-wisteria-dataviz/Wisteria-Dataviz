@@ -512,7 +512,12 @@ namespace Wisteria::Graphs
 
             /// @brief Sets the display format of the cell.
             /// @param cellFormat The format settings to apply.
+            /// @note This resets the precision, so call SetPrecision() afterward.
             void SetFormat(TableCellFormat cellFormat) noexcept;
+
+            /// @brief Sets the number of decimal places that a numeric value is shown with.
+            /// @param precision The number of decimal places.
+            void SetPrecision(const uint8_t precision) noexcept { m_precision = precision; }
 
           private:
             /// @brief Returns a double value representing the cell.

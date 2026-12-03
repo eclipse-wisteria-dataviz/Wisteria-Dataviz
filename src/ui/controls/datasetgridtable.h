@@ -16,6 +16,7 @@
 #include <cmath>
 #include <map>
 #include <memory>
+#include <set>
 #include <utility>
 #include <wx/grid.h>
 #include <wx/numformatter.h>
@@ -271,6 +272,16 @@ namespace Wisteria::UI
                 }
             }
 
+        /// @brief Shows a continuous column's values (from 0 to 100) as percentages.
+        /// @details A percent sign is appended to the formatted value in the grid display.
+        ///     The underlying numeric data is unchanged.
+        /// @param contColIndex The zero-based index into the continuous columns.
+        /// @param nonPercentageRows The rows (by index) whose values are not percentages.
+        void SetPercentageColumn(const size_t contColIndex, std::set<size_t> nonPercentageRows)
+            {
+            m_percentageColumns[contColIndex] = std::move(nonPercentageRows);
+            }
+
       private:
         /// @brief Maps a grid column to its dataset column type and index.
         struct ColumnMapping
@@ -364,6 +375,13 @@ namespace Wisteria::UI
                 {
                 formatted.Prepend(symIt->second);
                 }
+            if (const auto percentIt = m_percentageColumns.find(contIndex);
+                percentIt != m_percentageColumns.cend() && !percentIt->second.contains(row))
+                {
+                formatted = wxString::Format(
+                    // TRANSLATORS: %s is a formatted number and %% is a literal percent sign
+                    _(L"%s%%"), formatted);
+                }
             return formatted;
             }
 
@@ -414,6 +432,8 @@ namespace Wisteria::UI
         size_t m_dateCount{ 0 };
         size_t m_contCount{ 0 };
         std::map<size_t, wxString> m_currencySymbols;
+        // the percentage columns, and the rows in them that aren't percentages
+        std::map<size_t, std::set<size_t>> m_percentageColumns;
         std::vector<ColumnMapping> m_columnOrder;
         };
 

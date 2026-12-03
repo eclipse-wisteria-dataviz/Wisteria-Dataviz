@@ -26,6 +26,11 @@ namespace Wisteria::Data
     class CrossTabulation
         {
       public:
+        /// @brief The default number of decimal places that cell percentages are shown with.
+        constexpr static int DEFAULT_NUMERIC_PRECISION{ 0 };
+        /// @brief The most decimal places that cell percentages can be shown with.
+        constexpr static int MAX_NUMERIC_PRECISION{ 6 };
+
         /** @brief Tallies the data.
             @param data The data.
             @param rowColumnName The categorical or continuous column whose values

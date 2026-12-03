@@ -63,7 +63,7 @@ class AnalysisResultsWindow final : public wxPanel
 
   private:
     [[nodiscard]]
-    wxGrid* CreateGrid(wxWindow* parent, const std::shared_ptr<Wisteria::Data::Dataset>& dataset);
+    wxGrid* CreateGrid(wxWindow* parent, const Wisteria::Analyses::AnalysisResultTable& result);
     void SizeColumnsWhenShown(wxGrid* grid);
 
     wxString m_guid;

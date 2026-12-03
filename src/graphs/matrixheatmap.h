@@ -14,6 +14,7 @@
 
 #include "../data/crosstab.h"
 #include "graph2d.h"
+#include <algorithm>
 
 namespace Wisteria::Graphs
     {
@@ -197,6 +198,21 @@ namespace Wisteria::Graphs
             return m_crossTab.GetMinimumColumnTotal();
             }
 
+        /// @brief Sets how many decimal places the percentages in the cells are shown with.
+        /// @param precision The number of decimal places.
+        void SetNumericPrecision(const int precision) noexcept
+            {
+            m_numericPrecision =
+                std::clamp(precision, 0, Data::CrossTabulation::MAX_NUMERIC_PRECISION);
+            }
+
+        /// @returns How many decimal places the percentages in the cells are shown with.
+        [[nodiscard]]
+        int GetNumericPrecision() const noexcept
+            {
+            return m_numericPrecision;
+            }
+
         /// @returns A row's total count, or zero if @p row is out of range.
         /// @param row The row's index.
         [[nodiscard]]
@@ -369,6 +385,7 @@ namespace Wisteria::Graphs
         std::vector<std::vector<wxColour>> m_cellColors;
         std::vector<wxColour> m_reversedColorSpectrum; // used for the legend
         bool m_showTotals{ false };
+        int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
 
         wxString m_rowColumnName;
         wxString m_columnColumnName;

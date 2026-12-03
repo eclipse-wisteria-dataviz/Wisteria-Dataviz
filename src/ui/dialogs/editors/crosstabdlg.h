@@ -75,6 +75,7 @@ namespace Wisteria::UI
         bool m_showTotals{ true };
         int m_minRowTotal{ 0 };
         int m_minColumnTotal{ 0 };
+        int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
 
         wxChoice* m_datasetChoice{ nullptr };
         wxStaticText* m_rowLabel{ nullptr };

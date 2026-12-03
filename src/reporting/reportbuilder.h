@@ -637,6 +637,15 @@ namespace Wisteria
         static std::optional<AnalysisResultRef>
         GetLinkedAnalysisResult(const GraphItems::GraphItemBase& table);
 
+        /** @brief Formats the percentages in a table that shows an analysis's results.
+            @details Call this right after linking the table (see LinkToAnalysisResult()),
+                before its rows are sorted or otherwise moved.
+            @param table The table.
+            @param columns The columns that the table's data was set with.
+            @param transpose Whether the table's data was transposed.*/
+        void FormatAnalysisResultTable(Graphs::Table& table, const std::vector<wxString>& columns,
+                                       bool transpose) const;
+
         /// @brief Associates transform options with a named dataset.
         /// @param name The name of the dataset.
         /// @param transformOptions The options describing the transformations.

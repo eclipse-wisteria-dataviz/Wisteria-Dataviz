@@ -115,6 +115,13 @@ namespace Wisteria::UI
             return static_cast<size_t>(std::max(0, m_minColumnTotal));
             }
 
+        /// @returns How many decimal places the percentages in the cells are shown with.
+        [[nodiscard]]
+        int GetNumericPrecision() const noexcept
+            {
+            return std::clamp(m_numericPrecision, 0, Data::CrossTabulation::MAX_NUMERIC_PRECISION);
+            }
+
         /// @brief Populates all dialog controls from an existing matrix heat map.
         /// @param graph The graph to read settings from.
         void LoadFromGraph(const Graphs::Graph2D& graph);
@@ -163,6 +170,7 @@ namespace Wisteria::UI
         // the minimum totals (0 removes nothing)
         int m_minRowTotal{ 0 };
         int m_minColumnTotal{ 0 };
+        int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
         };
     } // namespace Wisteria::UI
 

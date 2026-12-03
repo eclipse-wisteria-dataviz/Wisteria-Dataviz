@@ -1456,6 +1456,7 @@ namespace Wisteria::UI
         if (GetReportBuilder() != nullptr)
             {
             GetReportBuilder()->LinkToAnalysisResult(*table, GetSelectedDatasetName());
+            GetReportBuilder()->FormatAnalysisResultTable(*table, columns, GetTranspose());
             }
 
         if (!varFormula.empty())

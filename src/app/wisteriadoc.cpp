@@ -5494,6 +5494,11 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
             {
             node->Add(L"min-column-total", static_cast<double>(heatmap->GetMinimumColumnTotal()));
             }
+        if (heatmap->GetNumericPrecision() !=
+            Wisteria::Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION)
+            {
+            node->Add(L"numeric-precision", static_cast<double>(heatmap->GetNumericPrecision()));
+            }
         }
     else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::WinLossSparkline)))
         {

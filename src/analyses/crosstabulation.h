@@ -13,6 +13,7 @@
 #define WISTERIA_CROSS_TABULATION_H
 
 #include "../base/enums.h"
+#include "../data/crosstab.h"
 #include "analysis.h"
 #include <optional>
 
@@ -96,6 +97,8 @@ namespace Wisteria::Analyses
         size_t m_minRowTotal{ 0 };
         /// @brief The lowest total that a column needs to be kept, or @c 0 to keep all columns.
         size_t m_minColumnTotal{ 0 };
+        /// @brief How many decimal places the percentages in the cells are shown with.
+        int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
 
       private:
         /// @returns The project file string for a cell value type.

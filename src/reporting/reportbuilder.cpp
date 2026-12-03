@@ -2585,6 +2585,57 @@ namespace Wisteria
         }
 
     //---------------------------------------------------
+    void ReportBuilder::FormatAnalysisResultTable(Graphs::Table& table,
+                                                  const std::vector<wxString>& columns,
+                                                  const bool transpose) const
+        {
+        const auto ref = GetLinkedAnalysisResult(table);
+        if (!ref.has_value())
+            {
+            return;
+            }
+        const auto index = FindAnalysis(ref->m_guid);
+        if (!index.has_value() ||
+            ref->m_tableIndex >= m_analyses[index.value()]->GetResults().size())
+            {
+            return;
+            }
+        const auto& result = m_analyses[index.value()]->GetResults()[ref->m_tableIndex];
+        if (result.m_data == nullptr || result.m_percentageColumns.empty())
+            {
+            return;
+            }
+
+        // A table's percentages are fractions (from 0 to 1), so the values are converted.
+        // The first row (or column, if transposed) is the column names.
+        constexpr double PERCENT_TO_FRACTION{ 100.0 };
+        for (size_t col = 0; col < columns.size(); ++col)
+            {
+            const auto continuousCol = result.m_data->GetContinuousColumn(columns[col]);
+            if (continuousCol == result.m_data->GetContinuousColumns().cend())
+                {
+                continue;
+                }
+            for (size_t row = 0; row < result.m_data->GetRowCount(); ++row)
+                {
+                if (!result.IsPercentage(row, columns[col]))
+                    {
+                    continue;
+                    }
+                auto& cell = transpose ? table.GetCell(col, row + 1) : table.GetCell(row + 1, col);
+                cell.SetValue(continuousCol->GetValue(row) / PERCENT_TO_FRACTION);
+                cell.SetFormat(TableCellFormat::Percent);
+                if (result.m_precision.has_value())
+                    {
+                    cell.SetPrecision(static_cast<uint8_t>(
+                        std::clamp(result.m_precision.value(), 0,
+                                   Data::CrossTabulation::MAX_NUMERIC_PRECISION)));
+                    }
+                }
+            }
+        }
+
+    //---------------------------------------------------
     void ReportBuilder::LoadAnalyses(const wxSimpleJSON::Ptr_t& analysesNode)
         {
         if (!analysesNode->IsOk())

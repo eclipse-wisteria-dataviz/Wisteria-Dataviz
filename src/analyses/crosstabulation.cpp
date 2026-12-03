@@ -80,9 +80,18 @@ namespace Wisteria::Analyses
                     }
                 }
         };
+        AnalysisResultTable resultTable{ GetDisplayTypeName(), results };
+        resultTable.m_precision = m_numericPrecision;
+        // the cells are percentages, unless they are counts
+        const bool isShowingPercentages{ m_cellValues != CrossTabValue::Count };
         for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)
             {
-            results->AddContinuousColumn(makeUniqueName(crossTab.GetColumnLabel(col)));
+            const wxString columnName{ makeUniqueName(crossTab.GetColumnLabel(col)) };
+            results->AddContinuousColumn(columnName);
+            if (isShowingPercentages)
+                {
+                resultTable.m_percentageColumns.insert(columnName);
+                }
             }
         if (m_showTotals)
             {
@@ -118,9 +127,11 @@ namespace Wisteria::Analyses
                 }
             totals.push_back(static_cast<double>(crossTab.GetGrandTotal()));
             results->AddRow(Data::RowInfo{}.Categoricals({ totalRowCode }).Continuous(totals));
+            // the Total row is counts
+            resultTable.m_nonPercentageRows.insert(crossTab.GetRowCount());
             }
 
-        return { AnalysisResultTable{ GetDisplayTypeName(), results } };
+        return { std::move(resultTable) };
         }
 
     //-------------------------------------------
@@ -168,6 +179,7 @@ namespace Wisteria::Analyses
         node->Add(L"show-totals", m_showTotals);
         node->Add(L"min-row-total", static_cast<double>(m_minRowTotal));
         node->Add(L"min-column-total", static_cast<double>(m_minColumnTotal));
+        node->Add(L"numeric-precision", static_cast<double>(m_numericPrecision));
         }
 
     //-------------------------------------------
@@ -194,5 +206,10 @@ namespace Wisteria::Analyses
         };
         m_minRowTotal = loadMinimumTotal(L"min-row-total");
         m_minColumnTotal = loadMinimumTotal(L"min-column-total");
+
+        m_numericPrecision = static_cast<int>(
+            std::clamp(node->GetProperty(L"numeric-precision")
+                           ->AsDouble(Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION),
+                       0.0, static_cast<double>(Data::CrossTabulation::MAX_NUMERIC_PRECISION)));
         }
     } // namespace Wisteria::Analyses

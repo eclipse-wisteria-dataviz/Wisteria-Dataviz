@@ -133,20 +133,25 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
             {
             return wxNumberFormatter::ToString(value, 0, Settings::GetDefaultNumberFormat());
             }
+        const auto formatPercent = [this](const double percent)
+        {
+            return wxNumberFormatter::ToString(percent, m_numericPrecision,
+                                               wxNumberFormatter::Style::Style_None);
+        };
         // A combination that occurs never shows as 0%. Likewise, only a cell that is
         // the entire row (or column, or table) shows as 100%.
-        if (value > 0 && value < 0.5)
+        const double smallestPercent{ std::pow(10.0, -m_numericPrecision) };
+        if (value > 0 && value < smallestPercent * math_constants::half)
             {
-            return _DT(L"<1%");
+            return wxString::Format(L"<%s%%", formatPercent(smallestPercent));
             }
-        if (value >= 99.5 && value < 100)
+        if (value >= 100 - (smallestPercent * math_constants::half) && value < 100)
             {
-            return _DT(L">99%");
+            return wxString::Format(L">%s%%", formatPercent(100 - smallestPercent));
             }
         return wxString::Format(
             // TRANSLATORS: %s is a formatted number and %% is a literal percent sign
-            _(L"%s%%"),
-            wxNumberFormatter::ToString(value, 0, wxNumberFormatter::Style::Style_None));
+            _(L"%s%%"), formatPercent(value));
         }
 
     //----------------------------------------------------------------

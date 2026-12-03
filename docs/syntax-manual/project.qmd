@@ -130,6 +130,8 @@ The following properties are available:
     - `"row-percent"`: The cell's count as a percentage of its row's total.
     - `"column-percent"`: The cell's count as a percentage of its column's total.
     - `"total-percent"`: The cell's count as a percentage of all observations.
+
+    Percentages are shown with a percent sign in the results and in tables on pages.
   - `"show-totals"`: A boolean specifying whether to include a *Total* row and column. \
     The default is `true`. \
     The totals are always counts, so with percentages they show what each percentage is out of.
@@ -138,6 +140,9 @@ The following properties are available:
   - `"min-column-total"`: A number specifying the lowest total that a column needs to be kept. \
     The default is `0`, which keeps all columns. \
     Removing a row lowers the column totals (and vice versa), so rows and columns are removed until all remaining ones meet their minimums.
+  - `"numeric-precision"`: A number specifying how many decimal places the percentages in the cells are shown with, in the results and in tables on pages. \
+    This only changes how the cells are shown, not how the data is counted. \
+    The default is `0` and the most is `6`.
 
   A [table](#table-properties) on a page can show an analysis's results. \
   To do this, set the table's `"dataset"` to the analysis's `"name"`. \

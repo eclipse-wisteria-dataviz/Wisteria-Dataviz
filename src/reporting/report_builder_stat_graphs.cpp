@@ -536,6 +536,14 @@ namespace Wisteria
             const auto rowGroupVarName = loadGroupVariable(L"row-group");
             const auto columnGroupVarName = loadGroupVariable(L"column-group");
 
+            const auto precisionNode = graphNode->GetProperty(L"numeric-precision");
+            if (precisionNode->IsOk())
+                {
+                heatmap->SetNumericPrecision(static_cast<int>(
+                    std::clamp(precisionNode->AsDouble(heatmap->GetNumericPrecision()), 0.0,
+                               static_cast<double>(Data::CrossTabulation::MAX_NUMERIC_PRECISION))));
+                }
+
             heatmap->SetData(foundPos->second,
                              ExpandAndCache(heatmap.get(), L"variables.row",
                                             variablesNode->GetProperty(L"row")->AsString()),

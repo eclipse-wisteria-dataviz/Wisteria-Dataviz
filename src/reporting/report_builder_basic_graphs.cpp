@@ -2203,6 +2203,8 @@ namespace Wisteria
 
         table->SetData(dataset, variables, tableNode->GetProperty(L"transpose")->AsBool());
         LinkToAnalysisResult(*table, dsName);
+        FormatAnalysisResultTable(*table, variables,
+                                  tableNode->GetProperty(L"transpose")->AsBool());
 
         // cache raw JSON for round-trip serialization
         if (variablesNode->IsOk())

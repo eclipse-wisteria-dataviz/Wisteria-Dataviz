@@ -206,6 +206,16 @@ namespace Wisteria::UI
         };
         addMinimumTotal(_(L"Remove rows with a total below:"), m_minRowTotal);
         addMinimumTotal(_(L"Remove columns with a total below:"), m_minColumnTotal);
+
+        // the decimal places of the cell percentages
+        minTotalsSizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Decimal places:")),
+                            wxSizerFlags{}.CenterVertical());
+        auto* precisionSpin =
+            new wxSpinCtrl(optionsPage, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize,
+                           wxSP_ARROW_KEYS, 0, Data::CrossTabulation::MAX_NUMERIC_PRECISION,
+                           Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION);
+        precisionSpin->SetValidator(wxGenericValidator{ &m_numericPrecision });
+        minTotalsSizer->Add(precisionSpin, wxSizerFlags{}.CenterVertical());
         optionsSizer->Add(minTotalsSizer, wxSizerFlags{}.Border());
 
         // bind events
@@ -360,6 +370,7 @@ namespace Wisteria::UI
         };
         m_minRowTotal = toSpinValue(heatmap->GetMinimumRowTotal());
         m_minColumnTotal = toSpinValue(heatmap->GetMinimumColumnTotal());
+        m_numericPrecision = heatmap->GetNumericPrecision();
 
         TransferDataToWindow();
         }
@@ -375,6 +386,8 @@ namespace Wisteria::UI
             }
         ApplyGraphOptions(*plot);
         ApplyPageOptions(*plot);
+
+        plot->SetNumericPrecision(GetNumericPrecision());
 
         const auto asOptional = [](const wxString& variable)
         { return variable.empty() ? std::nullopt : std::optional<wxString>{ variable }; };
