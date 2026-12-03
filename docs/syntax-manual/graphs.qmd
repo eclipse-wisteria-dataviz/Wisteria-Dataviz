@@ -598,9 +598,11 @@ Properties for `"matrix-heatmap"` nodes:
   The default is `false`.
   The totals are always counts, so with percentages they show what each percentage is out of.
 - `"min-row-total"`: A number specifying the lowest total that a row needs to be shown.
-  Rows with fewer observations are removed. The default is `0`, which shows all rows.
+  Rows with fewer observations are removed.
+  The default is `0`, which shows all rows.
 - `"min-column-total"`: A number specifying the lowest total that a column needs to be shown.
-  Columns with fewer observations are removed. The default is `0`, which shows all columns.
+  Columns with fewer observations are removed.
+  The default is `0`, which shows all columns.
   Removing a row lowers the column totals (and vice versa), so rows and columns are removed until all remaining ones meet their minimums.
   The totals and percentages shown are then of the remaining cells.
 

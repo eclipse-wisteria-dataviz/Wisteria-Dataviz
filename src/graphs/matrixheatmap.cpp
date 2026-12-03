@@ -422,12 +422,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
                                                Settings::GetDefaultNumberFormat());
         };
         // The font fits the highest cell value and the grand total (the widest of the totals,
-        // which are drawn bold).
+        // which are drawn bold). The right column's totals are three quarters of a cell wide.
         const wxFont valueFont{ fitFont(axisFont, FormatCellValue(m_crossTab.GetMaxCellValue()),
                                         boxSize, boxSize) };
         const wxFont grandTotalFont{ m_showTotals ?
                                          fitFont(axisFont, formatCount(m_crossTab.GetGrandTotal()),
-                                                 boxSize, boxSize, true) :
+                                                 boxSize * math_constants::three_quarters, boxSize,
+                                                 true) :
                                          valueFont };
         const wxFont cellLabelFont{ (grandTotalFont.GetFractionalPointSize() <
                                      valueFont.GetFractionalPointSize()) ?
@@ -512,15 +513,36 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
                         .Anchoring(Anchoring::Center)
                         .AnchorPoint(center)));
             };
+            // the totals in the right column are right aligned within their cells
+            const wxCoord halfBox{ static_cast<wxCoord>(boxSize * math_constants::half) };
+            const wxCoord quarterBox{ static_cast<wxCoord>(boxSize * math_constants::quarter) };
+            // the right column's totals end where the lines between them end
+            const auto addRightAlignedTotal =
+                [this, &totalFont, &formatCount, &toLabelDIPs, boxSize, halfBox,
+                 quarterBox](const wxPoint& topLeft, const size_t count)
+            {
+                auto rightTotalLabel = std::make_unique<GraphItems::Label>(
+                    GraphItems::GraphItemInfo{ formatCount(count) }
+                        .Font(totalFont)
+                        .Pen(wxNullPen)
+                        .Selectable(false)
+                        .FontColor(GetLeftYAxis().GetFontColor())
+                        .Anchoring(Anchoring::TopLeftCorner)
+                        .AnchorPoint(topLeft)
+                        .LabelPageHorizontalAlignment(PageHorizontalAlignment::RightAligned)
+                        .LabelPageVerticalAlignment(PageVerticalAlignment::Centered));
+                rightTotalLabel->SetMinimumUserSizeDIPs(toLabelDIPs(halfBox + quarterBox),
+                                                        toLabelDIPs(boxSize));
+                AddObject(std::move(rightTotalLabel));
+            };
 
-            const wxCoord halfBox{ static_cast<wxCoord>(boxSize / 2) };
             const wxCoord totalsColumnCenter{ gridRight + halfBox };
             const wxCoord totalsRowCenter{ gridBottom + halfBox };
             // each row's total, in the column to the right
             for (size_t row = 0; row < rowCount; ++row)
                 {
-                addTotal(wxPoint{ totalsColumnCenter, boxStart(gridTop, row) + halfBox },
-                         m_crossTab.GetRowTotal(row));
+                addRightAlignedTotal(wxPoint{ gridRight, boxStart(gridTop, row) },
+                                     m_crossTab.GetRowTotal(row));
                 }
             // each column's total, in the row below
             for (size_t col = 0; col < columnCount; ++col)
@@ -528,10 +550,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
                 addTotal(wxPoint{ boxStart(gridLeft, col) + halfBox, totalsRowCenter },
                          m_crossTab.GetColumnTotal(col));
                 }
-            addTotal(wxPoint{ totalsColumnCenter, totalsRowCenter }, m_crossTab.GetGrandTotal());
+            addRightAlignedTotal(wxPoint{ gridRight, gridBottom }, m_crossTab.GetGrandTotal());
 
             // short lines between each total and the next one
-            const wxCoord quarterBox{ static_cast<wxCoord>(boxSize / 4) };
             auto separators = std::make_unique<GraphItems::Lines>(GetPen(), GetScaling());
             for (size_t row = 1; row <= rowCount; ++row)
                 {

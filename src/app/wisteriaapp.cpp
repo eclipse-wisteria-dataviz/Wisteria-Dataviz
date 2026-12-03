@@ -1739,7 +1739,7 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                                        ReadSvgIcon(L"images/table.svg"),
                                        _(L"Summarize a dataset's continuous columns"));
         basicStatsButtonBar->SetKeyTip(ID_DESCRIPTIVE_STATISTICS, _DT(L"D"));
-        basicStatsButtonBar->AddButton(ID_CROSS_TABULATION, _(L"Cross Tab"),
+        basicStatsButtonBar->AddButton(ID_CROSS_TABULATION, _(L"Crosstabs"),
                                        ReadSvgIcon(L"images/crosstab.svg"),
                                        _(L"Count how often each pairing of two columns' values "
                                          "occurs"));
