@@ -2986,8 +2986,14 @@ namespace Wisteria::GraphItems
 
         if (m_maxLabelWidth <= 0)
             {
-            SetAxisLabelScaling(GetScaling());
-            return GetScaling();
+            // if there are labels but no room for them, use the smallest recommended scaling
+            const bool hasDisplayedLabels =
+                std::ranges::any_of(GetAxisPoints(), [this](const auto& axisPt)
+                                    { return IsPointDisplayingLabel(axisPt); });
+            SetAxisLabelScaling(hasDisplayedLabels ? std::min(GetAxisLabelScaling(),
+                                                              math_constants::three_quarters) :
+                                                     GetScaling());
+            return GetAxisLabelScaling();
             }
 
         double currentScaling = GetAxisLabelScaling();
