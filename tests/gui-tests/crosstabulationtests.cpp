@@ -10,6 +10,7 @@
 #include "../../src/reporting/reportbuilder.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -285,10 +286,45 @@ TEST_CASE("CrossTabulation: missing data", "[analyses][cross-tabulation]")
     std::vector<wxString> warnings;
     const auto results = analysis.Run(dataset, warnings);
     const auto& table = *results.front().m_data;
-    REQUIRE(table.GetRowCount() == 4);
-    CHECK_THAT(GetValue(table, L"Total", 0), WithinAbs(3, 1e-9));
+
+    // missing values are a Missing row and column, after the other values
+    REQUIRE(table.GetRowCount() == 5);
+    CHECK(GetRowLabel(table, L"hs", 3) == L"Missing");
+    CHECK(GetRowLabel(table, L"hs", 4) == L"Total");
+    CHECK(GetContinuousColumnNames(table) ==
+          std::vector<wxString>{ L"Ivy College", L"State U", L"Tech", L"Missing", L"Total" });
+
+    // Central's student with no college
+    CHECK_THAT(GetValue(table, L"Missing", 0), WithinAbs(1, 1e-9));
+    CHECK_THAT(GetValue(table, L"Total", 0), WithinAbs(4, 1e-9));
+    // the student with no high school
     CHECK_THAT(GetValue(table, L"Tech", 3), WithinAbs(1, 1e-9));
-    CHECK_THAT(GetValue(table, L"Total", 3), WithinAbs(8, 1e-9));
+    CHECK_THAT(GetValue(table, L"Missing", 3), WithinAbs(0, 1e-9));
+    CHECK_THAT(GetValue(table, L"Total", 3), WithinAbs(1, 1e-9));
+    // the Total row
+    CHECK_THAT(GetValue(table, L"Tech", 4), WithinAbs(2, 1e-9));
+    CHECK_THAT(GetValue(table, L"Missing", 4), WithinAbs(1, 1e-9));
+    CHECK_THAT(GetValue(table, L"Total", 4), WithinAbs(10, 1e-9));
+    }
+
+TEST_CASE("CrossTabulation: missing continuous values", "[analyses][cross-tabulation]")
+    {
+    auto dataset = MakeDataset();
+    dataset.AddRow(Data::RowInfo{}
+                       .Continuous({ std::numeric_limits<double>::quiet_NaN() })
+                       .Categoricals({ 0, 0 }));
+
+    auto analysis = MakeAnalysis();
+    analysis.SetRowColumn(L"year");
+    analysis.m_showTotals = false;
+    std::vector<wxString> warnings;
+    const auto results = analysis.Run(dataset, warnings);
+    const auto& table = *results.front().m_data;
+
+    // 2020, 2021, 2022, then Missing
+    REQUIRE(table.GetRowCount() == 4);
+    CHECK(GetRowLabel(table, L"year", 3) == L"Missing");
+    CHECK_THAT(GetValue(table, L"State U", 3), WithinAbs(1, 1e-9));
     }
 
 TEST_CASE("CrossTabulation: errors", "[analyses][cross-tabulation]")

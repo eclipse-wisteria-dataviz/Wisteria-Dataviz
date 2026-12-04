@@ -117,7 +117,6 @@ A continuous column should have a small number of distinct values, such as years
 **Output name**: Enter the name of the analysis, as shown in the sidebar.
 
 The values are sorted alphabetically (or numerically, for continuous columns).
-An observation missing its row or column value is not counted.
-Its other value is still included, as a row or column of zeros.
+Missing values are counted as a *Missing* row (or column), which is listed after the other values.
 
 To split the rows or columns into groups (such as public and private high schools), use a [matrix heat map](#sec-matrix-heat-map-dlg) instead.

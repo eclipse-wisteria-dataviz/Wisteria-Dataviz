@@ -23,6 +23,7 @@ namespace Wisteria::Analyses
         @details The results table has a row for each value of the row column and a
             column for each value of the column column. Each cell is a count or a percentage
             (from 0 to 100), and the optional Total row and column are always counts.
+            Missing values are counted as a *Missing* row (or column), sorted last.
 
             For grouped rows or columns, use Graphs::MatrixHeatMap.*/
     class CrossTabulation final : public Analysis

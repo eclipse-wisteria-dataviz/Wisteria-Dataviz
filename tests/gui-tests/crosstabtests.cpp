@@ -220,6 +220,75 @@ TEST_CASE("CrossTabulation missing data", "[data][crosstab]")
         CHECK(crossTab.GetGrandTotal() == 1);
         }
 
+    SECTION("Missing values included")
+        {
+        CrossTabulation crossTab;
+        CHECK_FALSE(crossTab.IsIncludingMissing());
+        crossTab.IncludeMissing(true);
+        crossTab.SetData(*MakeStudentDataset({ { 0, 0, 0, 0, 0 },    // West -> State U
+                                               { 9, 0, 2, 0, 0 },    // (missing) -> Tech
+                                               { 9, 0, 9, 0, 0 },    // (missing) -> (missing)
+                                               { 3, 0, 9, 0, 0 } }), // Central -> (missing)
+                         L"hs", L"college");
+
+        // Missing goes after the other values
+        REQUIRE(crossTab.GetRowCount() == 3);
+        CHECK(crossTab.GetRowLabel(0) == L"Central");
+        CHECK(crossTab.GetRowLabel(1) == L"West");
+        CHECK(crossTab.GetRowLabel(2) == L"Missing");
+        CHECK_FALSE(crossTab.IsRowMissing(1));
+        CHECK(crossTab.IsRowMissing(2));
+        REQUIRE(crossTab.GetColumnCount() == 3);
+        CHECK(crossTab.GetColumnLabel(0) == L"State U");
+        CHECK(crossTab.GetColumnLabel(1) == L"Tech");
+        CHECK(crossTab.GetColumnLabel(2) == L"Missing");
+        CHECK(crossTab.IsColumnMissing(2));
+        CHECK_FALSE(crossTab.IsColumnMissing(99));
+
+        CHECK(crossTab.GetCount(0, 2) == 1);
+        CHECK(crossTab.GetCount(2, 1) == 1);
+        CHECK(crossTab.GetCount(2, 2) == 1);
+        CHECK(crossTab.GetRowTotal(2) == 2);
+        CHECK(crossTab.GetColumnTotal(2) == 2);
+        CHECK(crossTab.GetGrandTotal() == 4);
+        }
+
+    SECTION("Missing continuous values included")
+        {
+        CrossTabulation crossTab;
+        crossTab.IncludeMissing(true);
+        crossTab.SetData(
+            *MakeStudentDataset({ { 0, 0, 0, 0, std::numeric_limits<double>::quiet_NaN() },
+                                  { 0, 0, 0, 0, 100 },
+                                  { 0, 0, 0, 0, 5 } }),
+            L"score", L"college");
+
+        // sorted numerically, with Missing last
+        REQUIRE(crossTab.GetRowCount() == 3);
+        CHECK(crossTab.GetRowLabel(0) == L"5");
+        CHECK(crossTab.GetRowLabel(1) == L"100");
+        CHECK(crossTab.GetRowLabel(2) == L"Missing");
+        CHECK(crossTab.GetGrandTotal() == 3);
+        }
+
+    SECTION("Missing values go last within their group")
+        {
+        CrossTabulation crossTab;
+        crossTab.IncludeMissing(true);
+        crossTab.SetData(*MakeStudentDataset({ { 9, 0, 0, 0, 0 },    // (missing) (Public)
+                                               { 0, 0, 0, 0, 0 },    // West (Public)
+                                               { 2, 1, 0, 0, 0 } }), // St. Agnes (Private)
+                         L"hs", L"college", L"hs_type");
+
+        REQUIRE(crossTab.GetRowCount() == 3);
+        CHECK(crossTab.GetRowGroupLabel(0) == L"Private");
+        CHECK(crossTab.GetRowLabel(0) == L"St. Agnes");
+        CHECK(crossTab.GetRowGroupLabel(1) == L"Public");
+        CHECK(crossTab.GetRowLabel(1) == L"West");
+        CHECK(crossTab.GetRowGroupLabel(2) == L"Public");
+        CHECK(crossTab.GetRowLabel(2) == L"Missing");
+        }
+
     SECTION("Missing group value goes last")
         {
         CrossTabulation crossTab;

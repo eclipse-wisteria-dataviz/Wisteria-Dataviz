@@ -43,6 +43,7 @@ namespace Wisteria::Analyses
             }
 
         Data::CrossTabulation crossTab;
+        crossTab.IncludeMissing(true);
         crossTab.SetCellValues(m_cellValues);
         crossTab.SetMinimumRowTotal(m_minRowTotal);
         crossTab.SetMinimumColumnTotal(m_minColumnTotal);

@@ -18,6 +18,7 @@ namespace Wisteria::Data
     std::vector<std::optional<size_t>> CrossTabulation::BuildAxis(const Dataset& data,
                                                                   const wxString& valueColumnName,
                                                                   const wxString& groupColumnName,
+                                                                  const bool includeMissing,
                                                                   AxisCategories& axis)
         {
         axis = AxisCategories{};
@@ -46,25 +47,29 @@ namespace Wisteria::Data
             }
 
         // each observation's category, or nothing if its value is missing
+        // (and missing values aren't included)
         std::vector<std::optional<AxisCategory>> observations(data.GetRowCount());
         for (size_t i = 0; i < observations.size(); ++i)
             {
             AxisCategory category;
-            if (isCategorical)
+            const bool isMissing{ isCategorical ? categoricalColumn->IsMissingData(i) :
+                                                  !std::isfinite(continuousColumn->GetValue(i)) };
+            if (isMissing)
                 {
-                if (categoricalColumn->IsMissingData(i))
+                if (!includeMissing)
                     {
                     continue;
                     }
+                category.m_isMissing = true;
+                category.m_label = _(L"Missing");
+                }
+            else if (isCategorical)
+                {
                 category.m_label = categoricalColumn->GetValueAsLabel(i);
                 }
             else
                 {
                 const double value{ continuousColumn->GetValue(i) };
-                if (!std::isfinite(value))
-                    {
-                    continue;
-                    }
                 // round to the label's precision, so that values shown with the same
                 // label are the same category
                 constexpr int LABEL_PRECISION{ 6 };
@@ -103,6 +108,15 @@ namespace Wisteria::Data
                     return true;
                     }
                 return compareStrings(lhs.m_groupLabel, rhs.m_groupLabel);
+                }
+            // missing values go last
+            if (lhs.m_isMissing != rhs.m_isMissing)
+                {
+                return rhs.m_isMissing;
+                }
+            if (lhs.m_isMissing)
+                {
+                return false;
                 }
             return isNumeric ? (lhs.m_numericValue < rhs.m_numericValue) :
                                compareStrings(lhs.m_label, rhs.m_label);
@@ -165,9 +179,10 @@ namespace Wisteria::Data
         // the axes are only stored once both are built, so a missing column leaves no data
         AxisCategories rowAxis;
         AxisCategories columnAxis;
-        const auto rowPositions = BuildAxis(data, rowColumnName, rowGroupColumnName, rowAxis);
+        const auto rowPositions =
+            BuildAxis(data, rowColumnName, rowGroupColumnName, m_includeMissing, rowAxis);
         const auto columnPositions =
-            BuildAxis(data, columnColumnName, columnGroupColumnName, columnAxis);
+            BuildAxis(data, columnColumnName, columnGroupColumnName, m_includeMissing, columnAxis);
         m_allRowAxis = std::move(rowAxis);
         m_allColumnAxis = std::move(columnAxis);
 

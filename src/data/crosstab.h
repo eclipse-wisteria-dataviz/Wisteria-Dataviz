@@ -20,9 +20,10 @@
 namespace Wisteria::Data
     {
     /** @brief Tallies how often each combination of two columns' values occurs.
-        @details Observations missing either value are not counted, but their other value
-            is still a row (or column). Missing group values form an unlabeled group,
-            sorted last.*/
+        @details By default, observations missing either value are not counted, but their
+            other value is still a row (or column). With IncludeMissing(), missing values
+            are counted as a *Missing* row (or column), sorted last.
+            Missing group values form an unlabeled group, sorted last.*/
     class CrossTabulation
         {
       public:
@@ -51,6 +52,35 @@ namespace Wisteria::Data
 
         /// @brief Removes all categories and counts, but keeps the options.
         void Clear();
+
+        /// @brief Sets whether missing values are counted as a *Missing* row or column.
+        /// @param include @c true to count missing values.
+        /// @note Call this before SetData().
+        void IncludeMissing(const bool include) noexcept { m_includeMissing = include; }
+
+        /// @returns Whether missing values are counted as a *Missing* row or column.
+        [[nodiscard]]
+        bool IsIncludingMissing() const noexcept
+            {
+            return m_includeMissing;
+            }
+
+        /// @returns Whether a row holds the missing values.
+        /// @param row The row's index.
+        [[nodiscard]]
+        bool IsRowMissing(const size_t row) const noexcept
+            {
+            return (row < m_rowAxis.m_categories.size()) && m_rowAxis.m_categories[row].m_isMissing;
+            }
+
+        /// @returns Whether a column holds the missing values.
+        /// @param column The column's index.
+        [[nodiscard]]
+        bool IsColumnMissing(const size_t column) const noexcept
+            {
+            return (column < m_columnAxis.m_categories.size()) &&
+                   m_columnAxis.m_categories[column].m_isMissing;
+            }
 
         /// @brief Sets which value each cell holds.
         /// @param cellValues The value type.
@@ -234,6 +264,7 @@ namespace Wisteria::Data
             wxString m_groupLabel;
             wxString m_label;
             double m_numericValue{ 0 };
+            bool m_isMissing{ false };
             };
 
         /// @brief The unique categories along an axis, in display order.
@@ -249,11 +280,12 @@ namespace Wisteria::Data
         /// @param data The data.
         /// @param valueColumnName The column whose values are along the axis.
         /// @param groupColumnName The column grouping the axis, or empty if not grouped.
+        /// @param includeMissing Whether missing values are a category.
         /// @param[out] axis The axis's categories, in display order.
         [[nodiscard]]
         static std::vector<std::optional<size_t>>
         BuildAxis(const Dataset& data, const wxString& valueColumnName,
-                  const wxString& groupColumnName, AxisCategories& axis);
+                  const wxString& groupColumnName, bool includeMissing, AxisCategories& axis);
 
         /// @brief Removes the rows and columns whose totals are below their minimums,
         ///     then calculates the cells' values.
@@ -268,6 +300,7 @@ namespace Wisteria::Data
         std::vector<std::vector<size_t>> m_allCounts;
         size_t m_minRowTotal{ 0 };
         size_t m_minColumnTotal{ 0 };
+        bool m_includeMissing{ false };
 
         // the remaining categories
         AxisCategories m_rowAxis;

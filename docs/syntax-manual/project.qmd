@@ -123,6 +123,8 @@ The following properties are available:
   - `"variables"`: An item containing the following properties:
     - `"row"`: The categorical or continuous column whose values run down the rows.
     - `"column"`: The categorical or continuous column whose values run across the columns.
+
+    Missing values are counted as a *Missing* row (or column), which is listed after the other values.
   - `"cell-values"`: A string specifying which value each cell holds. \
     Available options:
     - `"count"`: How many observations have the cell's row and column values. \
