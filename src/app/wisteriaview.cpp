@@ -251,6 +251,8 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     const std::initializer_list<std::pair<wxWindowID, std::function<bool()>>> commandStates{
         { ID_EDIT_DATASET_FILE, [this]()
           { return IsDatasetSelected() && GetSelectedDatasetLocalFilePath().has_value(); } },
+        { ID_EDIT_DATASET_IMPORT,
+          [this]() { return IsDatasetSelected() && IsImportedDatasetSelected(); } },
         { ID_EDIT_PAGE, [this]() { return IsPageSelected(); } },
         { ID_REARRANGE_PAGES, [this]() { return m_pages.size() >= 2; } },
         { ID_COPY_GRAPH_TO_PAGE, [this]() { return CanCopyToPage(); } },
@@ -541,6 +543,8 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
                   ID_INSERT_DATASET);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditDatasetFile, this,
                   ID_EDIT_DATASET_FILE);
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnEditDataset, this,
+                  ID_EDIT_DATASET_IMPORT);
 
     // bind pivot and subset buttons
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnPivotWider, this, ID_PIVOT_WIDER);
@@ -681,6 +685,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     // as menu events
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertDataset, this, ID_INSERT_DATASET);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditDatasetFile, this, ID_EDIT_DATASET_FILE);
+    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditDataset, this, ID_EDIT_DATASET_IMPORT);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnPivotWider, this, ID_PIVOT_WIDER);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnPivotLonger, this, ID_PIVOT_LONGER);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnSubsetDataset, this, ID_SUBSET_DATASET);
@@ -3492,6 +3497,14 @@ bool WisteriaView::IsDatasetSelected() const noexcept
     }
 
 //-------------------------------------------
+bool WisteriaView::IsImportedDatasetSelected() const
+    {
+    const auto datasetName = GetSelectedDatasetName();
+    return datasetName.has_value() &&
+           m_reportBuilder.GetDatasetImportOptions().contains(datasetName.value());
+    }
+
+//-------------------------------------------
 bool WisteriaView::IsGraphSelected() const noexcept
     {
     auto* canvas = GetActiveCanvas();
@@ -3559,16 +3572,19 @@ void WisteriaView::UpdateDatasetButtonStates() const
     {
     const bool enabled = IsDatasetSelected();
     const bool fileEnabled = enabled && GetSelectedDatasetLocalFilePath().has_value();
+    const bool importEnabled = enabled && IsImportedDatasetSelected();
 
     if (m_datasetButtonBar != nullptr)
         {
         m_datasetButtonBar->EnableButton(ID_EDIT_DATASET_FILE, fileEnabled);
+        m_datasetButtonBar->EnableButton(ID_EDIT_DATASET_IMPORT, importEnabled);
         }
 
     if (wxMenuBar* const menuBar = (m_frame != nullptr) ? m_frame->GetMenuBar() : nullptr;
         menuBar != nullptr)
         {
         menuBar->Enable(ID_EDIT_DATASET_FILE, fileEnabled);
+        menuBar->Enable(ID_EDIT_DATASET_IMPORT, importEnabled);
         }
 
     UpdateEditingButtonStates();

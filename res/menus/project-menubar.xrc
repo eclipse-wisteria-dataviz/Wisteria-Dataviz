@@ -107,6 +107,9 @@
                 <object class="wxMenuItem" name="ID_INSERT_DATASET">
                     <label>Add...</label>
                 </object>
+                <object class="wxMenuItem" name="ID_EDIT_DATASET_IMPORT">
+                    <label>Edit Import...</label>
+                </object>
                 <object class="wxMenuItem" name="ID_EDIT_DATASET_FILE">
                     <label>Open File</label>
                 </object>

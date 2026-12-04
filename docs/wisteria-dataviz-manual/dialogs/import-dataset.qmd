@@ -10,7 +10,7 @@ source('../R/appdown.r')
 The **Import Dataset** dialog controls how a data file is read into a project.
 To open it, click `r menu(c("Data", "Datasets", "Add"))`.
 
-To change how an existing dataset is imported, select the dataset and click `r menu(c("Home", "Editing", "Edit"))`.
+To change how an existing dataset is imported, select the dataset and click `r menu(c("Data", "Datasets", "Edit Import"))` (or `r menu(c("Home", "Editing", "Edit"))`).
 This opens the same dialog (titled **Edit Import Settings**) with the dataset's current settings.
 
 The dialog shows a preview of the data that updates as you change its options.

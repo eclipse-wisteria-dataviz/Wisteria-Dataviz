@@ -126,6 +126,7 @@ const std::vector<std::pair<const wchar_t*, wxWindowID>>& WisteriaApp::GetComman
         { L"ID_DELETE_SELECTION", ID_DELETE_SELECTION },
         { L"ID_INSERT_DATASET", ID_INSERT_DATASET },
         { L"ID_EDIT_DATASET_FILE", ID_EDIT_DATASET_FILE },
+        { L"ID_EDIT_DATASET_IMPORT", ID_EDIT_DATASET_IMPORT },
         { L"ID_SUBSET_DATASET", ID_SUBSET_DATASET },
         { L"ID_JOIN_DATASET", ID_JOIN_DATASET },
         { L"ID_PIVOT_WIDER", ID_PIVOT_WIDER },
@@ -1679,6 +1680,10 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
         dataButtonBar->AddButton(ID_INSERT_DATASET, _(L"Add"), ReadSvgIcon(L"images/data-add.svg"),
                                  _(L"Import a dataset into the project"));
         dataButtonBar->SetKeyTip(ID_INSERT_DATASET, _DT(L"N"));
+        dataButtonBar->AddButton(ID_EDIT_DATASET_IMPORT, _(L"Edit Import"),
+                                 ReadSvgIcon(L"images/data-import.svg"),
+                                 _(L"Change how the selected dataset is imported"));
+        dataButtonBar->SetKeyTip(ID_EDIT_DATASET_IMPORT, _DT(L"EI"));
         dataButtonBar->AddButton(ID_EDIT_DATASET_FILE, _(L"Open File"),
                                  ReadSvgIcon(L"images/data-edit.svg"),
                                  _(L"Open the selected dataset's file in its default editor"));

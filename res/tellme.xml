@@ -259,6 +259,10 @@
           name="Import dataset"
           description="Load data from a file"
           phrases="Add dataset;Import data;Open a spreadsheet;Load CSV;Load Excel file;Open data;Load ODS file"/>
+    <item id="ID_EDIT_DATASET_IMPORT" icon="images/data-import.svg"
+          name="Edit dataset import settings"
+          description="Change how the selected dataset is imported"
+          phrases="Edit import;Import settings;Import options;Change column types;Reimport dataset;Change dataset columns"/>
     <item id="ID_EDIT_DATASET_FILE" icon="images/data-edit.svg"
           name="Open dataset file"
           description="Open the dataset's file in its editor"

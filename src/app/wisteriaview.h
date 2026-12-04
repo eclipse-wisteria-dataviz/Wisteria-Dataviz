@@ -990,6 +990,11 @@ class WisteriaView final : public wxView
     [[nodiscard]]
     bool IsDatasetSelected() const noexcept;
 
+    /// @returns @c true if the selected dataset was imported from a file
+    ///     (and so has import settings to edit).
+    [[nodiscard]]
+    bool IsImportedDatasetSelected() const;
+
     [[nodiscard]]
     bool IsGraphSelected() const noexcept;
 
