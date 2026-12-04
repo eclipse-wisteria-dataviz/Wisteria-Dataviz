@@ -86,6 +86,7 @@ images/log-book.svg
 images/lua-dark-mode.svg
 images/lua.svg
 images/matrix-heatmap.svg
+images/means.svg
 images/multiplot-common-axis.svg
 images/multiplot.svg
 images/odp.svg

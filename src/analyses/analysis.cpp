@@ -7,6 +7,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "analysis.h"
+#include "comparemeans.h"
 #include "crosstabulation.h"
 #include "descriptivestatistics.h"
 #include "frequencies.h"
@@ -27,6 +28,10 @@ namespace Wisteria::Analyses
         if (typeName.CmpNoCase(CrossTabulation::GetTypeNameStatic()) == 0)
             {
             return std::make_unique<CrossTabulation>();
+            }
+        if (typeName.CmpNoCase(CompareMeans::GetTypeNameStatic()) == 0)
+            {
+            return std::make_unique<CompareMeans>();
             }
         return nullptr;
         }

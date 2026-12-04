@@ -558,6 +558,8 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
                   ID_FREQUENCIES);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnCrossTabulation, this,
                   ID_CROSS_TABULATION);
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnCompareMeans, this,
+                  ID_COMPARE_MEANS);
 
     // bind add constant button
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnRibbonAddConstant, this,
@@ -687,6 +689,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
                   ID_DESCRIPTIVE_STATISTICS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnFrequencies, this, ID_FREQUENCIES);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnCrossTabulation, this, ID_CROSS_TABULATION);
+    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnCompareMeans, this, ID_COMPARE_MEANS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnExportAnalysis, this, ID_EXPORT_ANALYSIS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertPage, this, ID_INSERT_PAGE);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditPage, this, ID_EDIT_PAGE);

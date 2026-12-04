@@ -167,7 +167,8 @@ namespace Wisteria::UI
             return nullptr;
             }
         const auto& datasets = m_reportBuilder->GetDatasets();
-        const auto foundDataset = datasets.find(m_datasetNames[m_datasetIndex]);
+        const auto foundDataset =
+            datasets.find(m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
         return (foundDataset != datasets.cend()) ? foundDataset->second : nullptr;
         }
 
@@ -262,7 +263,8 @@ namespace Wisteria::UI
         m_outputName.Trim(true).Trim(false);
         if (m_outputName.empty())
             {
-            m_outputName = wxString::Format(_(L"%s (Frequencies)"), m_datasetNames[m_datasetIndex]);
+            m_outputName = wxString::Format(_(L"%s (Frequencies)"),
+                                            m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
             }
         return true;
         }
@@ -274,7 +276,7 @@ namespace Wisteria::UI
         analysis->SetName(m_outputName);
         if (m_datasetIndex >= 0 && std::cmp_less(m_datasetIndex, m_datasetNames.size()))
             {
-            analysis->SetSourceDatasetName(m_datasetNames[m_datasetIndex]);
+            analysis->SetSourceDatasetName(m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
             }
         analysis->SetColumn(m_column);
         analysis->m_showTotals = m_showTotals;

@@ -487,6 +487,7 @@ constexpr wxWindowID ID_JOIN_DATASET{ wxID_HIGHEST + 54 };
 constexpr wxWindowID ID_DESCRIPTIVE_STATISTICS{ wxID_HIGHEST + 100 };
 constexpr wxWindowID ID_FREQUENCIES{ wxID_HIGHEST + 107 };
 constexpr wxWindowID ID_CROSS_TABULATION{ wxID_HIGHEST + 101 };
+constexpr wxWindowID ID_COMPARE_MEANS{ wxID_HIGHEST + 108 };
 constexpr wxWindowID ID_EXPORT_ANALYSIS{ wxID_HIGHEST + 106 };
 
 // Project

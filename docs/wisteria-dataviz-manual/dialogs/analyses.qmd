@@ -148,3 +148,38 @@ The values are sorted alphabetically (or numerically, for continuous columns).
 Missing values are counted as a *Missing* row (or column), which is listed after the other values.
 
 To split the rows or columns into groups (such as public and private high schools), use a [matrix heat map](#sec-matrix-heat-map-dlg) instead.
+
+## Compare Means {#sec-compare-means-dlg}
+
+This dialog compares the means of a continuous column across groups, which can be nested inside each other.
+For example, it can show the average GPA for each entering cohort within each college.
+To open it, click `r menu(c("Analyses", "Basic Statistics", "Means"))`.
+
+**Dataset**: Select the dataset to analyze.
+
+`r keys("Select Columns...")`: Click this to select the columns to analyze:
+
+- **Column**: The continuous column to summarize.
+  To compare more than one column, create an analysis for each one.
+- **Layer 1**: The categorical column to group by.
+  This is required.
+- **Layer 2** and **Layer 3**: Optional categorical columns.
+  Each layer's groups are split by the next layer's groups.
+  For example, with *College* as **Layer 1** and *Cohort* as **Layer 2**, each college's students are split by cohort.
+
+**Statistics**: Select which statistics to include:
+
+- **N (valid observations)**: The number of values that are not missing.
+- **Mean**: The average of the values.
+- **Standard deviation**: The sample standard deviation, which divides by N − 1.
+
+**Output name**: Enter the name of the analysis, as shown in the sidebar.
+
+The results are named after the column, and show one row for each combination of groups.
+After each group's rows is a *Total* row for that group, and the table ends with a *Total* row for all of the values.
+To make the table easier to read, a group's label is only shown on its first row, and is left empty on the rows after it.
+To show the labels on every row (for example, to sort or filter exported results), select **Repeat group labels on every row** under **Options**.
+The groups are sorted alphabetically.
+Missing values in a layer are a *Missing* group, which is listed after the other groups.
+
+To summarize columns with more statistics (such as quartiles), but with only one grouping column, use [descriptive statistics](#sec-descriptive-statistics-dlg) instead.

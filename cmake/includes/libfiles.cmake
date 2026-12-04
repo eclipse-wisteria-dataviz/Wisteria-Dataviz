@@ -3,6 +3,7 @@
 
 SET(WISTERIA_SRC
     src/analyses/analysis.cpp
+    src/analyses/comparemeans.cpp
     src/analyses/crosstabulation.cpp
     src/analyses/descriptivestatistics.cpp
     src/analyses/frequencies.cpp
@@ -131,6 +132,7 @@ SET(WISTERIA_SRC
     src/ui/dialogs/aboutdlg.cpp
     src/ui/dialogs/editors/accessibilityoptionspanel.cpp
     src/ui/dialogs/editors/axisoptionspanel.cpp
+    src/ui/dialogs/editors/comparemeansdlg.cpp
     src/ui/dialogs/editors/crosstabdlg.cpp
     src/ui/dialogs/editors/descriptivestatsdlg.cpp
     src/ui/dialogs/editors/filterablegraphdlg.cpp

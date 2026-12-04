@@ -156,6 +156,9 @@
                 <object class="wxMenuItem" name="ID_CROSS_TABULATION">
                     <label>Cross Tabulation...</label>
                 </object>
+                <object class="wxMenuItem" name="ID_COMPARE_MEANS">
+                    <label>Compare Means...</label>
+                </object>
             </object>
         </object>
         <object class="wxMenu" name="project_analyses_menu">

@@ -8,6 +8,9 @@
 - Added KPI Card
 - Added Matrix Heat Map
 - Added Descriptive Statistics
+- Added Crosstabs (i.e., two-way tables)
+- Added Frequency Tables (i.e., one-way tables)
+- Added Compare Means (i.e., means across nested groups)
 - Choropleth now supports median
 - Added **Tell Me** search box for finding and running commands
 - Added **Graphs** section to the sidebar, where new graphs are shown by themselves and fill the window

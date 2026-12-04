@@ -133,6 +133,7 @@ const std::vector<std::pair<const wchar_t*, wxWindowID>>& WisteriaApp::GetComman
         { L"ID_DESCRIPTIVE_STATISTICS", ID_DESCRIPTIVE_STATISTICS },
         { L"ID_FREQUENCIES", ID_FREQUENCIES },
         { L"ID_CROSS_TABULATION", ID_CROSS_TABULATION },
+        { L"ID_COMPARE_MEANS", ID_COMPARE_MEANS },
         { L"ID_EXPORT_ANALYSIS", ID_EXPORT_ANALYSIS },
         { L"ID_ADD_CONSTANT", ID_ADD_CONSTANT },
         { L"ID_GOTO_DATASOURCE", ID_GOTO_DATASOURCE },
@@ -1749,6 +1750,10 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                                        _(L"Count how often each pairing of two columns' values "
                                          "occurs"));
         basicStatsButtonBar->SetKeyTip(ID_CROSS_TABULATION, _DT(L"C"));
+        basicStatsButtonBar->AddButton(ID_COMPARE_MEANS, _(L"Means"),
+                                       ReadSvgIcon(L"images/means.svg"),
+                                       _(L"Compare a column's means across nested groups"));
+        basicStatsButtonBar->SetKeyTip(ID_COMPARE_MEANS, _DT(L"M"));
 
         // Graphs tab
         auto* graphsPage = new wxRibbonPage(ribbon, wxID_ANY, _(L"Graphs"));

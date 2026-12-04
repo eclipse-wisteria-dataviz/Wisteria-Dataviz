@@ -10,6 +10,7 @@
 #include "../analyses/descriptivestatistics.h"
 #include "../analyses/frequencies.h"
 #include "../ui/controls/datasetgridtable.h"
+#include "../ui/dialogs/editors/comparemeansdlg.h"
 #include "../ui/dialogs/editors/crosstabdlg.h"
 #include "../ui/dialogs/editors/descriptivestatsdlg.h"
 #include "../ui/dialogs/editors/frequenciesdlg.h"
@@ -401,6 +402,38 @@ void WisteriaView::OnCrossTabulation([[maybe_unused]] wxCommandEvent& event)
     }
 
 //-------------------------------------------
+void WisteriaView::OnCompareMeans([[maybe_unused]] wxCommandEvent& event)
+    {
+    const UndoScope undo{ this, _(L"Compare Means") };
+    if (m_reportBuilder.GetDatasets().empty())
+        {
+        wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
+                     wxOK | wxICON_INFORMATION, m_frame);
+        return;
+        }
+
+    Wisteria::Analyses::CompareMeans analysis;
+    if (const auto datasetName = GetSelectedDatasetName(); datasetName.has_value())
+        {
+        analysis.SetSourceDatasetName(datasetName.value());
+        analysis.SetName(wxString::Format(_(L"%s (Compare Means)"), datasetName.value()));
+        }
+
+    Wisteria::UI::CompareMeansDlg dlg(&m_reportBuilder, analysis, m_frame, _(L"Compare Means"));
+    SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
+    if (dlg.ShowModal() != wxID_OK)
+        {
+        return;
+        }
+
+    auto newAnalysis = dlg.GetAnalysis();
+    newAnalysis->SetName(GetUniqueAnalysisName(newAnalysis->GetName()));
+    const size_t index = m_reportBuilder.AddAnalysis(std::move(newAnalysis));
+    RunAnalysisAndReport(index);
+    AddAnalysisToSection(index);
+    }
+
+//-------------------------------------------
 void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
     {
     const UndoScope undo{ this, _(L"Edit Analysis") };
@@ -450,6 +483,19 @@ void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
         {
         Wisteria::UI::CrossTabDlg dlg(&m_reportBuilder, *crossTab, m_frame,
                                       _(L"Edit Cross Tabulation"));
+        SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
+        if (dlg.ShowModal() != wxID_OK)
+            {
+            return;
+            }
+        editedAnalysis = dlg.GetAnalysis();
+        }
+    else if (const auto* compareMeans =
+                 dynamic_cast<const Wisteria::Analyses::CompareMeans*>(analysis.get());
+             compareMeans != nullptr)
+        {
+        Wisteria::UI::CompareMeansDlg dlg(&m_reportBuilder, *compareMeans, m_frame,
+                                          _(L"Edit Compare Means"));
         SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
         if (dlg.ShowModal() != wxID_OK)
             {

@@ -99,6 +99,7 @@ The following properties are available:
     - `"descriptive-statistics"`: Summarizes continuous columns.
     - `"frequencies"`: Counts how often each of a column's values occurs.
     - `"cross-tabulation"`: Counts how often each pairing of two columns' values occurs.
+    - `"compare-means"`: Compares the means of a continuous column across nested groups.
   - `"name"`: A string value representing the name of the analysis.
   - `"guid"`: A string value uniquely identifying the analysis. \
     This is optional.
@@ -159,6 +160,27 @@ The following properties are available:
   - `"numeric-precision"`: A number specifying how many decimal places the percentages in the cells are shown with, in the results and in tables on pages. \
     This only changes how the cells are shown, not how the data is counted. \
     The default is `0` and the most is `6`.
+
+  A `"compare-means"` analysis also contains the following properties:
+  - `"variable"`: The continuous column to summarize.
+  - `"groups"`: An array of the categorical columns to group by, from the outermost layer inward. \
+    At least one is required, and the most is three. \
+    Any columns after the third are ignored (and a warning is shown). \
+    Each layer's groups are split by the next layer's groups.
+
+    The results are named after the column. \
+    They have a row for each combination of groups, a *Total* row after each group's rows, and a grand *Total* row. \
+    A group's label is only shown on its first row, and is empty on the rows after it (see `"repeat-group-labels"`). \
+    Groups are sorted alphabetically, and missing values are a *Missing* group, which is listed after the other groups.
+  - `"statistics"`: Which statistics to include. \
+    Each is a boolean, and each defaults to `true`, so only the ones to leave out need to be listed (e.g., `"statistics": { "sd": false }`). \
+    Available options:
+    - `"n"`: The number of valid (non-missing) values.
+    - `"mean"`: The mean.
+    - `"sd"`: The sample standard deviation.
+  - `"repeat-group-labels"`: A boolean specifying whether to show the group labels on every row, rather than only on the row where each group starts. \
+    This is useful for sorting or filtering exported results. \
+    The default is `false`.
 
   A [table](#table-properties) on a page can show an analysis's results. \
   To do this, set the table's `"dataset"` to the analysis's `"name"`. \
@@ -276,6 +298,23 @@ A project with a cross tabulation of high schools and the colleges that their st
       },
       "cell-values": "row-percent",
       "min-row-total": 5
+    }
+  ]
+}
+```
+
+A project comparing the average GPA of each entering cohort within each college:
+
+```json
+{
+  "name": "RETENTION",
+  "analyses": [
+    {
+      "type": "compare-means",
+      "name": "GPA by college and cohort",
+      "dataset": "Students",
+      "variable": "GPA",
+      "groups": [ "College", "Cohort" ]
     }
   ]
 }

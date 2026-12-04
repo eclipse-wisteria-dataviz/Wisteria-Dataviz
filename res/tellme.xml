@@ -292,6 +292,10 @@
           name="Cross tabulate two columns"
           description="Count how often each pairing of two columns' values occurs"
           phrases="Cross tab;Crosstab;Cross tabulation;Contingency table;Two-way table;Frequency table;Count combinations"/>
+    <item id="ID_COMPARE_MEANS" icon="images/means.svg"
+          name="Compare means across groups"
+          description="Compare a column's means across nested groups"
+          phrases="Means;Compare means;Group means;Means by group;Split by group;Layers;Subgroup averages;Average by category"/>
     <item id="ID_EXPORT_ANALYSIS" icon="images/file-save.svg"
           name="Export analysis results"
           description="Save the shown results table to a text file"

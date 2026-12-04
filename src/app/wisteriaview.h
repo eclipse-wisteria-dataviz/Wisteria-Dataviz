@@ -263,6 +263,7 @@ class WisteriaView final : public wxView
     void OnDescriptiveStatistics(wxCommandEvent& event);
     void OnFrequencies(wxCommandEvent& event);
     void OnCrossTabulation(wxCommandEvent& event);
+    void OnCompareMeans(wxCommandEvent& event);
     void OnEditAnalysis(wxCommandEvent& event);
     void OnDeleteAnalysis(wxCommandEvent& event);
     void OnExportAnalysis(wxCommandEvent& event);
