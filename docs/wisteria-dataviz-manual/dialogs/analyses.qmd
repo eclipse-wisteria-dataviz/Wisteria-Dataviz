@@ -81,6 +81,34 @@ It is summarized again once the dataset has it.
 A statistic that cannot be calculated is left empty.
 For example, a standard deviation requires at least two values.
 
+## Frequencies {#sec-frequencies-dlg}
+
+This dialog counts how often each of a column's values occurs.
+For example, it can show how many students went to each college.
+To open it, click `r menu(c("Analyses", "Basic Statistics", "Frequencies"))`.
+
+**Dataset**: Select the dataset to analyze.
+
+`r keys("Select Variable...")`: Click this to select the column to count.
+It can be categorical or continuous.
+A continuous column should have a small number of distinct values, such as years.
+
+**Options**:
+
+- **Remove values with a count below**: Removes the values with too few observations.
+  Zero keeps all values.
+  The percentages are then of the remaining values.
+- **Decimal places**: How many decimal places the percentages are shown with.
+- **Show total**: Adds a *Total* row.
+
+**Output name**: Enter the name of the analysis, as shown in the sidebar.
+
+The results show one row for each value, with its count (**Frequency**) and its percentage of all the counts (**Percent**).
+The values are sorted alphabetically (or numerically, for continuous columns).
+Missing values are counted as a *Missing* row, which is listed after the other values.
+
+To count the pairings of two columns' values, use a [cross tabulation](#sec-cross-tabulation-dlg) instead.
+
 ## Cross Tabulation {#sec-cross-tabulation-dlg}
 
 This dialog counts how often each pairing of two columns' values occurs.

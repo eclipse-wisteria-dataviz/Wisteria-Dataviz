@@ -181,8 +181,20 @@ namespace Wisteria::Data
         AxisCategories columnAxis;
         const auto rowPositions =
             BuildAxis(data, rowColumnName, rowGroupColumnName, m_includeMissing, rowAxis);
-        const auto columnPositions =
-            BuildAxis(data, columnColumnName, columnGroupColumnName, m_includeMissing, columnAxis);
+        // without a column variable, every observation is in the same column
+        std::vector<std::optional<size_t>> columnPositions;
+        if (columnColumnName.empty())
+            {
+            wxASSERT_MSG(columnGroupColumnName.empty(),
+                         L"Column group set without a column variable in CrossTabulation!");
+            columnAxis.m_categories.emplace_back();
+            columnPositions.assign(data.GetRowCount(), size_t{ 0 });
+            }
+        else
+            {
+            columnPositions = BuildAxis(data, columnColumnName, columnGroupColumnName,
+                                        m_includeMissing, columnAxis);
+            }
         m_allRowAxis = std::move(rowAxis);
         m_allColumnAxis = std::move(columnAxis);
 

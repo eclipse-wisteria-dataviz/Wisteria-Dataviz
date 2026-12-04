@@ -8,9 +8,11 @@
 
 #include "../analyses/crosstabulation.h"
 #include "../analyses/descriptivestatistics.h"
+#include "../analyses/frequencies.h"
 #include "../ui/controls/datasetgridtable.h"
 #include "../ui/dialogs/editors/crosstabdlg.h"
 #include "../ui/dialogs/editors/descriptivestatsdlg.h"
+#include "../ui/dialogs/editors/frequenciesdlg.h"
 #include "analysisresultswindow.h"
 #include "wisteriaapp.h"
 #include "wisteriaview.h"
@@ -335,6 +337,38 @@ void WisteriaView::OnDescriptiveStatistics([[maybe_unused]] wxCommandEvent& even
     }
 
 //-------------------------------------------
+void WisteriaView::OnFrequencies([[maybe_unused]] wxCommandEvent& event)
+    {
+    const UndoScope undo{ this, _(L"Frequencies") };
+    if (m_reportBuilder.GetDatasets().empty())
+        {
+        wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
+                     wxOK | wxICON_INFORMATION, m_frame);
+        return;
+        }
+
+    Wisteria::Analyses::Frequencies analysis;
+    if (const auto datasetName = GetSelectedDatasetName(); datasetName.has_value())
+        {
+        analysis.SetSourceDatasetName(datasetName.value());
+        analysis.SetName(wxString::Format(_(L"%s (Frequencies)"), datasetName.value()));
+        }
+
+    Wisteria::UI::FrequenciesDlg dlg(&m_reportBuilder, analysis, m_frame, _(L"Frequencies"));
+    SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
+    if (dlg.ShowModal() != wxID_OK)
+        {
+        return;
+        }
+
+    auto newAnalysis = dlg.GetAnalysis();
+    newAnalysis->SetName(GetUniqueAnalysisName(newAnalysis->GetName()));
+    const size_t index = m_reportBuilder.AddAnalysis(std::move(newAnalysis));
+    RunAnalysisAndReport(index);
+    AddAnalysisToSection(index);
+    }
+
+//-------------------------------------------
 void WisteriaView::OnCrossTabulation([[maybe_unused]] wxCommandEvent& event)
     {
     const UndoScope undo{ this, _(L"Cross Tabulation") };
@@ -390,6 +424,19 @@ void WisteriaView::OnEditAnalysis([[maybe_unused]] wxCommandEvent& event)
         {
         Wisteria::UI::DescriptiveStatsDlg dlg(&m_reportBuilder, *descriptiveStats, m_frame,
                                               _(L"Edit Descriptive Statistics"));
+        SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
+        if (dlg.ShowModal() != wxID_OK)
+            {
+            return;
+            }
+        editedAnalysis = dlg.GetAnalysis();
+        }
+    else if (const auto* frequencies =
+                 dynamic_cast<const Wisteria::Analyses::Frequencies*>(analysis.get());
+             frequencies != nullptr)
+        {
+        Wisteria::UI::FrequenciesDlg dlg(&m_reportBuilder, *frequencies, m_frame,
+                                         _(L"Edit Frequencies"));
         SetDialogHelpTopic(dlg, L"online/dialogs/analyses.html");
         if (dlg.ShowModal() != wxID_OK)
             {

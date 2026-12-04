@@ -37,7 +37,9 @@ namespace Wisteria::Data
             @param rowColumnName The categorical or continuous column whose values
                 run down the rows.
             @param columnColumnName The categorical or continuous column whose values
-                run across the columns.
+                run across the columns.\n
+                If empty, then there is one unlabeled column, so each row's total
+                is how often its value occurs. @p columnGroupColumnName must then be empty.
             @param rowGroupColumnName A categorical column to group the rows by,
                 or empty to not group them.
             @param columnGroupColumnName A categorical column to group the columns by,

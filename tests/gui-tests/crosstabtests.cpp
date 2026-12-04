@@ -200,6 +200,25 @@ TEST_CASE("CrossTabulation continuous columns", "[data][crosstab]")
     CHECK(crossTab.GetGrandTotal() == 5);
     }
 
+TEST_CASE("CrossTabulation without a column variable", "[data][crosstab]")
+    {
+    CrossTabulation crossTab;
+    crossTab.SetData(*MakeStudentDataset(SampleStudents()), L"college", wxString{});
+
+    // one unlabeled column, so each row's total is its value's count
+    REQUIRE(crossTab.GetColumnCount() == 1);
+    CHECK(crossTab.GetColumnLabel(0).empty());
+    REQUIRE(crossTab.GetRowCount() == 3);
+    CHECK(crossTab.GetRowLabel(0) == L"Ivy College");
+    CHECK(crossTab.GetRowTotal(0) == 4);
+    CHECK(crossTab.GetRowLabel(1) == L"State U");
+    CHECK(crossTab.GetRowTotal(1) == 3);
+    CHECK(crossTab.GetRowLabel(2) == L"Tech");
+    CHECK(crossTab.GetRowTotal(2) == 1);
+    CHECK(crossTab.GetColumnTotal(0) == 8);
+    CHECK(crossTab.GetGrandTotal() == 8);
+    }
+
 TEST_CASE("CrossTabulation missing data", "[data][crosstab]")
     {
     SECTION("Missing row value")

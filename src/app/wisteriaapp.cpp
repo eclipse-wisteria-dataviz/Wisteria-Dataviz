@@ -131,6 +131,7 @@ const std::vector<std::pair<const wchar_t*, wxWindowID>>& WisteriaApp::GetComman
         { L"ID_PIVOT_WIDER", ID_PIVOT_WIDER },
         { L"ID_PIVOT_LONGER", ID_PIVOT_LONGER },
         { L"ID_DESCRIPTIVE_STATISTICS", ID_DESCRIPTIVE_STATISTICS },
+        { L"ID_FREQUENCIES", ID_FREQUENCIES },
         { L"ID_CROSS_TABULATION", ID_CROSS_TABULATION },
         { L"ID_EXPORT_ANALYSIS", ID_EXPORT_ANALYSIS },
         { L"ID_ADD_CONSTANT", ID_ADD_CONSTANT },
@@ -1739,6 +1740,10 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                                        ReadSvgIcon(L"images/table.svg"),
                                        _(L"Summarize a dataset's continuous columns"));
         basicStatsButtonBar->SetKeyTip(ID_DESCRIPTIVE_STATISTICS, _DT(L"D"));
+        basicStatsButtonBar->AddButton(ID_FREQUENCIES, _(L"Frequencies"),
+                                       ReadSvgIcon(L"images/frequencies.svg"),
+                                       _(L"Count how often each of a column's values occurs"));
+        basicStatsButtonBar->SetKeyTip(ID_FREQUENCIES, _DT(L"F"));
         basicStatsButtonBar->AddButton(ID_CROSS_TABULATION, _(L"Crosstabs"),
                                        ReadSvgIcon(L"images/crosstab.svg"),
                                        _(L"Count how often each pairing of two columns' values "

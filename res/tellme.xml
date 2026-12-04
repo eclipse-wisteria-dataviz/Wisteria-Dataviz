@@ -284,6 +284,10 @@
           name="Calculate descriptive statistics"
           description="Summarize a dataset's continuous columns"
           phrases="Descriptives;Descriptive statistics;Summary statistics;Mean;Standard deviation;Quartiles;Skewness;Kurtosis;Summarize data"/>
+    <item id="ID_FREQUENCIES" icon="images/frequencies.svg"
+          name="Calculate frequencies"
+          description="Count how often each of a column's values occurs"
+          phrases="Frequencies;Frequency table;Frequency distribution;One-way table;Counts;Value counts;Percentages;Tally"/>
     <item id="ID_CROSS_TABULATION" icon="images/crosstab.svg"
           name="Cross tabulate two columns"
           description="Count how often each pairing of two columns' values occurs"

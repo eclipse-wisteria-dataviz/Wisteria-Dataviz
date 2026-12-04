@@ -554,6 +554,8 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     // bind analysis buttons
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDescriptiveStatistics, this,
                   ID_DESCRIPTIVE_STATISTICS);
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnFrequencies, this,
+                  ID_FREQUENCIES);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnCrossTabulation, this,
                   ID_CROSS_TABULATION);
 
@@ -683,6 +685,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnJoinDataset, this, ID_JOIN_DATASET);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDescriptiveStatistics, this,
                   ID_DESCRIPTIVE_STATISTICS);
+    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnFrequencies, this, ID_FREQUENCIES);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnCrossTabulation, this, ID_CROSS_TABULATION);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnExportAnalysis, this, ID_EXPORT_ANALYSIS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertPage, this, ID_INSERT_PAGE);

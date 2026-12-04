@@ -97,6 +97,7 @@ The following properties are available:
   - `"type"`: The type of analysis. \
     Available options:
     - `"descriptive-statistics"`: Summarizes continuous columns.
+    - `"frequencies"`: Counts how often each of a column's values occurs.
     - `"cross-tabulation"`: Counts how often each pairing of two columns' values occurs.
   - `"name"`: A string value representing the name of the analysis.
   - `"guid"`: A string value uniquely identifying the analysis. \
@@ -118,6 +119,19 @@ The following properties are available:
     - `"max"`: The maximum.
     - `"skewness"`: The skewness (adjusted Fisher-Pearson coefficient, G1).
     - `"kurtosis"`: The excess kurtosis (G2).
+
+  A `"frequencies"` analysis also contains the following properties:
+  - `"variable"`: The categorical or continuous column whose values are counted.
+
+    The results have a row for each value, with its count (*Frequency*) and its percentage of all the counts (*Percent*). \
+    Missing values are counted as a *Missing* row, which is listed after the other values.
+  - `"show-totals"`: A boolean specifying whether to include a *Total* row. \
+    The default is `true`.
+  - `"min-frequency"`: A number specifying the lowest count that a value needs to be kept. \
+    The default is `0`, which keeps all values. \
+    The percentages are then of the remaining values.
+  - `"numeric-precision"`: A number specifying how many decimal places the percentages are shown with, in the results and in tables on pages. \
+    The default is `0` and the most is `6`.
 
   A `"cross-tabulation"` analysis also contains the following properties:
   - `"variables"`: An item containing the following properties:
@@ -224,6 +238,23 @@ A project with descriptive statistics of two columns, for each region:
       "variables": [ "Revenue", "Units" ],
       "group": "Region",
       "statistics": { "missing": false }
+    }
+  ]
+}
+```
+
+A project with the frequencies of the colleges that students went to:
+
+```json
+{
+  "name": "RETENTION",
+  "analyses": [
+    {
+      "type": "frequencies",
+      "name": "Colleges",
+      "dataset": "Students",
+      "variable": "College",
+      "numeric-precision": 1
     }
   ]
 }

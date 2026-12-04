@@ -6,6 +6,7 @@ SET(APP_WISTERIA_SRC
     src/analyses/analysis.cpp
     src/analyses/crosstabulation.cpp
     src/analyses/descriptivestatistics.cpp
+    src/analyses/frequencies.cpp
     src/app/analysisresultswindow.cpp
     src/app/appsettings.cpp
     src/app/wisteriaapp.cpp
@@ -154,6 +155,7 @@ SET(APP_WISTERIA_SRC
     src/ui/dialogs/editors/crosstabdlg.cpp
     src/ui/dialogs/editors/descriptivestatsdlg.cpp
     src/ui/dialogs/editors/filterablegraphdlg.cpp
+    src/ui/dialogs/editors/frequenciesdlg.cpp
     src/ui/dialogs/editors/insert_bullet_chart_dlg.cpp
     src/ui/dialogs/editors/insert_ishikawa_diagram_dlg.cpp
     src/ui/dialogs/editors/insert_nightingale_rose_chart_dlg.cpp

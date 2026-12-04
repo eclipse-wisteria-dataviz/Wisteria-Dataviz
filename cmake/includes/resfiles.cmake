@@ -61,6 +61,7 @@ images/filter.svg
 images/filtered-graph.svg
 images/find-replace.svg
 images/find.svg
+images/frequencies.svg
 images/funnel.svg
 images/gantt.svg
 images/go-to-line.svg

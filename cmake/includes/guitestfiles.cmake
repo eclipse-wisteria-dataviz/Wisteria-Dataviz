@@ -23,6 +23,7 @@ SET(TEST_SRC_FILES
     fileutiltests.cpp
     filterablegraphtests.cpp
     fleschchartrendertests.cpp
+    frequenciestests.cpp
     ganttchartrendertests.cpp
     geodatasettests.cpp
     heatmaprendertests.cpp
