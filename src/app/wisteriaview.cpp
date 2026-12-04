@@ -1757,7 +1757,8 @@ void WisteriaView::OnPasteItem(wxCommandEvent& event)
     if (const auto& graphJson = Wisteria::Canvas::GetGraphClipboard(); !graphJson.empty())
         {
         SyncPageNumber(canvas);
-        PasteGraphJson(graphJson, canvas);
+        PlaceItemOnPage(canvas, _(L"Paste"),
+                        [this, &graphJson, canvas]() { PasteGraphJson(graphJson, canvas); });
         return;
         }
 
@@ -1790,29 +1791,34 @@ void WisteriaView::OnPasteItem(wxCommandEvent& event)
         return;
         }
 
-    PastePlacementDlg dlg(canvas, canvas);
-    SetDialogHelpTopic(dlg, L"online/dialogs/editor-common-pages.html");
-    if (dlg.ShowModal() != wxID_OK)
+    PlaceItemOnPage(
+        canvas, _(L"Paste"),
+        [this, &canvasItem, canvas]()
         {
-        return;
-        }
+            PastePlacementDlg dlg(canvas, canvas);
+            SetDialogHelpTopic(dlg, L"online/dialogs/editor-common-pages.html");
+            if (dlg.ShowModal() != wxID_OK)
+                {
+                return;
+                }
 
-    canvasItem->SetScaling(1.0);
-    ClearGraphBeingReplaced(canvas, dlg.GetSelectedRow(), dlg.GetSelectedColumn());
-    canvas->SetFixedObject(dlg.GetSelectedRow(), dlg.GetSelectedColumn(), canvasItem);
+            canvasItem->SetScaling(1.0);
+            ClearGraphBeingReplaced(canvas, dlg.GetSelectedRow(), dlg.GetSelectedColumn());
+            canvas->SetFixedObject(dlg.GetSelectedRow(), dlg.GetSelectedColumn(), canvasItem);
 
-    // re-compute row proportions now that the destination row has content
-    // (an empty row would otherwise be collapsed to zero height by CalcRowDimensions)
-    canvas->ZoomReset();
-    canvas->CalcRowDimensions();
-    wxGCDC gdc{ canvas };
-    canvas->CalcAllSizes(gdc);
-    canvas->ResetResizeDelay();
-    canvas->SendSizeEvent();
-    canvas->Refresh();
-    canvas->Update();
+            // re-compute row proportions now that the destination row has content
+            // (an empty row would otherwise be collapsed to zero height by CalcRowDimensions)
+            canvas->ZoomReset();
+            canvas->CalcRowDimensions();
+            wxGCDC gdc{ canvas };
+            canvas->CalcAllSizes(gdc);
+            canvas->ResetResizeDelay();
+            canvas->SendSizeEvent();
+            canvas->Refresh();
+            canvas->Update();
 
-    GetDocument()->Modify(true);
+            GetDocument()->Modify(true);
+        });
     }
 
 //-------------------------------------------
@@ -1865,6 +1871,112 @@ Wisteria::Canvas* WisteriaView::SelectPageToCopyTo()
     }
 
 //-------------------------------------------
+void WisteriaView::PlaceItemOnPage(Wisteria::Canvas* page, const wxString& caption,
+                                   const std::function<void()>& placeItem)
+    {
+    if (page == nullptr)
+        {
+        return;
+        }
+
+    const auto [rowCount, colCount] = page->GetFixedObjectsGridSize();
+    bool hasEmptyCell{ rowCount == 0 || colCount == 0 };
+    for (size_t row = 0; row < rowCount && !hasEmptyCell; ++row)
+        {
+        for (size_t col = 0; col < colCount && !hasEmptyCell; ++col)
+            {
+            hasEmptyCell = (page->GetFixedObject(row, col) == nullptr);
+            }
+        }
+
+    if (hasEmptyCell)
+        {
+        placeItem();
+        return;
+        }
+
+    const int response =
+        wxMessageBox(wxString::Format(_(L"'%s' has no empty spaces. "
+                                        "Do you want to add a new row to the page for this item?"),
+                                      page->GetLabel()),
+                     caption, wxYES_NO | wxCANCEL | wxICON_QUESTION, m_frame);
+    if (response == wxCANCEL)
+        {
+        return;
+        }
+    if (response == wxNO)
+        {
+        placeItem();
+        return;
+        }
+
+    // adding or removing a row resets the row heights, so keep them to restore later
+    std::vector<Wisteria::Canvas::CanvasRowInfo> rowsInfo;
+    rowsInfo.reserve(rowCount);
+    for (size_t row = 0; row < rowCount; ++row)
+        {
+        rowsInfo.push_back(page->GetRowInfo(row));
+        }
+    page->SetFixedObjectsGridSize(rowCount + 1, colCount);
+
+    placeItem();
+
+    // Remove the new row if the item was canceled or placed somewhere else.
+    // Placing a graph may have already trimmed the empty row, which also resets the heights.
+    const auto [newRowCount, newColCount] = page->GetFixedObjectsGridSize();
+    if (newRowCount == rowCount + 1)
+        {
+        bool isNewRowUsed{ false };
+        for (size_t col = 0; col < newColCount && !isNewRowUsed; ++col)
+            {
+            isNewRowUsed = (page->GetFixedObject(rowCount, col) != nullptr);
+            }
+        if (isNewRowUsed)
+            {
+            // make room for the new row by shrinking the unlocked rows proportionally
+            size_t unlockedRows{ 0 };
+            double unlockedHeight{ 0.0 };
+            for (const auto& rowInfo : rowsInfo)
+                {
+                if (!rowInfo.IsProportionLocked())
+                    {
+                    ++unlockedRows;
+                    unlockedHeight += rowInfo.GetHeightProportion();
+                    }
+                }
+            if (unlockedRows == 0)
+                {
+                return;
+                }
+            const double shrinkScale{ safe_divide<double>(unlockedRows, unlockedRows + 1) };
+            for (size_t row = 0; row < rowCount; ++row)
+                {
+                auto& rowInfo = page->GetRowInfo(row);
+                rowInfo = rowsInfo[row];
+                if (!rowInfo.IsProportionLocked())
+                    {
+                    rowInfo.HeightProportion(rowInfo.GetHeightProportion() * shrinkScale);
+                    }
+                }
+            page->GetRowInfo(rowCount).HeightProportion(
+                safe_divide<double>(unlockedHeight, unlockedRows + 1));
+            UpdateCanvas(page);
+            return;
+            }
+        page->SetFixedObjectsGridSize(rowCount, newColCount);
+        }
+    else if (newRowCount != rowCount)
+        {
+        return;
+        }
+    for (size_t row = 0; row < rowCount; ++row)
+        {
+        page->GetRowInfo(row) = rowsInfo[row];
+        }
+    UpdateCanvas(page);
+    }
+
+//-------------------------------------------
 void WisteriaView::CopyAnalysisResultsToPage()
     {
     const auto* analysisWindow = GetSelectedAnalysisWindow();
@@ -1899,7 +2011,8 @@ void WisteriaView::CopyAnalysisResultsToPage()
 
     if (auto* page = SelectPageToCopyTo(); page != nullptr)
         {
-        PasteGraphJson(tableJson, page);
+        PlaceItemOnPage(page, _(L"Copy to Page"),
+                        [this, &tableJson, page]() { PasteGraphJson(tableJson, page); });
         }
     }
 
@@ -1969,7 +2082,8 @@ void WisteriaView::OnCopyToPage([[maybe_unused]] wxCommandEvent& event)
 
     if (filterableGraph == nullptr)
         {
-        PasteGraphJson(graphJson, page);
+        PlaceItemOnPage(page, _(L"Copy to Page"),
+                        [this, &graphJson, page]() { PasteGraphJson(graphJson, page); });
         return;
         }
 
@@ -1989,7 +2103,8 @@ void WisteriaView::OnCopyToPage([[maybe_unused]] wxCommandEvent& event)
         const Wisteria::UI::InsertGraphDlg::ScopedDatasetLock datasetLock{
             graph->GetPropertyTemplate(L"dataset")
         };
-        PasteGraphJson(graphJson, page);
+        PlaceItemOnPage(page, _(L"Copy to Page"),
+                        [this, &graphJson, page]() { PasteGraphJson(graphJson, page); });
         }
     ReplaceWithFilterableGraph(page, filterColumn, defaultValue, allLabel);
     }

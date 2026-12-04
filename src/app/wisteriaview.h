@@ -229,6 +229,13 @@ class WisteriaView final : public wxView
     /// @returns The page to copy an item to, chosen by the user, or null if canceled.
     [[nodiscard]]
     Wisteria::Canvas* SelectPageToCopyTo();
+    /// @brief Places an item onto a page, asking whether to add a row for it
+    ///     if the page has no empty cells.
+    /// @param page The page to place the item on.
+    /// @param caption The caption of the prompt.
+    /// @param placeItem The function that shows the item's dialog and places it on @p page.
+    void PlaceItemOnPage(Wisteria::Canvas* page, const wxString& caption,
+                         const std::function<void()>& placeItem);
     void OnPrintAll(wxCommandEvent& event);
     void OnBackstagePrint(wxCommandEvent& event);
     void PrintAllPages(bool prompt, int copies);
