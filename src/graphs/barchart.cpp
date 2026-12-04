@@ -1707,7 +1707,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
             auto barLabel = std::make_unique<GraphItems::Label>(bar.GetLabel());
             bBox = barLabel->GetBoundingBox(barRenderInfo.m_dc);
 
-            if (!Wisteria::GraphItems::Polygon::IsRectInsideRect(bBox, GetPlotAreaBoundingBox()))
+            if (bBox.GetRight() > GetPlotAreaBoundingBox().GetRight())
                 {
                 barLabel->Offset((GetPlotAreaBoundingBox().GetRight() - bBox.GetRight()), 0);
                 bBox.Offset((GetPlotAreaBoundingBox().GetRight() - bBox.GetRight()) +
@@ -1738,7 +1738,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
             auto barLabel = std::make_unique<GraphItems::Label>(bar.GetLabel());
             bBox = barLabel->GetBoundingBox(barRenderInfo.m_dc);
 
-            if (!Wisteria::GraphItems::Polygon::IsRectInsideRect(bBox, GetPlotAreaBoundingBox()))
+            if (bBox.GetTop() < GetPlotAreaBoundingBox().GetTop())
                 {
                 barLabel->Offset(0, (GetPlotAreaBoundingBox().GetTop() - bBox.GetTop()));
                 bBox.Offset(0, (GetPlotAreaBoundingBox().GetTop() - bBox.GetTop()) -
