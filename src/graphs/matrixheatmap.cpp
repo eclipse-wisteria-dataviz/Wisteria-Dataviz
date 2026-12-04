@@ -143,11 +143,17 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Gra
         const double smallestPercent{ std::pow(10.0, -m_numericPrecision) };
         if (value > 0 && value < smallestPercent * math_constants::half)
             {
-            return wxString::Format(L"<%s%%", formatPercent(smallestPercent));
+            return wxString::Format(
+                // TRANSLATORS: %s is a formatted number and %% is a literal percent sign.
+                // The whole string means "less than this percent."
+                _(L"<%s%%"), formatPercent(smallestPercent));
             }
         if (value >= 100 - (smallestPercent * math_constants::half) && value < 100)
             {
-            return wxString::Format(L">%s%%", formatPercent(100 - smallestPercent));
+            return wxString::Format(
+                // TRANSLATORS: %s is a formatted number and %% is a literal percent sign.
+                // The whole string means "greater than this percent."
+                _(L">%s%%"), formatPercent(100 - smallestPercent));
             }
         return wxString::Format(
             // TRANSLATORS: %s is a formatted number and %% is a literal percent sign
