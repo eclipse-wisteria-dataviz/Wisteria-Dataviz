@@ -81,8 +81,9 @@ namespace Wisteria::Analyses
                     }
                 }
         };
-        AnalysisResultTable resultTable{ GetDisplayTypeName(), results };
-        resultTable.m_precision = m_numericPrecision;
+        AnalysisResultTable resultTable{
+            GetDisplayTypeName(), results, {}, {}, m_numericPrecision
+        };
         // the cells are percentages, unless they are counts
         const bool isShowingPercentages{ m_cellValues != CrossTabValue::Count };
         for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)

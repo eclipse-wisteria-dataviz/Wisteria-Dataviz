@@ -208,7 +208,7 @@ namespace Wisteria::Analyses
                 }
             }
 
-        return { AnalysisResultTable{ GetDisplayTypeName(), results } };
+        return { AnalysisResultTable{ GetDisplayTypeName(), results, {}, {}, std::nullopt } };
         }
 
     //-------------------------------------------

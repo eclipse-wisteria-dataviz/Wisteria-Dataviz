@@ -292,7 +292,7 @@ namespace Wisteria::Analyses
         std::vector<Data::GroupIdType> prefix;
         addGroupRows(addGroupRows, valuesByGroup.cbegin(), valuesByGroup.cend(), 0, prefix);
 
-        return { AnalysisResultTable{ column->GetName(), results } };
+        return { AnalysisResultTable{ column->GetName(), results, {}, {}, std::nullopt } };
         }
 
     //-------------------------------------------

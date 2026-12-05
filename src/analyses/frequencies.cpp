@@ -74,8 +74,9 @@ namespace Wisteria::Analyses
                     }
                 }
         };
-        AnalysisResultTable resultTable{ GetDisplayTypeName(), results };
-        resultTable.m_precision = m_numericPrecision;
+        AnalysisResultTable resultTable{
+            GetDisplayTypeName(), results, {}, {}, m_numericPrecision
+        };
         results->AddContinuousColumn(makeUniqueName(_(L"Frequency")));
         const wxString percentColumnName{ makeUniqueName(_(L"Percent")) };
         results->AddContinuousColumn(percentColumnName);
