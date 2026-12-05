@@ -31,7 +31,7 @@ Wisteria Dataviz is a data visualization toolkit based on [wxWidgets](https://gi
 It ships in two forms:
 
 - A stable C++ **library** that can be embedded into any wxWidgets application
-- A stand-alone **application** (currently in alpha release) for building graphical reports interactively, with no coding required
+- A stand-alone **application** (currently in alpha release) for analyzing and graphing data, and building reports and dashboards
 
 Library features include:
 
@@ -55,7 +55,9 @@ See more in the [features overview](docs/features.md).
 Stand-Alone Application (Alpha)
 =============================
 
-In addition to the library, Wisteria Dataviz is bundled as a stand-alone desktop application (built as the `WisteriaDV` target). The application exposes the library's full graphing and data-handling capabilities through a ribbon-based interface, with no programming required.
+In addition to the library, Wisteria Dataviz is bundled as a stand-alone desktop application (built as the `WisteriaDV` target).
+The application provides the library's graphs, data importing, and data transformations through a ribbon-based interface.
+It can be used to create individual graphs and analyses, or to build multi-page reports that can be exported as documents, presentations, or interactive HTML dashboards.
 
 > **Note:** The application is currently an **alpha release**. Project file formats, dialogs, and behaviors may change between versions.
 

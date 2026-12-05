@@ -6,3 +6,59 @@ source('../R/appdown.r')
 ```
 
 # Introduction {#sec-introduction}
+
+*{{< var PROGRAM_NAME >}}* is a program for analyzing and visualizing data, with a focus on statistics and the social sciences.
+It can be used to make individual graphs and analyses, or to build multi-page reports and interactive dashboards.
+
+::: {.warningsection data-latex=""}
+*{{< var PROGRAM_NAME >}}* is an alpha release.
+Project files, dialogs, and features may change between versions.
+:::
+
+## Graphs & Analyses {-}
+
+Graphs and analyses can be created on their own, without building a report.
+New graphs are added to the [**Graphs**](#sec-graphs-section) section of the sidebar.
+Analyses (e.g., descriptive statistics, cross tabulations) are added to the **Analyses** section of the sidebar (see @sec-analyzing-data).
+These can be exported, copied, or later moved onto a report's page.
+
+## Building Reports & Dashboards {-}
+
+A project can contain any number of pages.
+Pages can be inserted, edited, deleted, and reordered.
+Each page holds a grid of items, such as graphs, tables, labels, images, and shapes (see @sec-pages-objects).
+A report can be exported as a document or presentation, or as an interactive, portable HTML dashboard (see @sec-exporting).
+
+## Graphs {-}
+
+Graphs are grouped into these categories:
+
+- [Basic](#sec-graphs-basic)
+- [Business](#sec-graphs-business)
+- [Statistical](#sec-graphs-statistical)
+- [Statistical process control](#sec-graphs-spc)
+- [Survey](#sec-graphs-survey)
+- [Education, social sciences, and sports](#sec-graphs-education-social-sports)
+
+Each graph has a dialog for selecting its data and changing its colors, axes, titles, legend, and accessibility settings (see @sec-editor-common).
+
+## Data {-}
+
+A project can contain multiple datasets, and each one can be used by any number of graphs.
+Data can be imported from *Excel* (`.xlsx`), *OpenDocument* spreadsheets (`.ods`), and comma-, tab-, or custom-delimited text files (see @sec-import-dataset-dlg).
+
+Datasets can be reviewed in the program, and transformed in these ways (see @sec-transforming-data):
+
+- Subsetting (i.e., filtering rows)
+- Joining with another dataset
+- Pivoting wider or longer
+
+A project can also store calculated constants, which can be reused throughout the project.
+
+## Exporting & Printing {-}
+
+A project can be exported as an HTML dashboard, PDF, *PowerPoint* presentation, *OpenDocument* presentation, or SVG file (see @sec-exporting).
+Single graphs can also be exported as images or PDF.
+
+Projects can be printed with custom headers and footers (see @sec-printer-headers-footers).
+Graphs and tables can also be copied and pasted into other programs.
