@@ -42,7 +42,7 @@ To open it, click `r menu(c("Analyses", "Basic Statistics", "Descriptives"))`.
 
 **Dataset**: Select the dataset to analyze.
 
-`r keys("Select Columns...")`: Click this to select the columns to analyze:
+`r keys("Select Variables...")`: Click this to select the columns to analyze:
 
 - **Columns**: The continuous columns to summarize.
   At least one column is required.
@@ -157,7 +157,7 @@ To open it, click `r menu(c("Analyses", "Basic Statistics", "Means"))`.
 
 **Dataset**: Select the dataset to analyze.
 
-`r keys("Select Columns...")`: Click this to select the columns to analyze:
+`r keys("Select Variables...")`: Click this to select the columns to analyze:
 
 - **Column**: The continuous column to summarize.
   To compare more than one column, create an analysis for each one.

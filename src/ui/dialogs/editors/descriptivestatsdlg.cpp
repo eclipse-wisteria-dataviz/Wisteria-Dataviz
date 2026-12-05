@@ -86,7 +86,7 @@ namespace Wisteria::UI
         choicesSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Dataset:")),
                           wxSizerFlags{}.CenterVertical());
         m_datasetChoice = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, 0, nullptr,
-                                       0, wxGenericValidator(&m_datasetIndex));
+                                       0, wxGenericValidator{ &m_datasetIndex });
         for (const auto& name : m_datasetNames)
             {
             m_datasetChoice->Append(name);
@@ -95,7 +95,7 @@ namespace Wisteria::UI
         mainSizer->Add(choicesSizer, wxSizerFlags{}.Expand().Border());
 
         // column and group selection
-        auto* colButton = new wxButton(this, wxID_ANY, _(L"Select Columns..."));
+        auto* colButton = new wxButton(this, wxID_ANY, _(L"Select Variables..."));
         mainSizer->Add(colButton, wxSizerFlags{}.Border(wxLEFT | wxRIGHT));
         auto* varsSizer = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder(), wxSizerFlags::GetDefaultBorder() });
@@ -122,7 +122,7 @@ namespace Wisteria::UI
         {
             statsGrid->Add(new wxCheckBox(statsBox->GetStaticBox(), wxID_ANY, label,
                                           wxDefaultPosition, wxDefaultSize, 0,
-                                          wxGenericValidator(value)));
+                                          wxGenericValidator{ value }));
         };
         addStatCheckBox(_(L"N (valid observations)"), &m_includeN);
         addStatCheckBox(_(L"Missing"), &m_includeMissing);
@@ -140,10 +140,10 @@ namespace Wisteria::UI
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
         distributionGrid->Add(new wxCheckBox(distributionBox->GetStaticBox(), wxID_ANY,
                                              _(L"Skewness"), wxDefaultPosition, wxDefaultSize, 0,
-                                             wxGenericValidator(&m_includeSkewness)));
+                                             wxGenericValidator{ &m_includeSkewness }));
         distributionGrid->Add(new wxCheckBox(distributionBox->GetStaticBox(), wxID_ANY,
                                              _(L"Kurtosis"), wxDefaultPosition, wxDefaultSize, 0,
-                                             wxGenericValidator(&m_includeKurtosis)));
+                                             wxGenericValidator{ &m_includeKurtosis }));
         distributionBox->Add(distributionGrid, wxSizerFlags{}.Expand().Border());
         mainSizer->Add(distributionBox, wxSizerFlags{}.Expand().Border());
 
@@ -154,7 +154,7 @@ namespace Wisteria::UI
         nameSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Output name:")),
                        wxSizerFlags{}.CenterVertical());
         nameSizer->Add(new wxTextCtrl(this, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize,
-                                      0, wxGenericValidator(&m_outputName)),
+                                      0, wxGenericValidator{ &m_outputName }),
                        wxSizerFlags{}.Expand());
         mainSizer->Add(nameSizer, wxSizerFlags{}.Expand().Border());
 

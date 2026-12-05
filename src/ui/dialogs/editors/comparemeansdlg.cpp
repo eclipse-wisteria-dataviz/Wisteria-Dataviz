@@ -97,7 +97,7 @@ namespace Wisteria::UI
         mainSizer->Add(choicesSizer, wxSizerFlags{}.Expand().Border());
 
         // column and layer selection
-        auto* colButton = new wxButton(this, wxID_ANY, _(L"Select Columns..."));
+        auto* colButton = new wxButton(this, wxID_ANY, _(L"Select Variables..."));
         mainSizer->Add(colButton, wxSizerFlags{}.Border(wxLEFT | wxRIGHT));
         auto* varsSizer = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder(), wxSizerFlags::GetDefaultBorder() });

@@ -324,7 +324,7 @@ namespace Wisteria::UI
             auto* textRowSizer = new wxBoxSizer(wxHORIZONTAL);
             auto* eulaWindow = new wxTextCtrl(
                 eulaPage, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize,
-                wxTE_MULTILINE | wxTE_RICH2 | wxTE_READONLY, wxGenericValidator(&m_info.m_eula));
+                wxTE_MULTILINE | wxTE_RICH2 | wxTE_READONLY, wxGenericValidator{ &m_info.m_eula });
             textRowSizer->Add(eulaWindow, wxSizerFlags{ 1 }.Expand());
             textRowSizer->Add(new wxBitmapButton(
                 eulaPage, ID_COPY_LICENSE, wxArtProvider::GetBitmap(wxART_COPY, wxART_BUTTON)));

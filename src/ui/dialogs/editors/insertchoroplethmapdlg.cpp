@@ -245,7 +245,7 @@ namespace Wisteria::UI
         dataGrid->Add(m_datasetChoice, wxSizerFlags{}.CenterVertical());
 
         m_selectVarsButton =
-            new wxButton(dataBox->GetStaticBox(), ID_SELECT_VARS_BUTTON, _(L"Select columns..."));
+            new wxButton(dataBox->GetStaticBox(), ID_SELECT_VARS_BUTTON, _(L"Select Variables..."));
         dataGrid->AddSpacer(0);
         dataGrid->Add(m_selectVarsButton, wxSizerFlags{}.Align(wxALIGN_LEFT));
 

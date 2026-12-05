@@ -81,7 +81,7 @@ namespace Wisteria::UI
         choicesSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Dataset:")),
                           wxSizerFlags{}.CenterVertical());
         m_datasetChoice = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, 0, nullptr,
-                                       0, wxGenericValidator(&m_datasetIndex));
+                                       0, wxGenericValidator{ &m_datasetIndex });
         for (const auto& name : m_datasetNames)
             {
             m_datasetChoice->Append(name);
@@ -142,7 +142,7 @@ namespace Wisteria::UI
         nameSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Output name:")),
                        wxSizerFlags{}.CenterVertical());
         nameSizer->Add(new wxTextCtrl(this, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize,
-                                      0, wxGenericValidator(&m_outputName)),
+                                      0, wxGenericValidator{ &m_outputName }),
                        wxSizerFlags{}.Expand());
         mainSizer->Add(nameSizer, wxSizerFlags{}.Expand().Border());
 

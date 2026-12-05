@@ -103,7 +103,7 @@ namespace Wisteria::UI
         mainSizer->Add(datasetSizer, wxSizerFlags{}.Expand().Border());
 
         // column selection button
-        auto* colButton = new wxButton(this, wxID_ANY, _(L"Select Columns..."));
+        auto* colButton = new wxButton(this, wxID_ANY, _(L"Select Variables..."));
         mainSizer->Add(colButton, wxSizerFlags{}.Border(wxLEFT));
 
         // column labels

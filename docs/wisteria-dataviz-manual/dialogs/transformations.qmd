@@ -138,7 +138,7 @@ This is useful for breaking a grouping variable into new columns, so that each r
 
 **Dataset**: Select the dataset to pivot.
 
-**Select Columns...**: Click this button to open the [**Select Variables**](#sec-select-variables-dlg) dialog and select the following columns:
+**Select Variables...**: Click this button to open the [**Select Variables**](#sec-select-variables-dlg) dialog and select the following columns:
 
 - **ID columns**: The columns that identify a unique observation.
 - **Names from**: The categorical column whose labels will each become a new column.
@@ -170,7 +170,7 @@ This is useful for converting a dataset with one row for each observation into a
 
 **Dataset**: Select the dataset to pivot.
 
-**Select Columns...**: Click this button to open the [**Select Variables**](#sec-select-variables-dlg) dialog and select the following columns:
+**Select Variables...**: Click this button to open the [**Select Variables**](#sec-select-variables-dlg) dialog and select the following columns:
 
 - **Columns to keep**: The columns that are not pivoted.
   These are copied to the new dataset, and their values are filled in for all the new rows created from their observation.

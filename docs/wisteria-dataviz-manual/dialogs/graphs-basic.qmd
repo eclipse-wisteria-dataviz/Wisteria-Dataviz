@@ -599,7 +599,7 @@ This keeps a map with gaps from floating on the page.
 
 **Dataset**: Select the dataset holding the regions' values, or **(none)** to only draw the regions.
 
-Click `r keys("Select columns...")` to select the following columns:
+Click `r keys("Select Variables...")` to select the following columns:
 
 - **Key column**: The name of the region that each row belongs to (e.g., a state).
   It is matched against the region key field of the map file.
