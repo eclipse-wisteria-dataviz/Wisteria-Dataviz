@@ -81,9 +81,8 @@ namespace Wisteria::Analyses
                     }
                 }
         };
-        AnalysisResultTable resultTable{
-            GetDisplayTypeName(), results, {}, {}, m_numericPrecision
-        };
+        AnalysisResultTable resultTable{ GetDisplayTypeName(), results, {}, {},
+                                         m_numericPrecision,   {},      {} };
         // the cells are percentages, unless they are counts
         const bool isShowingPercentages{ m_cellValues != CrossTabValue::Count };
         for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)
@@ -97,7 +96,9 @@ namespace Wisteria::Analyses
             }
         if (m_showTotals)
             {
-            results->AddContinuousColumn(makeUniqueName(_(L"Total")));
+            const wxString totalColumnName{ makeUniqueName(_(L"Total")) };
+            results->AddContinuousColumn(totalColumnName);
+            resultTable.m_totalColumns.insert(totalColumnName);
             }
 
         // the cells, with each row's total (a count) at the end
@@ -131,6 +132,7 @@ namespace Wisteria::Analyses
             results->AddRow(Data::RowInfo{}.Categoricals({ totalRowCode }).Continuous(totals));
             // the Total row is counts
             resultTable.m_nonPercentageRows.insert(crossTab.GetRowCount());
+            resultTable.m_totalRows.insert(crossTab.GetRowCount());
             }
 
         return { std::move(resultTable) };

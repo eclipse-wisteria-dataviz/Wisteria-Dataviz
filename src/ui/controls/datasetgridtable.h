@@ -12,6 +12,7 @@
 #ifndef DATASET_GRID_TABLE_H
 #define DATASET_GRID_TABLE_H
 
+#include "../../base/colorbrewer.h"
 #include "../../data/dataset.h"
 #include <cmath>
 #include <map>
@@ -282,6 +283,38 @@ namespace Wisteria::UI
             m_percentageColumns[contColIndex] = std::move(nonPercentageRows);
             }
 
+        /// @brief Shows rows (such as totals) with a highlighted background,
+        ///     unless a cell has its own background color.
+        /// @param rows The rows (by index) to highlight.
+        void SetHighlightedRows(std::set<size_t> rows) { m_highlightedRows = std::move(rows); }
+
+        /// @brief Shows columns (such as totals) with a highlighted background,
+        ///     unless a cell has its own background color.
+        /// @param columns The grid columns (by index) to highlight.
+        void SetHighlightedColumns(std::set<size_t> columns)
+            {
+            m_highlightedColumns = std::move(columns);
+            }
+
+        /// @private
+        [[nodiscard]]
+        wxGridCellAttr* GetAttr(int row, int col, wxGridCellAttr::wxAttrKind kind) final
+            {
+            wxGridCellAttrPtr attr{ wxGridTableBase::GetAttr(row, col, kind) };
+            if (kind == wxGridCellAttr::Any && GetView() != nullptr && row >= 0 && col >= 0 &&
+                (m_highlightedRows.contains(static_cast<size_t>(row)) ||
+                 m_highlightedColumns.contains(static_cast<size_t>(col))) &&
+                (!attr || !attr->HasBackgroundColour()))
+                {
+                attr = attr ? attr->Clone() : new wxGridCellAttr;
+                // the highlight is derived from the grid's background when drawn,
+                // so that it follows the system's light or dark theme
+                attr->SetBackgroundColour(Colors::ColorContrast::ShadeOrTint(
+                    GetView()->GetDefaultCellBackgroundColour(), math_constants::tenth));
+                }
+            return attr.release();
+            }
+
       private:
         /// @brief Maps a grid column to its dataset column type and index.
         struct ColumnMapping
@@ -434,6 +467,8 @@ namespace Wisteria::UI
         std::map<size_t, wxString> m_currencySymbols;
         // the percentage columns, and the rows in them that aren't percentages
         std::map<size_t, std::set<size_t>> m_percentageColumns;
+        std::set<size_t> m_highlightedRows;
+        std::set<size_t> m_highlightedColumns;
         std::vector<ColumnMapping> m_columnOrder;
         };
 

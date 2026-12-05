@@ -2601,7 +2601,7 @@ namespace Wisteria
             return;
             }
         const auto& result = m_analyses[index.value()]->GetResults()[ref->m_tableIndex];
-        if (result.m_data == nullptr || result.m_percentageColumns.empty())
+        if (result.m_data == nullptr)
             {
             return;
             }
@@ -2631,6 +2631,44 @@ namespace Wisteria
                         std::clamp(result.m_precision.value(), 0,
                                    Data::CrossTabulation::MAX_NUMERIC_PRECISION)));
                     }
+                }
+            }
+
+        // the totals are shaded, based on the background behind the table
+        const wxColour backgroundColor{ table.GetPlotOrCanvasColor() };
+        if (!backgroundColor.IsOk() ||
+            (result.m_totalRows.empty() && result.m_totalColumns.empty()))
+            {
+            return;
+            }
+        const wxColour totalColor{ Colors::ColorContrast::ShadeOrTint(backgroundColor,
+                                                                      math_constants::tenth) };
+        for (const auto row : result.m_totalRows)
+            {
+            if (transpose)
+                {
+                table.SetColumnBackgroundColor(row + 1, totalColor);
+                }
+            else
+                {
+                table.SetRowBackgroundColor(row + 1, totalColor);
+                }
+            }
+        // the column names aren't shaded
+        const std::set<size_t> headerStops{ 0 };
+        for (size_t col = 0; col < columns.size(); ++col)
+            {
+            if (!result.m_totalColumns.contains(columns[col]))
+                {
+                continue;
+                }
+            if (transpose)
+                {
+                table.SetRowBackgroundColor(col, totalColor, headerStops);
+                }
+            else
+                {
+                table.SetColumnBackgroundColor(col, totalColor, headerStops);
                 }
             }
         }

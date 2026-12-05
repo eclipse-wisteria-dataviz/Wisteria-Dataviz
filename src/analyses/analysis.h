@@ -37,6 +37,10 @@ namespace Wisteria::Analyses
         /// @brief The decimal places that the continuous values are shown with,
         ///     or @c std::nullopt for the default.
         std::optional<int> m_precision;
+        /// @brief The rows (by index) that are totals, which are shown highlighted.
+        std::set<size_t> m_totalRows;
+        /// @brief The columns (by name) that are totals, which are shown highlighted.
+        std::set<wxString> m_totalColumns;
 
         /// @returns Whether a row's value in a column is a percentage (from 0 to 100).
         /// @param row The row's index.

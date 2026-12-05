@@ -15,6 +15,7 @@
 #include <limits>
 #include <map>
 #include <stdexcept>
+#include <utility>
 
 namespace Wisteria::Analyses
     {
@@ -292,7 +293,22 @@ namespace Wisteria::Analyses
         std::vector<Data::GroupIdType> prefix;
         addGroupRows(addGroupRows, valuesByGroup.cbegin(), valuesByGroup.cend(), 0, prefix);
 
-        return { AnalysisResultTable{ column->GetName(), results, {}, {}, std::nullopt } };
+        AnalysisResultTable resultTable{ column->GetName(), results, {}, {}, std::nullopt, {}, {} };
+        // the Total rows (subtotals and the grand total) are the ones
+        // with "Total" in a layer column
+        const auto& layerColumns = results->GetCategoricalColumns();
+        for (size_t row = 0; row < results->GetRowCount(); ++row)
+            {
+            for (size_t layer = 0; layer < layerCount; ++layer)
+                {
+                if (layerColumns[layer].GetValue(row) == totalCodes[layer])
+                    {
+                    resultTable.m_totalRows.insert(row);
+                    break;
+                    }
+                }
+            }
+        return { std::move(resultTable) };
         }
 
     //-------------------------------------------

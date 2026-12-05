@@ -637,7 +637,8 @@ namespace Wisteria
         static std::optional<AnalysisResultRef>
         GetLinkedAnalysisResult(const GraphItems::GraphItemBase& table);
 
-        /** @brief Formats the percentages in a table that shows an analysis's results.
+        /** @brief Formats the percentages and shades the totals in a table
+                that shows an analysis's results.
             @details Call this right after linking the table (see LinkToAnalysisResult()),
                 before its rows are sorted or otherwise moved.
             @param table The table.

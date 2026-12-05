@@ -38,6 +38,17 @@ wxGrid* AnalysisResultsWindow::CreateGrid(wxWindow* parent,
                 }
             }
         }
+    // the totals are highlighted
+    table->SetHighlightedRows(result.m_totalRows);
+    std::set<size_t> totalColumns;
+    for (int col = 0; col < table->GetNumberCols(); ++col)
+        {
+        if (result.m_totalColumns.contains(table->GetColLabelValue(col)))
+            {
+            totalColumns.insert(static_cast<size_t>(col));
+            }
+        }
+    table->SetHighlightedColumns(std::move(totalColumns));
     auto* grid = new wxGrid(parent, wxID_ANY);
     grid->SetDoubleBuffered(true);
     grid->GetGridWindow()->SetDoubleBuffered(true);

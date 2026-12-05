@@ -74,9 +74,8 @@ namespace Wisteria::Analyses
                     }
                 }
         };
-        AnalysisResultTable resultTable{
-            GetDisplayTypeName(), results, {}, {}, m_numericPrecision
-        };
+        AnalysisResultTable resultTable{ GetDisplayTypeName(), results, {}, {},
+                                         m_numericPrecision,   {},      {} };
         results->AddContinuousColumn(makeUniqueName(_(L"Frequency")));
         const wxString percentColumnName{ makeUniqueName(_(L"Percent")) };
         results->AddContinuousColumn(percentColumnName);
@@ -100,6 +99,7 @@ namespace Wisteria::Analyses
                                 .Categoricals({ totalRowCode })
                                 .Continuous({ static_cast<double>(grandTotal),
                                               (grandTotal > 0) ? 100.0 : 0.0 }));
+            resultTable.m_totalRows.insert(crossTab.GetRowCount());
             }
 
         return { std::move(resultTable) };
