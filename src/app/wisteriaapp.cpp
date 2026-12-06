@@ -2485,6 +2485,22 @@ wxBackstage* WisteriaApp::CreateBackstage(wxWindow* parent, wxRibbonBar* ribbon,
     exportSizer->Add(exportColumns, wxSizerFlags{ 1 }.Expand());
     exportPage->SetSizer(exportSizer);
     selectExportType(0);
+    // recolor the highlight when switching between light and dark mode
+    // (after the backstage has updated its own colors)
+    exportPage->Bind(wxEVT_SYS_COLOUR_CHANGED,
+                     [exportPage, exportBook, selectExportType](wxSysColourChangedEvent& event)
+                     {
+                         event.Skip();
+                         exportPage->CallAfter(
+                             [exportBook, selectExportType]()
+                             {
+                                 if (exportBook->GetSelection() != wxNOT_FOUND)
+                                     {
+                                     selectExportType(
+                                         static_cast<size_t>(exportBook->GetSelection()));
+                                     }
+                             });
+                     });
 
     for (const auto commandId :
          { ID_BACKSTAGE_EXPORT_GRAPH, ID_BACKSTAGE_EXPORT_DATASET, ID_BACKSTAGE_EXPORT_ANALYSIS })
