@@ -20,10 +20,14 @@
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
+#include <iterator>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
+#include <vector>
 
 /// @brief Math constants.
 namespace math_constants
@@ -482,6 +486,42 @@ class even
         return is_even(val);
         }
     };
+
+/** @brief Finds the lowest value that places in the top @p n values.
+    @details Like a race, values tied for the @p n th place all place,
+        so more than @p n values can be at or above the cutoff.\n
+    @param values The values to review. Non-finite values (e.g., NaN) are ignored.
+    @param n The number of places.
+    @returns The value of the @p n th place, or the lowest value if there are no more
+        values than places (i.e., every value places).\n
+        Empty if there are no values or places.
+    @code
+     // 3, as the 3s are tied for second place
+     const auto cutoff = top_n_cutoff(std::vector<int>{ 1, 3, 5, 3, 3 }, 2);
+    @endcode*/
+template<typename T>
+    requires std::is_arithmetic_v<T>
+[[nodiscard]]
+std::optional<T> top_n_cutoff(std::vector<T> values, const size_t n)
+    {
+    // remove any NaN (if applicable)
+    if constexpr (std::floating_point<T>)
+        {
+        std::erase_if(values, [](const T value) noexcept { return !std::isfinite(value); });
+        }
+    if (n == 0 || values.empty())
+        {
+        return std::nullopt;
+        }
+    // if less items than the requested place, then everyone is included
+    if (values.size() <= n)
+        {
+        return *std::ranges::min_element(values);
+        }
+    std::ranges::nth_element(values, std::next(values.begin(), static_cast<std::ptrdiff_t>(n - 1)),
+                             std::ranges::greater{});
+    return values[n - 1];
+    }
 
 /// @brief Geometric functions.
 namespace geometry

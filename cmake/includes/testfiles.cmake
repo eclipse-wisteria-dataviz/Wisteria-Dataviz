@@ -32,6 +32,7 @@ SET(TEST_SRC_FILES
     tagfiltertests.cpp
     textextracttests.cpp
     textimporttests.cpp
+    topncutofftests.cpp
     truncatetests.cpp
     unicodeparsetests.cpp
     xlsximporttests.cpp)
