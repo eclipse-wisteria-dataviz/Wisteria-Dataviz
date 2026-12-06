@@ -501,6 +501,18 @@ namespace Wisteria::UI
         [[nodiscard]]
         std::pair<std::optional<size_t>, std::optional<size_t>>
         FindSubItem(const wxWindowID parentId, const SideBarSubItem& subItem) const;
+        /** @brief Searches for a sub item by ID and label, but only within a specified parent item.
+            @details This is useful when sub items share an ID (e.g., different views
+                of the same data), as the label tells them apart.
+            @param parentId The parent item's ID to search within.
+            @param subItemId The ID of the sub item to search for.
+            @param label The label of the sub item to search for (case insensitive).
+            @returns If found, returns the parent's index and the subitem's index. Returns a
+                pair of @c std::nullopt otherwise.*/
+        [[nodiscard]]
+        std::pair<std::optional<size_t>, std::optional<size_t>>
+        FindSubItem(const wxWindowID parentId, const wxWindowID subItemId,
+                    const wxString& label) const;
         /** @brief Searches for a subitem by label
             @details Note that it will search within all the root-level items.
             @param label The Label of the sub item to search for.

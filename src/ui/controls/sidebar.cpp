@@ -361,6 +361,27 @@ namespace Wisteria::UI
         }
 
     //---------------------------------------------------
+    std::pair<std::optional<size_t>, std::optional<size_t>>
+    SideBar::FindSubItem(const wxWindowID parentId, const wxWindowID subItemId,
+                         const wxString& label) const
+        {
+        const auto parentIndex = FindFolder(parentId);
+        if (!parentIndex.has_value())
+            {
+            return std::make_pair(std::nullopt, std::nullopt);
+            }
+        for (size_t j = 0; j < m_folders[parentIndex.value()].m_subItems.size(); ++j)
+            {
+            if (m_folders[parentIndex.value()].m_subItems[j].m_id == subItemId &&
+                m_folders[parentIndex.value()].m_subItems[j].m_label.CmpNoCase(label) == 0)
+                {
+                return std::make_pair(parentIndex.value(), j);
+                }
+            }
+        return std::make_pair(std::nullopt, std::nullopt);
+        }
+
+    //---------------------------------------------------
     size_t SideBar::GetFolderWidth(const size_t item)
         {
         wxASSERT(item < GetFolderCount());

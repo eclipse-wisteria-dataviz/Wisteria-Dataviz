@@ -1,6 +1,6 @@
+#include "../../src/ui/controls/sidebar.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include "../../src/ui/controls/sidebar.h"
 
 using namespace Wisteria::UI;
 
@@ -113,6 +113,24 @@ TEST_CASE("Sidebar control", "[sidebar]")
         CHECK(!m_sideBar->FindSubItem(99, 5).first.has_value());
         CHECK(!m_sideBar->FindSubItem(99, 5).second.has_value());
         }
+    SECTION("Find Subitem With Parent Id And Label")
+        {
+        m_sideBar->InsertItem(0, L"first", 1, -1);
+        m_sideBar->InsertItem(1, L"second", 2, -1);
+        // subitems sharing an ID, told apart by their labels
+        CHECK(m_sideBar->InsertSubItemById(2, L"subitem", 4, -1));
+        CHECK(m_sideBar->InsertSubItemById(2, L"subitem2", 4, -1));
+        CHECK(m_sideBar->FindSubItem(2, 4, L"subitem").first.value() == 1);
+        CHECK(m_sideBar->FindSubItem(2, 4, L"subitem").second.value() == 0);
+        CHECK(m_sideBar->FindSubItem(2, 4, L"SUBITEM2").first.value() == 1);
+        CHECK(m_sideBar->FindSubItem(2, 4, L"SUBITEM2").second.value() == 1);
+        // right label, wrong ID
+        CHECK(!m_sideBar->FindSubItem(2, 5, L"subitem").second.has_value());
+        // right ID, wrong label
+        CHECK(!m_sideBar->FindSubItem(2, 4, L"subitem3").second.has_value());
+        // wrong parent ID
+        CHECK(!m_sideBar->FindSubItem(1, 4, L"subitem").first.has_value());
+        }
     SECTION("Find Subitem By Name")
         {
         m_sideBar->InsertItem(0, L"first", 1, -1);
@@ -170,7 +188,7 @@ TEST_CASE("Sidebar control", "[sidebar]")
         CHECK(m_sideBar->InsertSubItemById(2, L"subitem", 4, -1));
         // insert under the second item
         CHECK(m_sideBar->InsertSubItemById(2, L"subitem2", 5, -1));
-        m_sideBar->SelectSubItem(1,1);
+        m_sideBar->SelectSubItem(1, 1);
         CHECK(m_sideBar->GetSelectedLabel() == L"subitem2");
         CHECK(m_sideBar->GetSelectedFolder().value() == 1);
         CHECK(m_sideBar->GetSelectedFolderId().value() == 2);
@@ -178,7 +196,7 @@ TEST_CASE("Sidebar control", "[sidebar]")
         CHECK(m_sideBar->GetSelectedSubItemId().first.value() == 2);
         CHECK(m_sideBar->GetSelectedSubItemId().second.value() == 5);
         // selecting bad subitem will keep the previously selected subitem
-        m_sideBar->SelectSubItem(1,99);
+        m_sideBar->SelectSubItem(1, 99);
         CHECK(m_sideBar->GetSelectedLabel() == L"subitem2");
         CHECK(m_sideBar->GetSelectedFolder().value() == 1);
         CHECK(m_sideBar->GetSelectedFolderId().value() == 2);
@@ -186,7 +204,7 @@ TEST_CASE("Sidebar control", "[sidebar]")
         CHECK(m_sideBar->GetSelectedSubItemId().first.value() == 2);
         CHECK(m_sideBar->GetSelectedSubItemId().second.value() == 5);
         // selecting an item with no subitems should just select that item then
-        m_sideBar->SelectSubItem(0,2);
+        m_sideBar->SelectSubItem(0, 2);
         CHECK(m_sideBar->GetSelectedLabel() == L"first");
         CHECK(m_sideBar->GetSelectedFolder().value() == 0);
         CHECK(m_sideBar->GetSelectedFolderId().value() == 1);
@@ -194,7 +212,7 @@ TEST_CASE("Sidebar control", "[sidebar]")
         CHECK(!m_sideBar->GetSelectedSubItemId().first.has_value());
         CHECK(!m_sideBar->GetSelectedSubItemId().second.has_value());
         // selecting a bogus item will just be ignored
-        m_sideBar->SelectSubItem(99,2);
+        m_sideBar->SelectSubItem(99, 2);
         CHECK(m_sideBar->GetSelectedLabel() == L"first");
         CHECK(m_sideBar->GetSelectedFolder().value() == 0);
         CHECK(m_sideBar->GetSelectedFolderId().value() == 1);
@@ -211,7 +229,7 @@ TEST_CASE("Sidebar control", "[sidebar]")
         CHECK(m_sideBar->InsertSubItemById(2, L"subitem", 4, -1));
         // insert under the second item
         CHECK(m_sideBar->InsertSubItemById(2, L"subitem", 5, -1));
-        m_sideBar->SelectSubItem(1,1);
+        m_sideBar->SelectSubItem(1, 1);
         }
     SECTION("Select Subitem By Position")
         {
@@ -249,7 +267,7 @@ TEST_CASE("Sidebar control", "[sidebar]")
         // insert under the second item
         CHECK(m_sideBar->InsertSubItemById(2, L"subitem", 5, -1));
         m_sideBar->ExpandAll();
-        m_sideBar->SelectSubItem(1,1);
+        m_sideBar->SelectSubItem(1, 1);
         m_sideBar->SaveState();
         m_sideBar->DeleteAllFolders();
         m_sideBar->InsertItem(0, L"first", 1, -1);
