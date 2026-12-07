@@ -65,6 +65,7 @@ SET(WISTERIA_SRC
     ../../src/graphs/chernoffplot.cpp
     ../../src/graphs/choroplethmap.cpp
     ../../src/graphs/crawfordgraph.cpp
+    ../../src/graphs/curriculummap.cpp
     ../../src/graphs/danielsonbryan2plot.cpp
     ../../src/graphs/duboisspiralchart.cpp
     ../../src/graphs/duelingpiechart.cpp

@@ -238,45 +238,45 @@ namespace Wisteria::UI
         auto fromColumns{ m_fromColumns };
         while (true)
             {
-        using VLI = VariableSelectDlg::VariableListInfo;
-        VariableSelectDlg dlg(
-            this, columnInfo,
-            { VLI{}
-                  .Label(_(L"Columns to Keep (ID/grouping)"))
-                  .Required(true)
-                  .AcceptedTypes({ Data::Dataset::ColumnImportType::String,
-                                   Data::Dataset::ColumnImportType::Discrete,
-                                   Data::Dataset::ColumnImportType::DichotomousString,
-                                   Data::Dataset::ColumnImportType::DichotomousDiscrete })
+            using VLI = VariableSelectDlg::VariableListInfo;
+            VariableSelectDlg dlg(
+                this, columnInfo,
+                { VLI{}
+                      .Label(_(L"Columns to Keep (ID/grouping)"))
+                      .Required(true)
+                      .AcceptedTypes({ Data::Dataset::ColumnImportType::String,
+                                       Data::Dataset::ColumnImportType::Discrete,
+                                       Data::Dataset::ColumnImportType::DichotomousString,
+                                       Data::Dataset::ColumnImportType::DichotomousDiscrete })
                       .DefaultVariables(columnsToKeep),
-              VLI{}
-                  .Label(_(L"Columns to Pivot"))
-                  .Required(true)
-                  .AcceptedTypes({ Data::Dataset::ColumnImportType::Numeric,
-                                   Data::Dataset::ColumnImportType::String,
-                                   Data::Dataset::ColumnImportType::Discrete,
-                                   Data::Dataset::ColumnImportType::DichotomousString,
-                                   Data::Dataset::ColumnImportType::DichotomousDiscrete })
+                  VLI{}
+                      .Label(_(L"Columns to Pivot"))
+                      .Required(true)
+                      .AcceptedTypes({ Data::Dataset::ColumnImportType::Numeric,
+                                       Data::Dataset::ColumnImportType::String,
+                                       Data::Dataset::ColumnImportType::Discrete,
+                                       Data::Dataset::ColumnImportType::DichotomousString,
+                                       Data::Dataset::ColumnImportType::DichotomousDiscrete })
                       .DefaultVariables(fromColumns) });
 
-        if (dlg.ShowModal() != wxID_OK)
-            {
-            return;
-            }
+            if (dlg.ShowModal() != wxID_OK)
+                {
+                return;
+                }
 
             columnsToKeep = dlg.GetSelectedVariables(0);
             fromColumns = dlg.GetSelectedVariables(1);
 
-        // the columns to pivot must be all continuous or all categorical
-        const auto continuousCount =
+            // the columns to pivot must be all continuous or all categorical
+            const auto continuousCount =
                 std::ranges::count_if(fromColumns,
-                                  [&dataset](const auto& column)
-                                  {
-                                      return dataset->GetContinuousColumn(column) !=
-                                             dataset->GetContinuousColumns().cend();
-                                  });
+                                      [&dataset](const auto& column)
+                                      {
+                                          return dataset->GetContinuousColumn(column) !=
+                                                 dataset->GetContinuousColumns().cend();
+                                      });
             if (continuousCount == 0 || std::cmp_equal(continuousCount, fromColumns.size()))
-            {
+                {
                 break;
                 }
             wxMessageBox(_(L"The columns to pivot must be either all numeric or all categorical."),

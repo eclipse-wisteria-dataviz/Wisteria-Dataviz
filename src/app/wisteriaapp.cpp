@@ -194,6 +194,7 @@ const std::vector<std::pair<const wchar_t*, wxWindowID>>& WisteriaApp::GetComman
         { L"ID_NEW_WORD_CLOUD", ID_NEW_WORD_CLOUD },
         { L"ID_NEW_PROCON_ROADMAP", ID_NEW_PROCON_ROADMAP },
         { L"ID_NEW_SCALE_CHART", ID_NEW_SCALE_CHART },
+        { L"ID_NEW_CURRICULUM_MAP", ID_NEW_CURRICULUM_MAP },
         { L"ID_NEW_WCURVE", ID_NEW_WCURVE },
         { L"ID_NEW_LR_ROADMAP", ID_NEW_LR_ROADMAP },
         { L"ID_NEW_WIN_LOSS_SPARKLINE", ID_NEW_WIN_LOSS_SPARKLINE },
@@ -2831,6 +2832,10 @@ wxString WisteriaApp::GetGraphTypeString(const Wisteria::Graphs::Graph2D* graph)
         {
         return _DT(L"matrix-heatmap");
         }
+    if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::CurriculumMap)))
+        {
+        return _DT(L"curriculum-map");
+        }
     if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::ChoroplethMap)))
         {
         return _DT(L"choropleth-map");
@@ -2997,6 +3002,10 @@ wxString WisteriaApp::GetItemIconName(const Wisteria::GraphItems::GraphItemBase*
     if (item->IsKindOf(wxCLASSINFO(Wisteria::Graphs::MatrixHeatMap)))
         {
         return L"images/matrix-heatmap.svg";
+        }
+    if (item->IsKindOf(wxCLASSINFO(Wisteria::Graphs::CurriculumMap)))
+        {
+        return L"images/curriculum-map.svg";
         }
     if (item->IsKindOf(wxCLASSINFO(Wisteria::Graphs::ChoroplethMap)))
         {
@@ -3209,6 +3218,8 @@ const std::vector<Wisteria::GalleryItemInfo>& WisteriaApp::GetGalleryItemCatalog
           GalleryGroup::Survey },
         // Education
         { GalleryItemType::ScaleChart, _(L"Scale Chart"), L"images/scale.svg",
+          GalleryGroup::Education },
+        { GalleryItemType::CurriculumMap, _(L"Curriculum Map"), L"images/curriculum-map.svg",
           GalleryGroup::Education },
         // Social Sciences
         { GalleryItemType::WCurvePlot, _(L"W-Curve Plot"), L"images/wcurve.svg",

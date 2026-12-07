@@ -338,6 +338,9 @@ class WisteriaView final : public wxView
     void OnInsertScaleChart(wxCommandEvent& event);
     void EditScaleChart(const Wisteria::Graphs::Graph2D& graph, Wisteria::Canvas* canvas,
                         size_t graphRow, size_t graphCol, bool pasteAsNew = false) const;
+    void OnInsertCurriculumMap(wxCommandEvent& event);
+    void EditCurriculumMap(const Wisteria::Graphs::Graph2D& graph, Wisteria::Canvas* canvas,
+                           size_t graphRow, size_t graphCol, bool pasteAsNew = false) const;
     void OnInsertTable(wxCommandEvent& event);
     void OnInsertCatBarChart(wxCommandEvent& event);
     void EditCatBarChart(Wisteria::Graphs::Graph2D& graph, Wisteria::Canvas* canvas,

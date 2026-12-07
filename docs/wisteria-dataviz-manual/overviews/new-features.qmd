@@ -7,6 +7,7 @@
 
 - Added KPI Card
 - Added Matrix Heat Map
+- Added Curriculum Map
 - Added Descriptive Statistics
 - Added Crosstabs (i.e., two-way tables)
 - Added Frequency Tables (i.e., one-way tables)

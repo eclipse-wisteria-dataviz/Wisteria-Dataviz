@@ -35,6 +35,10 @@ namespace Wisteria
             {
             return LoadMatrixHeatMap(graphNode, canvas, currentRow, currentColumn);
             }
+        if (type.CmpNoCase(L"curriculum-map") == 0)
+            {
+            return LoadCurriculumMap(graphNode, canvas, currentRow, currentColumn);
+            }
         if (type.CmpNoCase(L"choropleth-map") == 0)
             {
             return LoadChoroplethMap(graphNode, canvas, currentRow, currentColumn);

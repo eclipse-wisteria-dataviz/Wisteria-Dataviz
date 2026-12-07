@@ -148,6 +148,10 @@
           name="Insert scale chart"
           description="Show scores against a numeric scale"
           phrases="Scale chart;Grade scale"/>
+    <item id="ID_NEW_CURRICULUM_MAP" icon="images/curriculum-map.svg"
+          name="Insert curriculum map"
+          description="Show which courses address which learning outcomes"
+          phrases="Curriculum map;Curriculum matrix;Curriculum mapping;Learning outcomes;Program learning outcomes;Introduced, reinforced, mastered;I/R/M;Accreditation;Program review;Assessment"/>
     <item id="ID_NEW_WCURVE" icon="images/wcurve.svg"
           name="Insert W-curve plot"
           description="Show responses across semesters or years"

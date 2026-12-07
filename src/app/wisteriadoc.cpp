@@ -5515,6 +5515,79 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
             node->Add(L"numeric-precision", static_cast<double>(heatmap->GetNumericPrecision()));
             }
         }
+    else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::CurriculumMap)))
+        {
+        const auto* curriculumMap = dynamic_cast<const Wisteria::Graphs::CurriculumMap*>(graph);
+        const auto defaultLevels = Wisteria::Graphs::CurriculumMap::GetDefaultLevels();
+        const bool isDefaultLevels{ std::ranges::equal(curriculumMap->GetLevels(), defaultLevels,
+                                                       [](const auto& left, const auto& right)
+                                                       {
+                                                           return left.m_code == right.m_code &&
+                                                                  left.m_label == right.m_label &&
+                                                                  left.m_color == right.m_color;
+                                                       }) };
+        if (!isDefaultLevels)
+            {
+            auto levelsArray = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_ARRAY);
+            for (const auto& level : curriculumMap->GetLevels())
+                {
+                auto levelNode = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT);
+                levelNode->Add(L"code", level.m_code);
+                if (!level.m_label.empty())
+                    {
+                    levelNode->Add(L"label", level.m_label);
+                    }
+                levelNode->Add(L"color", ColorToStr(level.m_color));
+                levelsArray->ArrayAdd(levelNode);
+                }
+            node->Add(L"levels", levelsArray);
+            }
+        if (curriculumMap->GetAssessedCode() != L"A")
+            {
+            node->Add(L"assessed-code", curriculumMap->GetAssessedCode());
+            }
+        if (!curriculumMap->IsShowingOutcomeSummary())
+            {
+            node->Add(L"show-outcome-summary", false);
+            }
+        if (curriculumMap->IsShowingCourseTotals())
+            {
+            node->Add(L"show-course-totals", true);
+            }
+        if (curriculumMap->IsShowingOutcomeTotals())
+            {
+            node->Add(L"show-outcome-totals", true);
+            }
+        if (!curriculumMap->IsShowingSequenceIssues())
+            {
+            node->Add(L"show-sequence-issues", false);
+            }
+        if (curriculumMap->GetGhostOpacity() !=
+            Wisteria::Graphs::CurriculumMap::GetDefaultGhostOpacity())
+            {
+            node->Add(L"ghost-opacity", static_cast<double>(curriculumMap->GetGhostOpacity()));
+            }
+        // showcase-courses (cached as indexed templates: showcase-courses[0], [1], ...)
+        wxString showcaseArr;
+        for (size_t i = 0;; ++i)
+            {
+            const auto val =
+                graph->GetPropertyTemplate(L"showcase-courses[" + std::to_wstring(i) + L"]");
+            if (val.empty())
+                {
+                break;
+                }
+            if (!showcaseArr.empty())
+                {
+                showcaseArr += L", ";
+                }
+            showcaseArr += L"\"" + EscapeJsonStr(val) + L"\"";
+            }
+        if (!showcaseArr.empty())
+            {
+            node->Add(L"showcase-courses", wxSimpleJSON::Create(L"[" + showcaseArr + L"]"));
+            }
+        }
     else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::WinLossSparkline)))
         {
         const auto* sparkline = dynamic_cast<const Wisteria::Graphs::WinLossSparkline*>(graph);

@@ -252,6 +252,7 @@ namespace Wisteria::UI
         bool DropStemAndLeaf(Canvas* stagingCanvas, size_t row, size_t col);
         bool DropHeatMap(Canvas* stagingCanvas, size_t row, size_t col);
         bool DropMatrixHeatMap(Canvas* stagingCanvas, size_t row, size_t col);
+        bool DropCurriculumMap(Canvas* stagingCanvas, size_t row, size_t col);
         bool DropScatterPlot(Canvas* stagingCanvas, size_t row, size_t col);
         bool DropBubblePlot(Canvas* stagingCanvas, size_t row, size_t col);
         bool DropChernoffFacesPlot(Canvas* stagingCanvas, size_t row, size_t col);

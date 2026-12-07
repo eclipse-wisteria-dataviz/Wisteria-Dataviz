@@ -18,6 +18,7 @@ SET(TEST_SRC_FILES
     crawfordgraphrendertests.cpp
     crosstabtests.cpp
     crosstabulationtests.cpp
+    curriculummaptests.cpp
     danielsonbryan2plotrendertests.cpp
     datatests.cpp
     descriptivestatisticstests.cpp

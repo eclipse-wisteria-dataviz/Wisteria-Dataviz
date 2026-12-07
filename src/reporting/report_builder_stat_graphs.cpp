@@ -580,6 +580,109 @@ namespace Wisteria
 
     //---------------------------------------------------
     std::shared_ptr<Graphs::Graph2D>
+    ReportBuilder::LoadCurriculumMap(const wxSimpleJSON::Ptr_t& graphNode, Canvas* canvas,
+                                     size_t& currentRow, size_t& currentColumn)
+        {
+        const wxString dsName = graphNode->GetProperty(L"dataset")->AsString();
+        const auto foundPos = m_datasets.find(dsName);
+        if (foundPos == m_datasets.cend() || foundPos->second == nullptr)
+            {
+            throw std::runtime_error(
+                wxString::Format(_(L"%s: dataset not found for curriculum map."), dsName).ToUTF8());
+            }
+
+        const auto variablesNode = graphNode->GetProperty(L"variables");
+        if (variablesNode->IsOk())
+            {
+            auto curriculumMap = std::make_shared<Graphs::CurriculumMap>(canvas);
+
+            // the group variables are optional
+            const auto loadOptionalVariable =
+                [this, &curriculumMap,
+                 &variablesNode](const wxString& property) -> std::optional<wxString>
+            {
+                const auto rawName = variablesNode->GetProperty(property)->AsString();
+                if (rawName.empty())
+                    {
+                    return std::nullopt;
+                    }
+                curriculumMap->SetPropertyTemplate(L"variables." + property, rawName);
+                return ExpandConstants(rawName);
+            };
+            const auto courseGroupVarName = loadOptionalVariable(L"course-group");
+            const auto outcomeGroupVarName = loadOptionalVariable(L"outcome-group");
+
+            // the levels and assessed code are applied before the data is read
+            const auto levelsNode = graphNode->GetProperty(L"levels");
+            if (levelsNode->IsOk() && levelsNode->IsValueArray())
+                {
+                std::vector<Graphs::CurriculumLevel> levels;
+                for (const auto& levelNode : levelsNode->AsNodes())
+                    {
+                    const wxString code{ ExpandConstants(
+                        levelNode->GetProperty(L"code")->AsString()) };
+                    if (code.empty())
+                        {
+                        continue;
+                        }
+                    levels.push_back(Graphs::CurriculumLevel{
+                        code, ExpandConstants(levelNode->GetProperty(L"label")->AsString()),
+                        ConvertColor(levelNode->GetProperty(L"color")) });
+                    }
+                curriculumMap->SetLevels(std::move(levels));
+                }
+            const auto assessedCodeNode = graphNode->GetProperty(L"assessed-code");
+            if (assessedCodeNode->IsOk())
+                {
+                curriculumMap->SetAssessedCode(ExpandConstants(assessedCodeNode->AsString()));
+                }
+
+            curriculumMap->SetData(
+                foundPos->second,
+                ExpandAndCache(curriculumMap.get(), L"variables.course",
+                               variablesNode->GetProperty(L"course")->AsString()),
+                ExpandAndCache(curriculumMap.get(), L"variables.outcome",
+                               variablesNode->GetProperty(L"outcome")->AsString()),
+                ExpandAndCache(curriculumMap.get(), L"variables.level",
+                               variablesNode->GetProperty(L"level")->AsString()),
+                courseGroupVarName, outcomeGroupVarName);
+
+            curriculumMap->ShowOutcomeSummary(
+                graphNode->GetProperty(L"show-outcome-summary")->AsBool(true));
+            curriculumMap->ShowCourseTotals(
+                graphNode->GetProperty(L"show-course-totals")->AsBool(false));
+            curriculumMap->ShowOutcomeTotals(
+                graphNode->GetProperty(L"show-outcome-totals")->AsBool(false));
+            curriculumMap->ShowSequenceIssues(
+                graphNode->GetProperty(L"show-sequence-issues")->AsBool(true));
+            if (graphNode->HasProperty(L"ghost-opacity"))
+                {
+                const double ghostOpacity{
+                    graphNode->GetProperty(L"ghost-opacity")
+                        ->AsDouble(Graphs::CurriculumMap::GetDefaultGhostOpacity())
+                };
+                curriculumMap->SetGhostOpacity(static_cast<uint8_t>(std::clamp(
+                    std::isfinite(ghostOpacity) ?
+                        ghostOpacity :
+                        static_cast<double>(Graphs::CurriculumMap::GetDefaultGhostOpacity()),
+                    0.0, 255.0)));
+                }
+            if (const auto showcaseNode = graphNode->GetProperty(L"showcase-courses");
+                showcaseNode->IsOk() && showcaseNode->IsValueArray())
+                {
+                curriculumMap->ShowcaseCourses(ExpandAndCache(
+                    curriculumMap.get(), L"showcase-courses", showcaseNode->AsStrings()));
+                }
+
+            LoadGraph(graphNode, canvas, currentRow, currentColumn, curriculumMap);
+            return curriculumMap;
+            }
+
+        throw std::runtime_error(_(L"Variables not defined for curriculum map.").ToUTF8());
+        }
+
+    //---------------------------------------------------
+    std::shared_ptr<Graphs::Graph2D>
     ReportBuilder::LoadBoxPlot(const wxSimpleJSON::Ptr_t& graphNode, Canvas* canvas,
                                size_t& currentRow, size_t& currentColumn)
         {

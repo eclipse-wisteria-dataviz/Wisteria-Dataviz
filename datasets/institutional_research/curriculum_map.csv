@@ -1,0 +1,23 @@
+Course,Year,Outcome,Outcome Type,Level
+COM 101,Year 1,Written Communication,Program,I
+COM 101,Year 1,Oral Communication,Program,I
+COM 101,Year 1,Critical Thinking,General Education,I
+COM 101,Year 1,Information Literacy,General Education,I
+COM 150,Year 1,Oral Communication,Program,R
+COM 150,Year 1,Critical Thinking,General Education,I
+COM 150,Year 1,Ethical Reasoning,General Education,I
+COM 210,Year 2,Written Communication,Program,R/A
+COM 210,Year 2,Research Methods,Program,I
+COM 210,Year 2,Information Literacy,General Education,R
+COM 250,Year 2,Oral Communication,Program,R/A
+COM 250,Year 2,Critical Thinking,General Education,R
+COM 250,Year 2,Ethical Reasoning,General Education,R
+COM 330,Year 3,Written Communication,Program,R
+COM 330,Year 3,Research Methods,Program,R/A
+COM 330,Year 3,Critical Thinking,General Education,R/A
+COM 330,Year 3,Information Literacy,General Education,R
+COM 495,Year 4,Written Communication,Program,M/A
+COM 495,Year 4,Oral Communication,Program,M/A
+COM 495,Year 4,Research Methods,Program,M/A
+COM 495,Year 4,Critical Thinking,General Education,M
+COM 495,Year 4,Ethical Reasoning,General Education,R

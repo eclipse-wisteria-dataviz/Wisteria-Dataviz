@@ -454,6 +454,7 @@ constexpr wxWindowID ID_NEW_PROCON_ROADMAP{ wxID_HIGHEST + 28 };
 
 // Education graphs
 constexpr wxWindowID ID_NEW_SCALE_CHART{ wxID_HIGHEST + 29 };
+constexpr wxWindowID ID_NEW_CURRICULUM_MAP{ wxID_HIGHEST + 281 };
 
 // Social Sciences graphs
 constexpr wxWindowID ID_NEW_WCURVE{ wxID_HIGHEST + 30 };

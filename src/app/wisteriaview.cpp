@@ -28,6 +28,7 @@
 #include "../ui/dialogs/editors/insertchernoffdlg.h"
 #include "../ui/dialogs/editors/insertchoroplethmapdlg.h"
 #include "../ui/dialogs/editors/insertcommonaxisdlg.h"
+#include "../ui/dialogs/editors/insertcurriculummapdlg.h"
 #include "../ui/dialogs/editors/insertduboisspiralchartdlg.h"
 #include "../ui/dialogs/editors/insertduelingpiechartdlg.h"
 #include "../ui/dialogs/editors/insertfunnelchartdlg.h"
@@ -650,6 +651,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
                   ID_NEW_WILMARTH_BRIDGE_PLOT);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertCatBarChart, this, ID_NEW_BARCHART);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertScaleChart, this, ID_NEW_SCALE_CHART);
+    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertCurriculumMap, this, ID_NEW_CURRICULUM_MAP);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnInsertTable, this, ID_NEW_TABLE);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnInsertFilteredGraph, this,
                   ID_NEW_FILTERED_GRAPH);
@@ -3922,6 +3924,8 @@ void WisteriaView::BuildGraphMenus()
 
     // Education graphs
     appendItem(m_educationGraphMenu, ID_NEW_SCALE_CHART, _(L"Scale Chart..."), L"images/scale.svg");
+    appendItem(m_educationGraphMenu, ID_NEW_CURRICULUM_MAP, _(L"Curriculum Map..."),
+               L"images/curriculum-map.svg");
 
     // Social Sciences graphs
     appendItem(m_socialGraphMenu, ID_NEW_WCURVE, _(L"W-Curve Plot..."), L"images/wcurve.svg");
@@ -5081,6 +5085,10 @@ void WisteriaView::EditGraphByType(Wisteria::Graphs::Graph2D& graph, Wisteria::C
         {
         EditMatrixHeatMap(graph, canvas, graphRow, graphCol, pasteAsNew);
         }
+    else if (graph.IsKindOf(wxCLASSINFO(Wisteria::Graphs::CurriculumMap)))
+        {
+        EditCurriculumMap(graph, canvas, graphRow, graphCol, pasteAsNew);
+        }
     else if (graph.IsKindOf(wxCLASSINFO(Wisteria::Graphs::Histogram)))
         {
         EditHistogram(graph, canvas, graphRow, graphCol, pasteAsNew);
@@ -5234,6 +5242,8 @@ const std::vector<WisteriaView::FilterableGraphType>& WisteriaView::GetFilterabl
           wxCLASSINFO(ProConRoadmap) },
         { ID_NEW_SCALE_CHART, GalleryItemType::ScaleChart, _(L"Scale Chart"),
           wxCLASSINFO(ScaleChart) },
+        { ID_NEW_CURRICULUM_MAP, GalleryItemType::CurriculumMap, _(L"Curriculum Map"),
+          wxCLASSINFO(CurriculumMap) },
         { ID_NEW_WCURVE, GalleryItemType::WCurvePlot, _(L"W-Curve Plot"), wxCLASSINFO(WCurvePlot) },
         { ID_NEW_LR_ROADMAP, GalleryItemType::LRRoadmap, _(L"Linear Regression Roadmap"),
           wxCLASSINFO(LRRoadmap) },
@@ -7179,6 +7189,82 @@ void WisteriaView::EditHistogram(const Wisteria::Graphs::Graph2D& graph, Wisteri
     try
         {
         auto plot = dlg.BuildHistogram(&graph);
+        const auto legendPlacement = dlg.GetLegendPlacement();
+
+        if (!pasteAsNew)
+            {
+            ClearGraphAndLegend(canvas, graph, graphRow, graphCol);
+            }
+
+        PlaceGraphWithLegend(canvas, plot, BuildLegend(dlg, *plot, legendPlacement),
+                             dlg.GetSelectedRow(), dlg.GetSelectedColumn(), legendPlacement);
+        }
+    catch (const std::exception& exc)
+        {
+        wxMessageBox(wxString::FromUTF8(exc.what()), _(L"Error"), wxOK | wxICON_ERROR, m_frame);
+        }
+    }
+
+//-------------------------------------------
+void WisteriaView::OnInsertCurriculumMap([[maybe_unused]] wxCommandEvent& event)
+    {
+    const UndoScope undo{ this, _(L"Insert Curriculum Map") };
+    StagedGraphCanvas staged{ this };
+
+    Wisteria::UI::InsertCurriculumMapDlg dlg(staged.Get(), &m_reportBuilder, m_frame);
+    SetDialogIcon(dlg, L"images/curriculum-map.svg");
+    SetDialogHelpTopic(dlg, L"online/dialogs/graphs-education-social-sports.html");
+    SetupGraphDestinations(dlg);
+    if (dlg.ShowModal() != wxID_OK)
+        {
+        return;
+        }
+    auto* canvas = dlg.GetDestinationCanvas();
+    SyncPageNumber(canvas);
+
+    try
+        {
+        auto plot = dlg.BuildCurriculumMap();
+        const auto legendPlacement = dlg.GetLegendPlacement();
+
+        PlaceGraphWithLegend(canvas, plot, BuildLegend(dlg, *plot, legendPlacement),
+                             dlg.GetSelectedRow(), dlg.GetSelectedColumn(), legendPlacement);
+        staged.Finalize(canvas);
+        }
+    catch (const std::exception& exc)
+        {
+        wxMessageBox(wxString::FromUTF8(exc.what()), _(L"Error"), wxOK | wxICON_ERROR, m_frame);
+        }
+    }
+
+//-------------------------------------------
+void WisteriaView::EditCurriculumMap(const Wisteria::Graphs::Graph2D& graph,
+                                     Wisteria::Canvas* canvas, const size_t graphRow,
+                                     const size_t graphCol, const bool pasteAsNew) const
+    {
+    Wisteria::UI::InsertCurriculumMapDlg dlg(
+        canvas, &m_reportBuilder, m_frame,
+        pasteAsNew ? _(L"Insert Curriculum Map") : _(L"Edit Curriculum Map"), wxID_ANY,
+        wxDefaultPosition, wxDefaultSize,
+        wxDEFAULT_DIALOG_STYLE | wxCLIP_CHILDREN | wxRESIZE_BORDER,
+        pasteAsNew ? Wisteria::UI::InsertItemDlg::EditMode::Insert :
+                     Wisteria::UI::InsertItemDlg::EditMode::Edit);
+    SetDialogIcon(dlg, L"images/curriculum-map.svg");
+    SetDialogHelpTopic(dlg, L"online/dialogs/graphs-education-social-sports.html");
+    if (!pasteAsNew)
+        {
+        dlg.SetSelectedCell(graphRow, graphCol);
+        }
+    dlg.LoadFromGraph(graph);
+
+    if (dlg.ShowModal() != wxID_OK)
+        {
+        return;
+        }
+
+    try
+        {
+        auto plot = dlg.BuildCurriculumMap(&graph);
         const auto legendPlacement = dlg.GetLegendPlacement();
 
         if (!pasteAsNew)

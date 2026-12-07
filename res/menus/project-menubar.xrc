@@ -294,6 +294,9 @@
                     <object class="wxMenuItem" name="ID_NEW_SCALE_CHART">
                         <label>Scale Chart...</label>
                     </object>
+                    <object class="wxMenuItem" name="ID_NEW_CURRICULUM_MAP">
+                        <label>Curriculum Map...</label>
+                    </object>
                 </object>
                 <object class="wxMenu" name="project_social_graphs_menu">
                     <label>Social Sciences</label>

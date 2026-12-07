@@ -24,6 +24,7 @@
 #include "insertchernoffdlg.h"
 #include "insertchoroplethmapdlg.h"
 #include "insertcommonaxisdlg.h"
+#include "insertcurriculummapdlg.h"
 #include "insertduboisspiralchartdlg.h"
 #include "insertduelingpiechartdlg.h"
 #include "insertfunnelchartdlg.h"
@@ -1046,6 +1047,8 @@ namespace Wisteria::UI
             return DropHeatMap(stagingCanvas, row, col);
         case Wisteria::GalleryItemType::MatrixHeatMap:
             return DropMatrixHeatMap(stagingCanvas, row, col);
+        case Wisteria::GalleryItemType::CurriculumMap:
+            return DropCurriculumMap(stagingCanvas, row, col);
         case Wisteria::GalleryItemType::ScatterPlot:
             return DropScatterPlot(stagingCanvas, row, col);
         case Wisteria::GalleryItemType::BubblePlot:
@@ -1436,6 +1439,33 @@ namespace Wisteria::UI
         try
             {
             auto plot = dlg.BuildMatrixHeatMap();
+            const auto legendPlacement = dlg.GetLegendPlacement();
+            PlaceGraphInGrid(stagingCanvas, plot,
+                             WisteriaView::BuildLegend(dlg, *plot, legendPlacement),
+                             dlg.GetSelectedRow(), dlg.GetSelectedColumn(), legendPlacement);
+            return true;
+            }
+        catch (const std::exception& exc)
+            {
+            wxMessageBox(wxString::FromUTF8(exc.what()), _(L"Error"), wxOK | wxICON_ERROR, this);
+            return false;
+            }
+        }
+
+    //-------------------------------------------
+    bool InsertPageDlg::DropCurriculumMap(Canvas* stagingCanvas, const size_t row, const size_t col)
+        {
+        Wisteria::UI::InsertCurriculumMapDlg dlg(stagingCanvas, m_reportBuilder, this);
+        WisteriaView::SetDialogIcon(dlg, L"images/curriculum-map.svg");
+        dlg.SetSelectedCell(row, col);
+        if (dlg.ShowModal() != wxID_OK)
+            {
+            return false;
+            }
+
+        try
+            {
+            auto plot = dlg.BuildCurriculumMap();
             const auto legendPlacement = dlg.GetLegendPlacement();
             PlaceGraphInGrid(stagingCanvas, plot,
                              WisteriaView::BuildLegend(dlg, *plot, legendPlacement),

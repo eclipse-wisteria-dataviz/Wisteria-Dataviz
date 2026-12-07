@@ -55,6 +55,88 @@ Each block has the following:
 
 \newpage
 
+## Curriculum Map {#sec-curriculum-map-dlg}
+
+*Education*
+
+A curriculum map shows which courses address which learning outcomes, and how deeply.
+It is a common tool for program review and accreditation [@allen].
+Courses run down the rows and outcomes run across the columns.
+Each cell shows the level that the course addresses the outcome at (by default, *Introduced*, *Reinforced*, or *Mastered*), and a dot marks where the outcome is assessed.
+
+Below the map, a summary row shows each outcome's highest level.
+Outcomes that never reach the highest level are outlined in red, which shows the gaps in the curriculum.
+If any cells are marked as assessed, then outcomes that are never assessed get a red ring in the corner.
+
+If the courses are grouped (e.g., by year), then the groups are read as a sequence.
+A cell gets a dashed red outline if its level is lower than a level that the outcome reached in an earlier group (e.g., *Introduced* in Year 3 after *Mastered* in Year 1).
+Courses in the same group are not compared to each other.
+
+The dataset should have one row for each course and outcome pair, with its level.
+Optional columns can group the courses and outcomes.
+For example:
+
+| Course  | Outcome               | Level | Year   |
+| :--     | :--                   | :--   | :--    |
+| COM 101 | Written Communication | I     | Year 1 |
+| COM 210 | Written Communication | R/A   | Year 2 |
+| COM 495 | Written Communication | M/A   | Year 4 |
+
+::: {.tipsection data-latex=""}
+If the curriculum map is a spreadsheet with a column for each outcome, then use [**Pivot Longer**](#sec-pivot-longer-dlg) to give it one row for each course and outcome pair.
+:::
+
+### Variables {-}
+
+**Course**: The courses, shown down the rows.
+
+**Outcome**: The learning outcomes, shown across the columns.
+
+**Level**: How deeply the course addresses the outcome.
+A value can also include the assessed code, separated by a slash (e.g., *R/A*).
+Codes are matched to the levels' codes or full names, regardless of case.
+If a course and outcome pair appears more than once, its highest level is used.
+
+**Course group** (optional): Splits the courses into groups (e.g., by year).
+
+**Outcome group** (optional): Splits the outcomes into groups (e.g., general education and program outcomes).
+
+The courses, outcomes, and groups are shown in the order that they first appear in the data.
+
+### Options {-}
+
+**Levels**: Select the codes used for the levels:
+
+- **I, R, M**: Introduced, Reinforced, and Mastered.
+- **I, D, M**: Introduced, Developed, and Mastered.
+- **I, P, D**: Introduced, Practiced, and Demonstrated [@allen].
+- **I, R, E**: Introduced, Reinforced, and Emphasized.
+- **I, R, D**: Introduced, Reinforced, and Demonstrated.
+- **I, R, P**: Introduced, Reinforced, and Proficient.
+- **1, 2, 3**: Introduced, Reinforced, and Mastered.
+
+**Assessed code**: Enter the code that marks an outcome as assessed in the level column.
+The default is *A*.
+Use a code that differs from the levels' codes and names, because a matching value is read as that level instead.
+
+**Show each outcome's highest level**: Check this option to show the summary row below the map.
+
+**Show how many courses address each outcome**: Check this option to show a row with each outcome's number of courses.
+This helps find outcomes that only one course addresses.
+
+**Show how many outcomes each course addresses**: Check this option to show a column with each course's number of outcomes.
+
+**Outline levels that are out of sequence**: Check this option to outline the cells whose level is lower than a level that the outcome reached in an earlier course group.
+This requires a **Course group** variable.
+
+**Showcase courses**: Check this option to showcase courses, and then check the courses in the list below it.
+The other courses are faded.
+The list is filled after a **Course** variable is selected.
+
+**Ghost opacity**: Enter the opacity (0-255) of the courses that are not showcased.
+
+\newpage
+
 ## W-Curve Plot {#sec-wcurve-dlg}
 
 *Social Sciences*

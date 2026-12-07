@@ -217,6 +217,8 @@ namespace Wisteria::UI
             return L"heatmap";
         case GalleryItemType::MatrixHeatMap:
             return L"matrix-heatmap";
+        case GalleryItemType::CurriculumMap:
+            return L"curriculum-map";
         case GalleryItemType::ScatterPlot:
             return L"scatterplot";
         case GalleryItemType::BubblePlot:

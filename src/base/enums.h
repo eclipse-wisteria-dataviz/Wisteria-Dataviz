@@ -904,7 +904,8 @@ namespace Wisteria
         FilteredGraph,
         IshikawaDiagram,
         RunChart,
-        MatrixHeatMap
+        MatrixHeatMap,
+        CurriculumMap
         };
     } // namespace Wisteria
 

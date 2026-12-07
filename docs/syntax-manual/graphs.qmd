@@ -640,6 +640,76 @@ For example, two high schools with the same name (one public and one private) ar
 :::
 
 ::: {.minipage data-latex="{\textwidth}"}
+## Curriculum Map {#curriculum-map-properties .unnumbered}
+
+Properties for `"curriculum-map"` nodes:
+
+- `"variables"`: An item containing the following properties:
+  - `"course"`: The categorical column whose values (the courses) are shown down the rows.
+  - `"outcome"`: The categorical column whose values (the learning outcomes) are shown across the columns.
+  - `"level"`: The categorical or continuous (with discrete values) column with the level that each course addresses its outcome at.
+    A value can contain more than one code, separated by slashes, commas, semicolons, plus signs, or spaces (e.g., `"R/A"`).
+    Include the assessed code in a value to mark where the outcome is assessed.
+  - `"course-group"`: An (optional) categorical column to group the courses by (e.g., year).
+  - `"outcome-group"`: An (optional) categorical column to group the outcomes by (e.g., general education vs. program outcomes).
+- `"levels"`: An array of the levels, ordered from lowest to highest.
+  Each level contains:
+  - `"code"`: The code used for the level in the data (e.g., `"I"`).
+  - `"label"`: The level's full name (e.g., `"Introduced"`), which is shown in the legend.
+    The data can also use this instead of the code.
+  - `"color"`: The level's color.
+
+  The default levels are `"I"` (Introduced), `"R"` (Reinforced), and `"M"` (Mastered), shaded from light to dark blue.
+- `"assessed-code"`: A string specifying the code that marks an outcome as assessed in the level column.
+  The default is `"A"`.
+  It should differ from the levels' codes and names, because a matching value is read as that level instead.
+- `"show-outcome-summary"`: A boolean specifying whether to show a row below the map with each outcome's highest level.
+  The default is `true`.
+- `"show-course-totals"`: A boolean specifying whether to show a column with how many outcomes each course addresses.
+  The default is `false`.
+- `"show-outcome-totals"`: A boolean specifying whether to show a row below the map with how many courses address each outcome.
+  The default is `false`.
+- `"show-sequence-issues"`: A boolean specifying whether to outline cells that are out of sequence.
+  The default is `true`.
+- `"showcase-courses"`: An array of strings specifying the courses to showcase.
+  The other courses are faded.
+- `"ghost-opacity"`: A number (0-255) specifying the opacity of the courses that are not showcased.
+  The default is `32`.
+- Some base properties available to [graphs](#graph-properties).
+
+The dataset should have one row for each course and outcome pair, with its level.
+Optional columns can group the courses and outcomes.
+Codes in the level column are matched to the levels' codes or labels, case insensitively.
+If a pair appears more than once, its highest level is used.
+Unknown codes are skipped and logged as a warning.
+
+In the summary row, outcomes that never reach the highest level are outlined in red.
+If the map has any assessment data, then outcomes that are never assessed get a red ring in the corner.
+
+If the courses are grouped (e.g., by year), then the groups are read as a sequence.
+A cell gets a dashed red outline if its level is lower than a level that the outcome reached in an earlier group (e.g., Introduced in Year 3 after Mastered in Year 1).
+Courses in the same group are not compared to each other.
+
+Groups are shown in the order that they first appear in the data, as are the courses and outcomes within each group.
+A spreadsheet with a column for each outcome can be converted to this layout with a `"longer"` pivot.
+
+```json
+{
+  "type": "curriculum-map",
+  "dataset": "Curriculum",
+  "variables": {
+    "course": "Course",
+    "outcome": "Outcome",
+    "level": "Level",
+    "course-group": "Year",
+    "outcome-group": "Outcome Type"
+  },
+  "show-course-totals": true
+}
+```
+:::
+
+::: {.minipage data-latex="{\textwidth}"}
 ## Histogram {#histogram-properties .unnumbered}
 
 Properties for `"histogram"` nodes:
