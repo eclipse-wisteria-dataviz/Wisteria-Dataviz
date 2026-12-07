@@ -112,7 +112,10 @@ namespace Wisteria::Data
                 These would usually be the ID and grouping columns.\n
                 These columns can be of any type, including the ID column.\n
                 Note that the output will be sorted based on the ordering of these columns.
-            @param fromColumns The continuous column(s) to pivot into longer format.
+            @param fromColumns The column(s) to pivot into longer format.
+                These must be either all continuous or all categorical.\n
+                Categorical columns are stacked into a categorical @p valuesTo column,
+                with their labels merged into one string table.
             @param namesTo The target column(s) to move the names from the @p fromColumns into.\n
                 Basically, this will be a grouping column that uses the original
                 column names as its groups.
@@ -127,7 +130,11 @@ namespace Wisteria::Data
                 will be the name of a new target column.\n
                 Leave blank (the default) to use the full name(s) of the
                 @p fromColumns as the labels.
-            @returns The pivoted dataset.*/
+            @returns The pivoted dataset.
+            @throws std::runtime_error If a column is not found or if the
+                @p fromColumns mix continuous and categorical columns.\n
+                The exception's @c what() message is UTF-8 encoded, so pass it to
+                @c wxString::FromUTF8() when formatting it for an error message.*/
         [[nodiscard]]
         static std::shared_ptr<Dataset>
         PivotLonger(const std::shared_ptr<const Dataset>& dataset,

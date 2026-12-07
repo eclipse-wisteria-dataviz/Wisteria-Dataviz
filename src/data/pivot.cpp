@@ -7,6 +7,9 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "pivot.h"
+#include <algorithm>
+#include <map>
+#include <variant>
 
 namespace Wisteria::Data
     {
@@ -377,17 +380,37 @@ namespace Wisteria::Data
         // find and catalog "from" columns
         for (const auto& fromColumn : fromColumns)
             {
-
             if (const auto foundVar = dataset->GetContinuousColumn(fromColumn);
                 foundVar != dataset->GetContinuousColumns().cend())
                 {
                 fromNamesList.emplace_back(foundVar);
                 }
+            else if (const auto foundCatVar = dataset->GetCategoricalColumn(fromColumn);
+                     foundCatVar != dataset->GetCategoricalColumns().cend())
+                {
+                fromNamesList.emplace_back(foundCatVar);
+                }
             else
                 {
                 throw std::runtime_error(
-                    wxString::Format(_(L"%s: continuous column not found."), fromColumn).ToUTF8());
+                    wxString::Format(_(L"%s: continuous or categorical column not found."),
+                                     fromColumn)
+                        .ToUTF8());
                 }
+            }
+        // the "from" columns must all be continuous or all be categorical
+        const bool isCategoricalPivot{ std::holds_alternative<CategoricalColumnConstIterator>(
+            fromNamesList.front()) };
+        if (std::ranges::any_of(fromNamesList,
+                                [isCategoricalPivot](const auto& fromName)
+                                {
+                                    return std::holds_alternative<CategoricalColumnConstIterator>(
+                                               fromName) != isCategoricalPivot;
+                                }))
+            {
+            throw std::runtime_error(
+                _(L"The columns being pivoted must be either all continuous or all categorical.")
+                    .ToUTF8());
             }
         // add target column(s) for the pivoted column name (which will become group labels)
         for (const auto& nameTo : namesTo)
@@ -398,15 +421,45 @@ namespace Wisteria::Data
                 }
             pivotedData->AddCategoricalColumn(nameTo);
             }
-        // add target column for continuous values
+        // add target column for the values, of the same type as the "from" columns
         if (valuesTo.empty())
             {
             throw std::runtime_error(_(L"'Values to' column name cannot be empty.").ToUTF8());
             }
-        pivotedData->AddContinuousColumn(valuesTo);
+        if (isCategoricalPivot)
+            {
+            pivotedData->AddCategoricalColumn(valuesTo);
+            }
+        else
+            {
+            pivotedData->AddContinuousColumn(valuesTo);
+            }
         auto valueToTarget = pivotedData->GetContinuousColumn(valuesTo);
+        auto categoricalValueToTarget = pivotedData->GetCategoricalColumn(valuesTo);
+        // the categorical values' merged string table, with labels in the order they first appear
+        // (string tables are case insensitive, so first encountered casing of word wins)
+        std::map<wxString, GroupIdType, wxStringLessNoCase> mergedLabelCodes;
+        const auto getMergedCode =
+            [&mergedLabelCodes, &categoricalValueToTarget](const wxString& label)
+        {
+            // if label new to target, add it and give it a new ID (incremented from last one)
+            const auto [foundLabel, inserted] = mergedLabelCodes.try_emplace(
+                label, static_cast<GroupIdType>(mergedLabelCodes.size()));
+            if (inserted)
+                {
+                categoricalValueToTarget->GetStringTable().insert(
+                    std::make_pair(foundLabel->second, label));
+                }
+            return foundLabel->second;
+        };
 
         pivotedData->Resize(fromColumns.size() * dataset->GetRowCount());
+        // every row's value is written below, so the merged string table starts empty
+        // (rather than with the missing-data entry that resizing adds)
+        if (isCategoricalPivot)
+            {
+            categoricalValueToTarget->GetStringTable().clear();
+            }
 
         // map the columns to keep
         for (size_t i = 0; i < columnsToKeep.size(); ++i)
@@ -500,6 +553,20 @@ namespace Wisteria::Data
                     if (srcCol != nullptr)
                         {
                         valueToTarget->SetValue(pivotDataRow, (*srcCol)->GetValue(i));
+                        }
+                    }
+                    // if categorical, recode by label into the merged string table
+                    // (a code not in the source's string table is missing data)
+                    {
+                    const auto* srcCol = std::get_if<CategoricalColumnConstIterator>(&fromName);
+                    if (srcCol != nullptr)
+                        {
+                        const auto& srcStringTable = (*srcCol)->GetStringTable();
+                        const auto foundLabel = srcStringTable.find((*srcCol)->GetValue(i));
+                        categoricalValueToTarget->SetValue(
+                            pivotDataRow,
+                            getMergedCode(foundLabel != srcStringTable.cend() ? foundLabel->second :
+                                                                                wxString{}));
                         }
                     }
                 ++pivotDataRow;

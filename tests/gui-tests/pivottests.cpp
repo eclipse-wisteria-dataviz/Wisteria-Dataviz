@@ -2,6 +2,8 @@
 #include "../../src/data/pivot.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <stdexcept>
+#include <vector>
 
 using Catch::Matchers::WithinAbs;
 using namespace Wisteria;
@@ -257,6 +259,170 @@ TEST_CASE("PivotLonger: multiple namesTo via regex split", "[Pivot][Longer]")
     CHECK(metricCol->GetValueAsLabel(3) == "M");
     CHECK(indexCol->GetValueAsLabel(3) == "2");
     CHECK_THAT(valueCol->GetValue(3), WithinAbs(11.0, 1e-9));
+    }
+
+TEST_CASE("PivotLonger: categorical columns with different string tables", "[Pivot][Longer]")
+    {
+    // Source (each column codes its labels differently):
+    //  Course  | PLO1 | PLO2
+    //  ENG 101 |  I   |  R
+    //  ENG 201 |  R/A |  I
+    //  CAP 490 |  M   |  M
+    Dataset src;
+    src.AddCategoricalColumn(L"Course",
+                             { { 0, L"ENG 101" }, { 1, L"ENG 201" }, { 2, L"CAP 490" } });
+    src.AddCategoricalColumn(L"PLO1", { { 0, L"I" }, { 1, L"R/A" }, { 2, L"M" } });
+    src.AddCategoricalColumn(L"PLO2", { { 0, L"M" }, { 1, L"R" }, { 2, L"I" } });
+    AddRow(src, { 0, 0, 1 }, {});
+    AddRow(src, { 1, 1, 2 }, {});
+    AddRow(src, { 2, 2, 0 }, {});
+
+    const auto longDS = Pivot::PivotLonger(std::make_shared<const Dataset>(src),
+                                           /*columnsToKeep*/ { L"Course" },
+                                           /*fromColumns*/ { L"PLO1", L"PLO2" },
+                                           /*namesTo*/ { L"Outcome" },
+                                           /*valuesTo*/ L"Level");
+
+    REQUIRE(longDS->GetRowCount() == 6);
+    const auto courseCol = longDS->GetCategoricalColumn(L"Course");
+    const auto outcomeCol = longDS->GetCategoricalColumn(L"Outcome");
+    const auto levelCol = longDS->GetCategoricalColumn(L"Level");
+    REQUIRE(courseCol != longDS->GetCategoricalColumns().cend());
+    REQUIRE(outcomeCol != longDS->GetCategoricalColumns().cend());
+    REQUIRE(levelCol != longDS->GetCategoricalColumns().cend());
+    // the values column is categorical, not continuous
+    CHECK(longDS->GetContinuousColumn(L"Level") == longDS->GetContinuousColumns().cend());
+
+    const std::vector<std::vector<wxString>> expected{
+        { L"ENG 101", L"PLO1", L"I" },   { L"ENG 101", L"PLO2", L"R" },
+        { L"ENG 201", L"PLO1", L"R/A" }, { L"ENG 201", L"PLO2", L"I" },
+        { L"CAP 490", L"PLO1", L"M" },   { L"CAP 490", L"PLO2", L"M" }
+    };
+    for (size_t i = 0; i < expected.size(); ++i)
+        {
+        INFO("Row " << i);
+        CHECK(courseCol->GetValueAsLabel(i) == expected[i][0]);
+        CHECK(outcomeCol->GetValueAsLabel(i) == expected[i][1]);
+        CHECK(levelCol->GetValueAsLabel(i) == expected[i][2]);
+        }
+
+    // each label appears once in the merged string table, so a label has one code
+    CHECK(levelCol->GetStringTable().size() == 4);
+    CHECK(levelCol->GetValue(0) == levelCol->GetValue(3)); // I
+    CHECK(levelCol->GetValue(4) == levelCol->GetValue(5)); // M
+    CHECK(levelCol->GetValue(0) != levelCol->GetValue(1)); // I vs. R
+    // the same source code (0) means I in PLO1 but M in PLO2, so they stay apart
+    CHECK(levelCol->GetValue(0) != levelCol->GetValue(5));
+    CHECK_FALSE(levelCol->ContainsMissingData());
+    }
+
+TEST_CASE("PivotLonger: categorical labels merge case insensitively", "[Pivot][Longer]")
+    {
+    // Source:
+    //  ID | Q1  | Q2
+    //  r1 | Yes | yes
+    //  r2 | No  | YES
+    Dataset src;
+    src.GetIdColumn().SetName(L"ID");
+    src.AddCategoricalColumn(L"Q1", { { 0, L"Yes" }, { 1, L"No" } });
+    src.AddCategoricalColumn(L"Q2", { { 0, L"yes" }, { 1, L"YES" } });
+    AddRow(src, L"r1", { 0, 0 }, {});
+    AddRow(src, L"r2", { 1, 1 }, {});
+
+    const auto longDS = Pivot::PivotLonger(std::make_shared<const Dataset>(src),
+                                           /*columnsToKeep*/ { L"ID" },
+                                           /*fromColumns*/ { L"Q1", L"Q2" },
+                                           /*namesTo*/ { L"Question" },
+                                           /*valuesTo*/ L"Answer");
+
+    REQUIRE(longDS->GetRowCount() == 4);
+    const auto answerCol = longDS->GetCategoricalColumn(L"Answer");
+    REQUIRE(answerCol != longDS->GetCategoricalColumns().cend());
+
+    // "Yes", "yes", and "YES" share one code, which keeps the first spelling
+    CHECK(answerCol->GetStringTable().size() == 2);
+    CHECK(answerCol->GetValue(0) == answerCol->GetValue(1));
+    CHECK(answerCol->GetValue(0) == answerCol->GetValue(3));
+    CHECK(answerCol->GetValue(0) != answerCol->GetValue(2));
+    CHECK(answerCol->GetValueAsLabel(1) == L"Yes");
+    CHECK(answerCol->GetValueAsLabel(3) == L"Yes");
+    CHECK(answerCol->GetValueAsLabel(2) == L"No");
+    }
+
+TEST_CASE("PivotLonger: categorical missing data", "[Pivot][Longer]")
+    {
+    // Source:
+    //  ID | Q1                         | Q2
+    //  r1 | Yes                        | (empty label)
+    //  r2 | (code not in string table) | No
+    Dataset src;
+    src.GetIdColumn().SetName(L"ID");
+    src.AddCategoricalColumn(L"Q1", { { 0, L"Yes" }, { 1, L"No" } });
+    src.AddCategoricalColumn(L"Q2", { { 0, L"No" }, { 1, L"" } });
+    AddRow(src, L"r1", { 0, 1 }, {});
+    AddRow(src, L"r2", { ColumnWithStringTable::MISSING_DATA_CODE, 0 }, {});
+
+    const auto longDS = Pivot::PivotLonger(std::make_shared<const Dataset>(src),
+                                           /*columnsToKeep*/ { L"ID" },
+                                           /*fromColumns*/ { L"Q1", L"Q2" },
+                                           /*namesTo*/ { L"Question" },
+                                           /*valuesTo*/ L"Answer");
+
+    REQUIRE(longDS->GetRowCount() == 4);
+    const auto answerCol = longDS->GetCategoricalColumn(L"Answer");
+    REQUIRE(answerCol != longDS->GetCategoricalColumns().cend());
+
+    CHECK(answerCol->GetValueAsLabel(0) == L"Yes");
+    CHECK_FALSE(answerCol->IsMissingData(0));
+    CHECK(answerCol->GetValueAsLabel(1).empty());
+    CHECK(answerCol->IsMissingData(1));
+    CHECK(answerCol->GetValueAsLabel(2).empty());
+    CHECK(answerCol->IsMissingData(2));
+    CHECK(answerCol->GetValueAsLabel(3) == L"No");
+    CHECK_FALSE(answerCol->IsMissingData(3));
+
+    // both kinds of missing data share one empty entry
+    CHECK(answerCol->GetValue(1) == answerCol->GetValue(2));
+    CHECK(answerCol->GetStringTable().size() == 3);
+    }
+
+TEST_CASE("PivotLonger: mixed and missing from columns throw", "[Pivot][Longer]")
+    {
+    Dataset src;
+    src.GetIdColumn().SetName(L"ID");
+    src.AddCategoricalColumn(L"Grade", { { 0, L"A" }, { 1, L"B" } });
+    src.AddContinuousColumn(L"Score");
+    AddRow(src, L"r1", { 0 }, { 90 });
+    AddRow(src, L"r2", { 1 }, { 80 });
+    const auto srcPtr = std::make_shared<const Dataset>(src);
+
+    SECTION("continuous and categorical")
+        {
+        CHECK_THROWS_AS(
+            Pivot::PivotLonger(srcPtr, { L"ID" }, { L"Score", L"Grade" }, { L"Measure" }, L"Value"),
+            std::runtime_error);
+        CHECK_THROWS_AS(
+            Pivot::PivotLonger(srcPtr, { L"ID" }, { L"Grade", L"Score" }, { L"Measure" }, L"Value"),
+            std::runtime_error);
+        }
+
+    SECTION("column not found")
+        {
+        CHECK_THROWS_AS(Pivot::PivotLonger(srcPtr, { L"ID" }, { L"Grade", L"Missing" },
+                                           { L"Measure" }, L"Value"),
+                        std::runtime_error);
+        }
+
+    SECTION("a single categorical column")
+        {
+        const auto longDS =
+            Pivot::PivotLonger(srcPtr, { L"ID" }, { L"Grade" }, { L"Measure" }, L"Value");
+        REQUIRE(longDS->GetRowCount() == 2);
+        const auto valueCol = longDS->GetCategoricalColumn(L"Value");
+        REQUIRE(valueCol != longDS->GetCategoricalColumns().cend());
+        CHECK(valueCol->GetValueAsLabel(0) == L"A");
+        CHECK(valueCol->GetValueAsLabel(1) == L"B");
+        }
     }
 
 TEST_CASE("PivotWider: ID collision when concatenating labels without a separator",

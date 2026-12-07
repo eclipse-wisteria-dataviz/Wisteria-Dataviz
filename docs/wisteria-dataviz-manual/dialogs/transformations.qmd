@@ -176,7 +176,9 @@ This is useful for converting a dataset with one row for each observation into a
   These are copied to the new dataset, and their values are filled in for all the new rows created from their observation.
   (These are usually the ID and grouping columns.)
   The output is sorted by these columns.
-- **Columns to pivot**: The continuous columns to pivot into the longer format.
+- **Columns to pivot**: The columns to pivot into the longer format.
+  These must be either all numeric or all categorical.
+  Categorical columns (e.g., survey answers or letter grades) are stacked into a categorical column.
 
 ### Target Columns {-}
 

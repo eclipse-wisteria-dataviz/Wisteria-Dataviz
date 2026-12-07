@@ -421,7 +421,9 @@ If pivoting longer, the following options are available:
    These will be copied to the new dataset and will have their values filled in all new rows created from each observation.
   These are usually the ID columns. \
   These columns can be of any type, including the ID column.
-- `"from-columns"`: An array of strings specifying the continuous column(s) to pivot into longer format.
+- `"from-columns"`: An array of strings specifying the column(s) to pivot into longer format. \
+  These must be either all continuous or all categorical.
+  Categorical columns are stacked into a categorical `"values-to"` column.
 - `"names-to"`: An array of strings specifying the target column(s) to move the names from the `"from-columns"` into.
 - `"values-to"`: A string specifying the column to move the values from the `"from-columns"` into.
 - `"names-pattern"`: An optional string specifying a regular expression to split the `"from-columns"` names into.

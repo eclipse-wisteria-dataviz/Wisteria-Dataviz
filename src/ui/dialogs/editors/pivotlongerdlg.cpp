@@ -7,6 +7,8 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "pivotlongerdlg.h"
+#include <algorithm>
+#include <utility>
 #include <wx/tokenzr.h>
 
 namespace Wisteria::UI
@@ -231,6 +233,11 @@ namespace Wisteria::UI
             columnInfo = BuildColumnPreviewInfo(*dataset);
             }
 
+        // the selection is only kept once it's valid, so canceling leaves the previous one
+        auto columnsToKeep{ m_columnsToKeep };
+        auto fromColumns{ m_fromColumns };
+        while (true)
+            {
         using VLI = VariableSelectDlg::VariableListInfo;
         VariableSelectDlg dlg(
             this, columnInfo,
@@ -241,24 +248,43 @@ namespace Wisteria::UI
                                    Data::Dataset::ColumnImportType::Discrete,
                                    Data::Dataset::ColumnImportType::DichotomousString,
                                    Data::Dataset::ColumnImportType::DichotomousDiscrete })
-                  .DefaultVariables(m_columnsToKeep.empty() ?
-                                        std::vector<wxString>{} :
-                                        std::vector<wxString>{ m_columnsToKeep }),
+                      .DefaultVariables(columnsToKeep),
               VLI{}
                   .Label(_(L"Columns to Pivot"))
                   .Required(true)
-                  .AcceptedTypes({ Data::Dataset::ColumnImportType::Numeric })
-                  .DefaultVariables(m_fromColumns.empty() ?
-                                        std::vector<wxString>{} :
-                                        std::vector<wxString>{ m_fromColumns }) });
+                  .AcceptedTypes({ Data::Dataset::ColumnImportType::Numeric,
+                                   Data::Dataset::ColumnImportType::String,
+                                   Data::Dataset::ColumnImportType::Discrete,
+                                   Data::Dataset::ColumnImportType::DichotomousString,
+                                   Data::Dataset::ColumnImportType::DichotomousDiscrete })
+                      .DefaultVariables(fromColumns) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
             return;
             }
 
-        m_columnsToKeep = dlg.GetSelectedVariables(0);
-        m_fromColumns = dlg.GetSelectedVariables(1);
+            columnsToKeep = dlg.GetSelectedVariables(0);
+            fromColumns = dlg.GetSelectedVariables(1);
+
+        // the columns to pivot must be all continuous or all categorical
+        const auto continuousCount =
+                std::ranges::count_if(fromColumns,
+                                  [&dataset](const auto& column)
+                                  {
+                                      return dataset->GetContinuousColumn(column) !=
+                                             dataset->GetContinuousColumns().cend();
+                                  });
+            if (continuousCount == 0 || std::cmp_equal(continuousCount, fromColumns.size()))
+            {
+                break;
+                }
+            wxMessageBox(_(L"The columns to pivot must be either all numeric or all categorical."),
+                         _(L"Mixed Column Types"), wxOK | wxICON_WARNING, this);
+            }
+
+        m_columnsToKeep = std::move(columnsToKeep);
+        m_fromColumns = std::move(fromColumns);
 
         UpdateColumnLabels();
         UpdatePreview();
