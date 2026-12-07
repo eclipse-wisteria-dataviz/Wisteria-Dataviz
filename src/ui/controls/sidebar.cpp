@@ -352,7 +352,8 @@ namespace Wisteria::UI
             {
             if (m_folders[parentIndex.value()].m_subItems[j].m_id == subItem.m_id &&
                 (m_folders[parentIndex.value()].m_subItems[j].m_iconIndex == subItem.m_iconIndex ||
-                 m_folders[parentIndex.value()].m_subItems[j].m_label == subItem.m_label))
+                 m_folders[parentIndex.value()].m_subItems[j].m_label.CmpNoCase(subItem.m_label) ==
+                     0))
                 {
                 return std::make_pair(parentIndex, j);
                 }
