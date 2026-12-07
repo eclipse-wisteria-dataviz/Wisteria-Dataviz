@@ -673,7 +673,7 @@ Properties for `"curriculum-map"` nodes:
   The default is `true`.
 - `"showcase-courses"`: An array of strings specifying the courses to showcase.
   The other courses are faded.
-- `"ghost-opacity"`: A number (0-255) specifying the opacity of the courses that are not showcased.
+- `"ghost-opacity"`: A number (0–255) specifying the opacity of the courses that are not showcased.
   The default is `32`.
 - Some base properties available to [graphs](#graph-properties).
 
