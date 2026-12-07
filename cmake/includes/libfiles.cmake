@@ -82,6 +82,7 @@ SET(WISTERIA_SRC
     src/graphs/lixgauge.cpp
     src/graphs/lixgaugegerman.cpp
     src/graphs/lrroadmap.cpp
+    src/graphs/matrixgraph2d.cpp
     src/graphs/matrixheatmap.cpp
     src/graphs/multi_series_lineplot.cpp
     src/graphs/nightingale_rose_chart.cpp

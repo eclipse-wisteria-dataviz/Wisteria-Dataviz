@@ -13,7 +13,7 @@
 #define WISTERIA_MATRIX_HEATMAP_H
 
 #include "../data/crosstab.h"
-#include "graph2d.h"
+#include "matrixgraph2d.h"
 #include <algorithm>
 
 namespace Wisteria::Graphs
@@ -115,7 +115,7 @@ namespace Wisteria::Graphs
             plot->CreateLegend(LegendOptions{}.IncludeHeader(true).PlacementHint(
                 LegendCanvasPlacementHint::RightOfGraph)));
         @endcode*/
-    class MatrixHeatMap final : public Graph2D
+    class MatrixHeatMap final : public MatrixGraph2D
         {
         wxDECLARE_DYNAMIC_CLASS(MatrixHeatMap);
         MatrixHeatMap() = default;
@@ -363,15 +363,6 @@ namespace Wisteria::Graphs
         /// @param value The value to format.
         [[nodiscard]]
         wxString FormatCellValue(double value) const;
-
-        /// @returns A label, followed by its group (if it has one).
-        /// @param label The label.
-        /// @param groupLabel The label's group, or empty if not grouped.
-        [[nodiscard]]
-        static wxString FormatCategoryLabel(const wxString& label, const wxString& groupLabel)
-            {
-            return groupLabel.empty() ? label : wxString::Format(L"%s (%s)", label, groupLabel);
-            }
 
         /// @returns Whether the cells show percentages instead of counts.
         [[nodiscard]]
