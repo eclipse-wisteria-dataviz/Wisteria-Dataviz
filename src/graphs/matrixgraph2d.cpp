@@ -214,8 +214,7 @@ namespace Wisteria::Graphs
         layout.m_columnGroupFont = FitFont(dc, groupFont, widestColumnGroupStr, drawArea.GetWidth(),
                                            maxColumnGroupSpace - padding - bracketGutter);
 
-        // the fitted fonts are usually smaller than the axis font,
-        // so only the space that the labels need with them is used
+        // the space is what the labels measure with their fitted fonts
         const auto measureFitted =
             [&fittedMeasuringLabel, &measureWidest](
                 const wxFont& font, const std::vector<wxString>& strings, const size_t firstBold)
@@ -228,25 +227,20 @@ namespace Wisteria::Graphs
         layout.m_rowGroupSpace =
             layout.m_rowGroupRuns.empty() ?
                 0 :
-                std::min(measureFitted(layout.m_rowGroupFont, rowGroupLabels, NONE_BOLD).first +
-                             padding + bracketGutter,
-                         maxRowGroupSpace);
-        layout.m_rowLabelSpace = std::min(
+                measureFitted(layout.m_rowGroupFont, rowGroupLabels, NONE_BOLD).first + padding +
+                    bracketGutter;
+        layout.m_rowLabelSpace =
             measureFitted(layout.m_rowLabelFont, layout.m_rowLabels, layout.m_rowCount).first +
-                padding,
-            maxRowLabelSpace);
+            padding;
         layout.m_columnGroupSpace =
             layout.m_columnGroupRuns.empty() ?
                 0 :
-                std::min(
-                    measureFitted(layout.m_columnGroupFont, columnGroupLabels, NONE_BOLD).second +
-                        padding + bracketGutter,
-                    maxColumnGroupSpace);
-        layout.m_columnLabelSpace = std::min(
+                measureFitted(layout.m_columnGroupFont, columnGroupLabels, NONE_BOLD).second +
+                    padding + bracketGutter;
+        layout.m_columnLabelSpace =
             measureFitted(layout.m_columnLabelFont, layout.m_columnLabels, layout.m_columnCount)
-                    .first +
-                padding,
-            maxColumnLabelSpace);
+                .first +
+            padding;
         layout.m_boxSize = calcBoxSize(layout.m_rowGroupSpace + layout.m_rowLabelSpace,
                                        layout.m_columnGroupSpace + layout.m_columnLabelSpace);
         const double boxSize{ layout.m_boxSize };
