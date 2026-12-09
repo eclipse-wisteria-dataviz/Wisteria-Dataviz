@@ -445,9 +445,10 @@ namespace Wisteria::UI
                 });
             }
 
-        // double-clicking var in the main list will move it to the first empty list on
-        // the right that accepts the selected variables' types (will do nothing if
-        // no such list is available)
+        // Double-clicking var in the main list will move it to the first empty list on
+        // the right that accepts the selected variables' types. If there are none, then
+        // it goes to the first list accepting those types that allows multiple variables
+        // (will do nothing if no such list is available).
         m_mainVarlist->Bind(
             wxEVT_LEFT_DCLICK,
             [&, this]([[maybe_unused]] wxMouseEvent&)
@@ -469,27 +470,31 @@ namespace Wisteria::UI
                     return;
                     }
 
-                for (const auto& varList : m_varLists)
+                const auto acceptsAll = [&selectedTypes](const VariableList& varList)
+                {
+                    return varList.m_acceptedTypes.empty() ||
+                           std::ranges::all_of(selectedTypes,
+                                               [&varList](const auto colType)
+                                               {
+                                                   return std::ranges::find(varList.m_acceptedTypes,
+                                                                            colType) !=
+                                                          varList.m_acceptedTypes.cend();
+                                               });
+                };
+
+                auto targetList = std::ranges::find_if(
+                    m_varLists, [&acceptsAll](const auto& varList)
+                    { return varList.m_list->GetItemCount() == 0 && acceptsAll(varList); });
+                if (targetList == m_varLists.end())
                     {
-                    if (varList.m_list->GetItemCount() != 0)
-                        {
-                        continue;
-                        }
-                    const bool acceptsAll =
-                        varList.m_acceptedTypes.empty() ||
-                        std::ranges::all_of(selectedTypes,
-                                            [&varList](const auto colType)
-                                            {
-                                                return std::ranges::find(varList.m_acceptedTypes,
-                                                                         colType) !=
-                                                       varList.m_acceptedTypes.cend();
-                                            });
-                    if (acceptsAll)
-                        {
-                        MoveSelectedVariablesBetweenLists(m_mainVarlist, varList.m_list);
-                        UpdateButtonStates();
-                        break;
-                        }
+                    targetList = std::ranges::find_if(
+                        m_varLists, [&acceptsAll](const auto& varList)
+                        { return !varList.m_singleSelection && acceptsAll(varList); });
+                    }
+                if (targetList != m_varLists.end())
+                    {
+                    MoveSelectedVariablesBetweenLists(m_mainVarlist, targetList->m_list);
+                    UpdateButtonStates();
                     }
             });
 
