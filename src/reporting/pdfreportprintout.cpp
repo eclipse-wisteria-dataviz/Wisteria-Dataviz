@@ -345,14 +345,8 @@ Wisteria::ReportPDFExport::ReportPDFExport(const std::vector<ReportExportPage>& 
                                !canvas->GetRightPrinterFooter().empty();
         const int headerStripDIPs{ hasHeader ? headerFooterStripDIPs : 0 };
         const int footerStripDIPs{ hasFooter ? headerFooterStripDIPs : 0 };
-        // the page is laid out at full size and then scaled to fit between the strips
         const int availHeightDIPs{ dipH - (headerStripDIPs + footerStripDIPs) };
-        const double contentScale{ safe_divide<double>(availHeightDIPs, dipH) };
-        const int contentLeftDIPs{ leftMargin +
-                                   static_cast<int>(dipW * (1.0 - contentScale) / 2.0) };
         const int contentTopDIPs{ topMargin + headerStripDIPs };
-
-        pdfDC.SetDeviceOrigin(contentLeftDIPs, contentTopDIPs);
 
         // save original canvas state
         const int origMinWidth = canvas->GetCanvasMinWidthDIPs();
@@ -402,6 +396,19 @@ Wisteria::ReportPDFExport::ReportPDFExport(const std::vector<ReportExportPage>& 
             {
             const wxEventBlocker blocker{ canvas };
             canvas->CalcAllSizes(pdfDC);
+
+            // A page-sized layout is scaled to fit between the strips. Otherwise, the canvas
+            // keeps its own layout, so it is scaled to fit the page and centered on it.
+            const wxSize layoutSizeDIPs{ canvas->IsFittingToPageWhenPrinting() ?
+                                             wxSize{ dipW, dipH } :
+                                             pdfDC.ToDIP(canvas->GetCanvasRect(pdfDC).GetSize()) };
+            const double contentScale{ std::min(
+                safe_divide<double>(dipW, layoutSizeDIPs.GetWidth()),
+                safe_divide<double>(availHeightDIPs, layoutSizeDIPs.GetHeight())) };
+            pdfDC.SetDeviceOrigin(
+                leftMargin + wxRound((dipW - (layoutSizeDIPs.GetWidth() * contentScale)) / 2.0),
+                contentTopDIPs +
+                    wxRound((availHeightDIPs - (layoutSizeDIPs.GetHeight() * contentScale)) / 2.0));
 
             // The DC's graphics context ignores the DC's device origin, but its transform
             // applies to the whole page (including what the DC draws). Position and scale

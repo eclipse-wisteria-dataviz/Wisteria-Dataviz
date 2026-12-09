@@ -206,15 +206,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Mat
         };
         // The font fits the highest cell value and the grand total (the widest of the totals,
         // which are drawn bold). The right column's totals are three quarters of a cell wide.
-        const wxFont valueFont{ FitFont(dc, axisFont,
-                                        FormatCellValue(m_crossTab.GetMaxCellValue()), boxSize,
-                                        boxSize) };
-        const wxFont grandTotalFont{ m_showTotals ?
-                                         FitFont(dc, axisFont,
-                                                 formatCount(m_crossTab.GetGrandTotal()),
-                                                 boxSize * math_constants::three_quarters, boxSize,
-                                                 true) :
-                                         valueFont };
+        const wxFont valueFont{ FitFont(dc, axisFont, FormatCellValue(m_crossTab.GetMaxCellValue()),
+                                        boxSize, boxSize) };
+        const wxFont grandTotalFont{
+            m_showTotals ? FitFont(dc, axisFont, formatCount(m_crossTab.GetGrandTotal()),
+                                   boxSize * math_constants::three_quarters, boxSize, true) :
+                           valueFont
+        };
         const wxFont cellLabelFont{ (grandTotalFont.GetFractionalPointSize() <
                                      valueFont.GetFractionalPointSize()) ?
                                         grandTotalFont :
