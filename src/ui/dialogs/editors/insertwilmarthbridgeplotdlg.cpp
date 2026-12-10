@@ -8,8 +8,15 @@
 
 #include "insertwilmarthbridgeplotdlg.h"
 #include "../../app/wisteriaview.h"
+#include "../../math/safe_math.h"
+#include "../../reporting/reportenumconvert.h"
 #include "../variableselectdlg.h"
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <limits>
+#include <optional>
+#include <wx/numformatter.h>
 #include <wx/valgen.h>
 
 namespace Wisteria::UI
@@ -52,8 +59,7 @@ namespace Wisteria::UI
               .m_types = labelTypes,
               .m_requirement = DataGuideRequirement::Required,
               .m_description =
-                  _(L"Identifies each observation, which is drawn as one column of cells. Rows "
-                    "sharing a label are combined into a single observation."),
+                  _(L"Identifies each observation, which is drawn as one column of cells."),
               .m_values = {},
               .m_multiple = false,
               .m_condition = wxString{},
@@ -87,14 +93,16 @@ namespace Wisteria::UI
               .m_multiple = false,
               .m_condition = wxString{},
               .m_group = wxString{} },
-            { .m_name = _(L"Intermediate Event"),
-              .m_types = flagTypes,
+            { .m_name = _(L"Intermediate Events"),
+              .m_types = periodTypes,
               .m_requirement = DataGuideRequirement::Optional,
               .m_description =
-                  _(L"Marks an event that happens partway through the study. Cells from that "
-                    L"point on are drawn in a different color."),
-              .m_values = { { L"0", _(L"Before the event") }, { L"1", _(L"After the event") } },
-              .m_multiple = false,
+                  _(L"The periods when an observation had an intermediate event partway "
+                    "through the study (e.g., a transplant), blank if never. Cells change color "
+                    "from each event onward. Select them in the order they occur. Must be the "
+                    "same type as Exit."),
+              .m_values = {},
+              .m_multiple = true,
               .m_condition = wxString{},
               .m_group = wxString{} }
         };
@@ -126,28 +134,35 @@ namespace Wisteria::UI
                                { L"R", L"1963", L"1971", L"0" } };
 
         DataGuideExample patients;
-        patients.m_title = _(L"Example: survival study with an intermediate event");
+        patients.m_title = _(L"Example: transplant survival trial");
         patients.m_columns = { { _(L"Patient"), _(L"Label") },
-                               { _(L"Start"), _(L"Entry") },
-                               { _(L"Stop"), _(L"Exit") },
-                               { _(L"Event"), _(L"Status") },
-                               { _(L"Transplant"), _(L"Intermediate Event") } };
-        patients.m_rows = {
-            { L"P01", L"0", L"49", L"1", L"0" }, { L"P02", L"0", L"5", L"1", L"0" },
-            { L"P03", L"0", L"12", L"0", L"0" }, { L"P03", L"12", L"41", L"1", L"1" },
-            { L"P04", L"0", L"36", L"0", L"0" }, { L"P05", L"0", L"8", L"0", L"0" },
-            { L"P05", L"8", L"27", L"0", L"1" }
-        };
+                               { _(L"Month"), _(L"Exit") },
+                               { _(L"Died"), _(L"Status") },
+                               { _(L"Transplant"), _(L"Intermediate Events") },
+                               { _(L"Rejection"), _(L"Intermediate Events") } };
+        patients.m_rows = { { L"P01", L"2", L"1", L"", L"" },
+                            { L"P02", L"5", L"0", L"2", L"" },
+                            { L"P03", L"6", L"1", L"1", L"4" },
+                            { L"P04", L"8", L"0", L"3", L"" } };
         guide.m_examples = { std::move(inscription), std::move(patients) };
         guide.m_missingData = {
             _(L"Label: a missing label is still drawn and counted, just with blank cells."),
             _(L"Entry: a missing value defaults to the first period."),
             _(L"Exit: a row with no exit value is left out of the statistics, but its column "
               "is still reserved in the plot. A fully empty row separates groups visually."),
-            _(L"Status: a missing value is treated as an event, not a censoring.")
+            _(L"Status: a missing value is treated as an event, not a censoring."),
+            _(L"Intermediate events: a missing value means the event never occurred.")
         };
-        guide.m_notes = { _(L"The entry and exit columns can be dates instead of numbers, as "
-                            "long as both are the same type.") };
+        guide.m_notes = {
+            _(L"The entry, exit, and intermediate event columns can be dates instead of numbers, "
+              "as long as they are all the same type."),
+            _(L"Sort the data by exit period first to get a clean, tapering shape."),
+            _(L"A study end is required when the status column has censored observations. "
+              "A censored observation still under observation at the study end is marked as "
+              "having survived, while one censored earlier is marked as lost to follow-up."),
+            _(L"The stage colors come from the color scheme: the first color is for before any "
+              "intermediate event, followed by one for each intermediate event.")
+        };
         return guide;
         }
 
@@ -197,10 +212,55 @@ namespace Wisteria::UI
         m_entryVarLabel = addVarRow(_(L"Entry:"));
         m_exitVarLabel = addVarRow(_(L"Exit:"));
         m_statusVarLabel = addVarRow(_(L"Status:"));
-        m_intermediateEventVarLabel = addVarRow(_(L"Intermediate event:"));
+        m_intermediateEventsVarLabel = addVarRow(_(L"Intermediate events:"));
 
         varsBox->Add(varGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
+
+        // study period, entered as numbers or dates to match the exit column
+        auto* periodBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Study period"));
+
+        m_numericPeriodPanel = new wxPanel(periodBox->GetStaticBox());
+        auto* numericGrid = new wxFlexGridSizer(
+            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
+        numericGrid->Add(new wxStaticText(m_numericPeriodPanel, wxID_ANY, _(L"First period:")),
+                         wxSizerFlags{}.CenterVertical());
+        numericGrid->Add(new wxTextCtrl(m_numericPeriodPanel, wxID_ANY, wxString{},
+                                        wxDefaultPosition, wxDefaultSize, 0,
+                                        wxGenericValidator{ &m_firstPeriodText }));
+        numericGrid->Add(new wxStaticText(m_numericPeriodPanel, wxID_ANY, _(L"Study end:")),
+                         wxSizerFlags{}.CenterVertical());
+        numericGrid->Add(new wxTextCtrl(m_numericPeriodPanel, wxID_ANY, wxString{},
+                                        wxDefaultPosition, wxDefaultSize, 0,
+                                        wxGenericValidator{ &m_studyEndText }));
+        m_numericPeriodPanel->SetSizer(numericGrid);
+        periodBox->Add(m_numericPeriodPanel, wxSizerFlags{}.Border());
+
+        m_datePeriodPanel = new wxPanel(periodBox->GetStaticBox());
+        auto* dateGrid = new wxFlexGridSizer(
+            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
+        dateGrid->Add(new wxStaticText(m_datePeriodPanel, wxID_ANY, _(L"First period:")),
+                      wxSizerFlags{}.CenterVertical());
+        m_firstPeriodPicker =
+            new wxDatePickerCtrl(m_datePeriodPanel, wxID_ANY, wxDefaultDateTime, wxDefaultPosition,
+                                 wxDefaultSize, wxDP_DROPDOWN | wxDP_ALLOWNONE | wxDP_SHOWCENTURY);
+        dateGrid->Add(m_firstPeriodPicker);
+        dateGrid->Add(new wxStaticText(m_datePeriodPanel, wxID_ANY, _(L"Study end:")),
+                      wxSizerFlags{}.CenterVertical());
+        m_studyEndPicker =
+            new wxDatePickerCtrl(m_datePeriodPanel, wxID_ANY, wxDefaultDateTime, wxDefaultPosition,
+                                 wxDefaultSize, wxDP_DROPDOWN | wxDP_ALLOWNONE | wxDP_SHOWCENTURY);
+        dateGrid->Add(m_studyEndPicker);
+        m_datePeriodPanel->SetSizer(dateGrid);
+        periodBox->Add(m_datePeriodPanel, wxSizerFlags{}.Border());
+        m_datePeriodPanel->Hide();
+
+        m_dataRangeHint = new wxStaticText(periodBox->GetStaticBox(), wxID_ANY, wxString{});
+        m_dataRangeHint->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
+        periodBox->Add(m_dataRangeHint, wxSizerFlags{}.Border(wxLEFT | wxRIGHT | wxBOTTOM));
+        m_dataRangeHint->Hide();
+
+        optionsSizer->Add(periodBox, wxSizerFlags{}.Border());
 
         // display options
         auto* displaySizer = new wxFlexGridSizer(
@@ -213,7 +273,7 @@ namespace Wisteria::UI
                                        fadeChoices, 0,
                                        wxGenericValidator{ &m_fadeEffectSelection }));
 
-        displaySizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Cell display:")),
+        displaySizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Observation display:")),
                           wxSizerFlags{}.CenterVertical());
         const wxArrayString anonymizeChoices{ _(L"Labels"), _(L"Dots (anonymized)") };
         displaySizer->Add(new wxChoice(optionsPage, wxID_ANY, wxDefaultPosition, wxDefaultSize,
@@ -223,29 +283,106 @@ namespace Wisteria::UI
         displaySizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Survival statistics:")),
                           wxSizerFlags{}.CenterVertical());
         const wxArrayString survivalChoices{ _(L"None"), _(L"At-risk count"),
-                                             _(L"Survival percent"), _(L"Both") };
-        displaySizer->Add(new wxChoice(optionsPage, wxID_ANY, wxDefaultPosition, wxDefaultSize,
-                                       survivalChoices, 0,
-                                       wxGenericValidator{ &m_survivalDisplaySelection }));
+                                             _(L"Survival probability"),
+                                             _(L"At-risk count and survival probability") };
+        auto* survivalChoice =
+            new wxChoice(optionsPage, wxID_ANY, wxDefaultPosition, wxDefaultSize, survivalChoices,
+                         0, wxGenericValidator{ &m_survivalDisplaySelection });
+        displaySizer->Add(survivalChoice);
 
-        displaySizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Terminal row label:")),
-                          wxSizerFlags{}.CenterVertical());
-        displaySizer->Add(new wxTextCtrl(optionsPage, wxID_ANY, wxString{}, wxDefaultPosition,
-                                         wxDefaultSize, 0,
-                                         wxGenericValidator{ &m_terminalRowLabel }));
-
-        displaySizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Intermediate event color:")),
-                          wxSizerFlags{}.CenterVertical());
-        m_intermediateEventColorPicker = new wxColourPickerCtrl(
-            optionsPage, wxID_ANY, Colors::ColorBrewer::GetColor(Colors::Color::Emerald));
-        displaySizer->Add(m_intermediateEventColorPicker, wxSizerFlags{}.CenterVertical());
+        displaySizer->AddSpacer(0);
+        m_survivalHeaderCheck = new wxCheckBox(
+            optionsPage, wxID_ANY, _(L"Show survival statistics header"), wxDefaultPosition,
+            wxDefaultSize, 0, wxGenericValidator{ &m_showSurvivalHeader });
+        m_survivalHeaderCheck->Enable(false);
+        displaySizer->Add(m_survivalHeaderCheck);
+        survivalChoice->Bind(wxEVT_CHOICE, [this](const wxCommandEvent& evt)
+                             { m_survivalHeaderCheck->Enable(evt.GetSelection() != 0); });
 
         optionsSizer->Add(displaySizer, wxSizerFlags{}.Border());
 
-        optionsSizer->Add(new wxCheckBox(optionsPage, wxID_ANY, _(L"Show censored markers"),
-                                         wxDefaultPosition, wxDefaultSize, 0,
-                                         wxGenericValidator{ &m_showCensoredMarkers }),
-                          wxSizerFlags{}.Border());
+        // labels
+        auto* labelsBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Labels"));
+        auto* labelsParent = labelsBox->GetStaticBox();
+        auto* labelsGrid = new wxFlexGridSizer(
+            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
+        // wide enough for labels like "Survived (censored)" or "Lost to follow-up"
+        const wxSize labelBoxSize{ FromDIP(wxSize{ 200, -1 }) };
+
+        labelsGrid->Add(new wxStaticText(labelsParent, wxID_ANY, _(L"Period title:")),
+                        wxSizerFlags{}.CenterVertical());
+        labelsGrid->Add(new wxTextCtrl(labelsParent, wxID_ANY, wxString{}, wxDefaultPosition,
+                                       labelBoxSize, 0, wxGenericValidator{ &m_periodTitle }));
+
+        labelsGrid->Add(new wxStaticText(labelsParent, wxID_ANY, _(L"Terminal row:")),
+                        wxSizerFlags{}.CenterVertical());
+        m_terminalRowText =
+            new wxTextCtrl(labelsParent, wxID_ANY, wxString{}, wxDefaultPosition, labelBoxSize, 0,
+                           wxGenericValidator{ &m_terminalRowLabel });
+        labelsGrid->Add(m_terminalRowText);
+
+        // the legend labels for the markers
+        const auto addMarkerLabel = [&](const wxString& caption, wxString* value)
+        {
+            auto* captionText = new wxStaticText(labelsParent, wxID_ANY, caption);
+            auto* labelText = new wxTextCtrl(labelsParent, wxID_ANY, wxString{}, wxDefaultPosition,
+                                             labelBoxSize, 0, wxGenericValidator{ value });
+            labelsGrid->Add(captionText, wxSizerFlags{}.CenterVertical());
+            labelsGrid->Add(labelText);
+            m_markerLabelControls.push_back(captionText);
+            m_markerLabelControls.push_back(labelText);
+        };
+        addMarkerLabel(_(L"Event:"), &m_eventLabel);
+        addMarkerLabel(_(L"Censored:"), &m_censoredLabel);
+        addMarkerLabel(_(L"Survived:"), &m_survivedLabel);
+
+        labelsBox->Add(labelsGrid, wxSizerFlags{}.Border());
+        optionsSizer->Add(labelsBox, wxSizerFlags{}.Border());
+
+        // markers
+        auto* markersBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Markers"));
+        auto* markersParent = markersBox->GetStaticBox();
+        m_markersBox = markersParent;
+        auto* markersGrid = new wxFlexGridSizer(
+            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
+        const auto shapeNames = GetPointShapeNames();
+
+        markersGrid->Add(new wxStaticText(markersParent, wxID_ANY, _(L"Event:")),
+                         wxSizerFlags{}.CenterVertical());
+        markersGrid->Add(new wxChoice(markersParent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                      shapeNames, 0,
+                                      wxGenericValidator{ &m_eventMarkerShapeName }));
+
+        markersGrid->Add(new wxStaticText(markersParent, wxID_ANY, _(L"Censored:")),
+                         wxSizerFlags{}.CenterVertical());
+        markersGrid->Add(new wxChoice(markersParent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                      shapeNames, 0,
+                                      wxGenericValidator{ &m_censoredMarkerShapeName }));
+
+        markersGrid->Add(new wxStaticText(markersParent, wxID_ANY, _(L"Survived:")),
+                         wxSizerFlags{}.CenterVertical());
+        markersGrid->Add(new wxChoice(markersParent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                      shapeNames, 0,
+                                      wxGenericValidator{ &m_survivedMarkerShapeName }));
+
+        markersBox->Add(markersGrid, wxSizerFlags{}.Border());
+
+        markersBox->Add(new wxCheckBox(markersParent, wxID_ANY, _(L"Show event markers"),
+                                       wxDefaultPosition, wxDefaultSize, 0,
+                                       wxGenericValidator{ &m_showEventMarkers }),
+                        wxSizerFlags{}.Border());
+
+        markersBox->Add(new wxCheckBox(markersParent, wxID_ANY, _(L"Show censored markers"),
+                                       wxDefaultPosition, wxDefaultSize, 0,
+                                       wxGenericValidator{ &m_showCensoredMarkers }),
+                        wxSizerFlags{}.Border());
+
+        markersBox->Add(new wxCheckBox(markersParent, wxID_ANY, _(L"Show survived markers"),
+                                       wxDefaultPosition, wxDefaultSize, 0,
+                                       wxGenericValidator{ &m_showSurvivedMarkers }),
+                        wxSizerFlags{}.Border());
+
+        optionsSizer->Add(markersBox, wxSizerFlags{}.Border());
 
         // bind events
         datasetChoice->Bind(wxEVT_CHOICE,
@@ -253,6 +390,9 @@ namespace Wisteria::UI
 
         varButton->Bind(wxEVT_BUTTON,
                         [this]([[maybe_unused]] wxCommandEvent&) { OnSelectVariables(); });
+
+        // set the initial enabled states (e.g., no markers until a status column is chosen)
+        UpdateVariableLabels();
 
         CreateLegendOptionsPage(false, 4);
         CreateGraphOptionsPage();
@@ -266,7 +406,7 @@ namespace Wisteria::UI
         m_exitVariable.clear();
         m_entryVariable.clear();
         m_statusVariable.clear();
-        m_intermediateEventVariable.clear();
+        m_intermediateEventVariables.clear();
         UpdateVariableLabels();
         }
 
@@ -296,17 +436,18 @@ namespace Wisteria::UI
             columnInfo = BuildColumnPreviewInfo(*dataset);
             }
 
-        const std::array<wxString, 5> currentVariables{ m_labelVariable, m_entryVariable,
-                                                        m_exitVariable, m_statusVariable,
-                                                        m_intermediateEventVariable };
+        const auto asList = [](const wxString& variable)
+        { return variable.empty() ? std::vector<wxString>{} : std::vector<wxString>{ variable }; };
+        const std::array<std::vector<wxString>, 5> currentVariables{
+            asList(m_labelVariable), asList(m_entryVariable), asList(m_exitVariable),
+            asList(m_statusVariable), m_intermediateEventVariables
+        };
         const auto parameters = GetParameters();
         std::vector<VariableSelectDlg::VariableListInfo> variableLists;
         for (size_t paramIndex = 0; paramIndex < parameters.size(); ++paramIndex)
             {
-            variableLists.push_back(MakeVariableList(
-                parameters[paramIndex], currentVariables[paramIndex].empty() ?
-                                            std::vector<wxString>{} :
-                                            std::vector<wxString>{ currentVariables[paramIndex] }));
+            variableLists.push_back(
+                MakeVariableList(parameters[paramIndex], currentVariables[paramIndex]));
             }
         VariableSelectDlg dlg(this, columnInfo, variableLists);
 
@@ -327,9 +468,7 @@ namespace Wisteria::UI
         const auto statusVars = dlg.GetSelectedVariables(3);
         m_statusVariable = statusVars.empty() ? wxString{} : statusVars.front();
 
-        const auto intermediateEventVars = dlg.GetSelectedVariables(4);
-        m_intermediateEventVariable =
-            intermediateEventVars.empty() ? wxString{} : intermediateEventVars.front();
+        m_intermediateEventVariables = dlg.GetSelectedVariables(4);
 
         UpdateVariableLabels();
         }
@@ -341,17 +480,264 @@ namespace Wisteria::UI
         m_exitVarLabel->SetLabel(m_exitVariable);
         m_entryVarLabel->SetLabel(m_entryVariable);
         m_statusVarLabel->SetLabel(m_statusVariable);
-        m_intermediateEventVarLabel->SetLabel(m_intermediateEventVariable);
+        wxString intermediateEventsText;
+        for (const auto& eventName : m_intermediateEventVariables)
+            {
+            if (!intermediateEventsText.empty())
+                {
+                intermediateEventsText += L", ";
+                }
+            intermediateEventsText += eventName;
+            }
+        m_intermediateEventsVarLabel->SetLabel(intermediateEventsText);
 
-        GetSideBarBook()->GetCurrentPage()->Layout();
+        // the plot never draws the terminal row if anything is censored
+        m_terminalRowText->Enable(!HasCensoredObservations());
+
+        // the plot only draws markers with a status column
+        const bool hasStatus = !m_statusVariable.empty();
+        m_markersBox->Enable(hasStatus);
+        for (auto* control : m_markerLabelControls)
+            {
+            control->Enable(hasStatus);
+            }
+
+        UpdatePeriodRangeControls();
         }
 
     //-------------------------------------------
-    wxColour InsertWilmarthBridgePlotDlg::GetIntermediateEventColor() const
+    bool InsertWilmarthBridgePlotDlg::HasCensoredObservations() const
         {
-        return (m_intermediateEventColorPicker != nullptr) ?
-                   m_intermediateEventColorPicker->GetColour() :
-                   Colors::ColorBrewer::GetColor(Colors::Color::Emerald);
+        const auto dataset = GetSelectedDataset();
+        if (dataset == nullptr || m_statusVariable.empty())
+            {
+            return false;
+            }
+
+        // a row without an exit value is left out of the plot
+        const auto exitContinuousCol = dataset->GetContinuousColumn(m_exitVariable);
+        const auto exitDateCol = dataset->GetDateColumn(m_exitVariable);
+        const auto isExitMissing = [&](const size_t row)
+        {
+            if (exitContinuousCol != dataset->GetContinuousColumns().cend())
+                {
+                return exitContinuousCol->IsMissingData(row);
+                }
+            if (exitDateCol != dataset->GetDateColumns().cend())
+                {
+                return exitDateCol->IsMissingData(row);
+                }
+            return false;
+        };
+
+        // same rules as the plot: 1 is an event, a missing value is an event,
+        // and any other value is a censoring
+        const auto statusContinuousCol = dataset->GetContinuousColumn(m_statusVariable);
+        const auto statusCategoricalCol = dataset->GetCategoricalColumn(m_statusVariable);
+        for (size_t i = 0; i < dataset->GetRowCount(); ++i)
+            {
+            if (isExitMissing(i))
+                {
+                continue;
+                }
+            if (statusContinuousCol != dataset->GetContinuousColumns().cend())
+                {
+                if (!statusContinuousCol->IsMissingData(i) &&
+                    !compare_doubles(statusContinuousCol->GetValue(i), 1.0))
+                    {
+                    return true;
+                    }
+                }
+            else if (statusCategoricalCol != dataset->GetCategoricalColumns().cend() &&
+                     !statusCategoricalCol->IsMissingData(i))
+                {
+                double value{ 0 };
+                if (!statusCategoricalCol->GetValueAsLabel(i).ToDouble(&value) ||
+                    !compare_doubles(value, 1.0))
+                    {
+                    return true;
+                    }
+                }
+            }
+        return false;
+        }
+
+    //-------------------------------------------
+    bool InsertWilmarthBridgePlotDlg::TransferDataToWindow()
+        {
+        if (!InsertGraphDlg::TransferDataToWindow())
+            {
+            return false;
+            }
+        m_firstPeriodPicker->SetValue(m_firstPeriodDate);
+        m_studyEndPicker->SetValue(m_studyEndDate);
+        m_survivalHeaderCheck->Enable(m_survivalDisplaySelection != 0);
+        return true;
+        }
+
+    //-------------------------------------------
+    bool InsertWilmarthBridgePlotDlg::TransferDataFromWindow()
+        {
+        if (!InsertGraphDlg::TransferDataFromWindow())
+            {
+            return false;
+            }
+        m_firstPeriodDate = m_firstPeriodPicker->GetValue();
+        m_studyEndDate = m_studyEndPicker->GetValue();
+        return true;
+        }
+
+    //-------------------------------------------
+    bool InsertWilmarthBridgePlotDlg::IsExitDateColumn() const
+        {
+        const auto dataset = GetSelectedDataset();
+        return dataset != nullptr && !m_exitVariable.empty() &&
+               dataset->GetDateColumn(m_exitVariable) != dataset->GetDateColumns().cend();
+        }
+
+    //-------------------------------------------
+    void InsertWilmarthBridgePlotDlg::UpdatePeriodRangeControls()
+        {
+        const bool usingDates = IsExitDateColumn();
+        m_numericPeriodPanel->Show(!usingDates);
+        m_datePeriodPanel->Show(usingDates);
+
+        const auto dataBounds = GetDataPeriodBounds();
+        m_dataRangeHint->SetLabel(dataBounds.has_value() ?
+                                      wxString::Format(
+                                          /* TRANSLATORS: the 1st %s and 2nd %s are the earliest and
+                                             latest periods in the data, as numbers or dates. */
+                                          _(L"Data runs from %s to %s"),
+                                          FormatPeriodValue(dataBounds->first),
+                                          FormatPeriodValue(dataBounds->second)) :
+                                      wxString{});
+        m_dataRangeHint->Show(dataBounds.has_value());
+
+        // the options page (the study period box's parent), even if it isn't the current page
+        m_dataRangeHint->GetGrandParent()->Layout();
+        }
+
+    //-------------------------------------------
+    std::optional<std::pair<double, double>>
+    InsertWilmarthBridgePlotDlg::GetDataPeriodBounds() const
+        {
+        const auto dataset = GetSelectedDataset();
+        if (dataset == nullptr || m_exitVariable.empty())
+            {
+            return std::nullopt;
+            }
+
+        // the same columns that the plot builds its periods from
+        std::vector<wxString> periodColumns{ m_exitVariable };
+        if (!m_entryVariable.empty())
+            {
+            periodColumns.push_back(m_entryVariable);
+            }
+        periodColumns.insert(periodColumns.end(), m_intermediateEventVariables.cbegin(),
+                             m_intermediateEventVariables.cend());
+
+        std::optional<std::pair<double, double>> bounds;
+        const auto includePeriod = [&bounds](const double period)
+        {
+            if (!std::isfinite(period))
+                {
+                return;
+                }
+            bounds = bounds.has_value() ? std::make_pair(std::min(bounds->first, period),
+                                                         std::max(bounds->second, period)) :
+                                          std::make_pair(period, period);
+        };
+
+        const bool usingDates = IsExitDateColumn();
+        for (const auto& columnName : periodColumns)
+            {
+            if (usingDates)
+                {
+                if (const auto dateCol = dataset->GetDateColumn(columnName);
+                    dateCol != dataset->GetDateColumns().cend())
+                    {
+                    for (const auto& dateVal : dateCol->GetValues())
+                        {
+                        if (dateVal.IsValid())
+                            {
+                            // whole days, like the plot's periods and the date pickers
+                            includePeriod(dateVal.GetDateOnly().GetJulianDayNumber());
+                            }
+                        }
+                    }
+                }
+            else if (const auto continuousCol = dataset->GetContinuousColumn(columnName);
+                     continuousCol != dataset->GetContinuousColumns().cend())
+                {
+                for (const auto& value : continuousCol->GetValues())
+                    {
+                    includePeriod(value);
+                    }
+                }
+            }
+        return bounds;
+        }
+
+    //-------------------------------------------
+    wxString InsertWilmarthBridgePlotDlg::FormatPeriodValue(const double period) const
+        {
+        if (IsExitDateColumn())
+            {
+            const wxDateTime dateVal{ period };
+            return dateVal.IsValid() ? dateVal.FormatDate() : wxString{};
+            }
+        return wxNumberFormatter::ToString(period, 6,
+                                           wxNumberFormatter::Style::Style_NoTrailingZeroes);
+        }
+
+    //-------------------------------------------
+    double InsertWilmarthBridgePlotDlg::ParsePeriod(const wxString& text)
+        {
+        double period{ std::numeric_limits<double>::quiet_NaN() };
+        if (!wxNumberFormatter::FromString(wxString{ text }.Trim(true).Trim(false), &period))
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        return period;
+        }
+
+    //-------------------------------------------
+    std::optional<std::pair<double, double>> InsertWilmarthBridgePlotDlg::GetPeriodRange() const
+        {
+        const auto range =
+            IsExitDateColumn() ?
+                std::make_pair(
+                    m_firstPeriodDate.IsValid() ? m_firstPeriodDate.GetJulianDayNumber() :
+                                                  std::numeric_limits<double>::quiet_NaN(),
+                    m_studyEndDate.IsValid() ? m_studyEndDate.GetJulianDayNumber() :
+                                               std::numeric_limits<double>::quiet_NaN()) :
+                std::make_pair(ParsePeriod(m_firstPeriodText), ParsePeriod(m_studyEndText));
+        if (!std::isfinite(range.first) && !std::isfinite(range.second))
+            {
+            return std::nullopt;
+            }
+        return range;
+        }
+
+    //-------------------------------------------
+    Icons::IconShape InsertWilmarthBridgePlotDlg::GetEventMarkerShape() const
+        {
+        return ReportEnumConvert::ConvertIcon(m_eventMarkerShapeName)
+            .value_or(Icons::IconShape::Circle);
+        }
+
+    //-------------------------------------------
+    Icons::IconShape InsertWilmarthBridgePlotDlg::GetCensoredMarkerShape() const
+        {
+        return ReportEnumConvert::ConvertIcon(m_censoredMarkerShapeName)
+            .value_or(Icons::IconShape::ProhibitedSign);
+        }
+
+    //-------------------------------------------
+    Icons::IconShape InsertWilmarthBridgePlotDlg::GetSurvivedMarkerShape() const
+        {
+        return ReportEnumConvert::ConvertIcon(m_survivedMarkerShapeName)
+            .value_or(Icons::IconShape::Circle);
         }
 
     //-------------------------------------------
@@ -411,6 +797,58 @@ namespace Wisteria::UI
             return false;
             }
 
+        if (!IsExitDateColumn())
+            {
+            const auto isBadNumber = [](const wxString& text)
+            {
+                return !wxString{ text }.Trim(true).Trim(false).empty() &&
+                       !std::isfinite(ParsePeriod(text));
+            };
+            if (isBadNumber(m_firstPeriodText) || isBadNumber(m_studyEndText))
+                {
+                wxMessageBox(_(L"The first period and study end must be numbers."),
+                             _(L"Invalid Study Period"), wxOK | wxICON_WARNING, this);
+                return false;
+                }
+            }
+
+        // the study period can only widen the data's range, never clip it
+        const auto periodRange = GetPeriodRange();
+        if (const auto dataBounds = GetDataPeriodBounds();
+            periodRange.has_value() && dataBounds.has_value())
+            {
+            if (std::isfinite(periodRange->first) &&
+                compare_doubles_greater(periodRange->first, dataBounds->first))
+                {
+                wxMessageBox(
+                    wxString::Format(_(L"The first period cannot be after the earliest period "
+                                       "in the data (%s)."),
+                                     FormatPeriodValue(dataBounds->first)),
+                    _(L"Invalid Study Period"), wxOK | wxICON_WARNING, this);
+                return false;
+                }
+            if (std::isfinite(periodRange->second) &&
+                compare_doubles_less(periodRange->second, dataBounds->second))
+                {
+                wxMessageBox(wxString::Format(_(L"The study end cannot be before the latest period "
+                                                "in the data (%s)."),
+                                              FormatPeriodValue(dataBounds->second)),
+                             _(L"Invalid Study Period"), wxOK | wxICON_WARNING, this);
+                return false;
+                }
+            }
+
+        // without a study end, a censored observation on the last exit value in the data
+        // can't be told apart from one that survived the study
+        if ((!periodRange.has_value() || !std::isfinite(periodRange->second)) &&
+            HasCensoredObservations())
+            {
+            wxMessageBox(_(L"Please enter the study end. It is needed to tell observations that "
+                           "survived the study apart from ones lost to follow-up."),
+                         _(L"Study End Not Specified"), wxOK | wxICON_WARNING, this);
+            return false;
+            }
+
         if (!ValidateColorScheme())
             {
             return false;
@@ -439,12 +877,56 @@ namespace Wisteria::UI
         m_exitVariable = bridgePlot->GetExitColumnName();
         m_entryVariable = bridgePlot->GetEntryColumnName();
         m_statusVariable = bridgePlot->GetStatusColumnName();
-        m_intermediateEventVariable = bridgePlot->GetIntermediateEventColumnName();
+        m_intermediateEventVariables = bridgePlot->GetIntermediateEventColumnNames();
         UpdateVariableLabels();
 
-        if (m_intermediateEventColorPicker != nullptr)
+        // show a label's original text (with its constants) if it had any
+        const auto labelOrTemplate = [bridgePlot](const wxString& key, const wxString& label)
+        {
+            const auto tmpl = bridgePlot->GetPropertyTemplate(key);
+            return tmpl.empty() ? label : tmpl;
+        };
+        m_eventLabel = labelOrTemplate(L"event-label", bridgePlot->GetEventLabel());
+        m_censoredLabel = labelOrTemplate(L"censored-label", bridgePlot->GetCensoredLabel());
+        m_showEventMarkers = bridgePlot->IsShowingEventMarkers();
+        m_eventMarkerShapeName =
+            ReportEnumConvert::ConvertIconToString(bridgePlot->GetEventMarkerShape())
+                .value_or(m_eventMarkerShapeName);
+        m_censoredMarkerShapeName =
+            ReportEnumConvert::ConvertIconToString(bridgePlot->GetCensoredMarkerShape())
+                .value_or(m_censoredMarkerShapeName);
+        m_survivedLabel = labelOrTemplate(L"survived-label", bridgePlot->GetSurvivedLabel());
+        m_showSurvivedMarkers = bridgePlot->IsShowingSurvivedMarkers();
+        m_survivedMarkerShapeName =
+            ReportEnumConvert::ConvertIconToString(bridgePlot->GetSurvivedMarkerShape())
+                .value_or(m_survivedMarkerShapeName);
+
+        // study period, as numbers or dates to match the exit column
+        m_firstPeriodText.clear();
+        m_studyEndText.clear();
+        m_firstPeriodDate = wxDefaultDateTime;
+        m_studyEndDate = wxDefaultDateTime;
+        if (const auto& periodRange = bridgePlot->GetPeriodRange(); periodRange.has_value())
             {
-            m_intermediateEventColorPicker->SetColour(bridgePlot->GetIntermediateEventColor());
+            const auto toText = [](const double period)
+            {
+                return std::isfinite(period) ?
+                           wxNumberFormatter::ToString(
+                               period, 6, wxNumberFormatter::Style::Style_NoTrailingZeroes) :
+                           wxString{};
+            };
+            const auto toDate = [](const double period)
+            { return std::isfinite(period) ? wxDateTime{ period } : wxDefaultDateTime; };
+            if (bridgePlot->IsUsingDateColumns())
+                {
+                m_firstPeriodDate = toDate(periodRange->first);
+                m_studyEndDate = toDate(periodRange->second);
+                }
+            else
+                {
+                m_firstPeriodText = toText(periodRange->first);
+                m_studyEndText = toText(periodRange->second);
+                }
             }
 
         // display options
@@ -480,11 +962,15 @@ namespace Wisteria::UI
             break;
             }
 
+        m_showSurvivalHeader = bridgePlot->IsShowingSurvivalHeader();
         m_showCensoredMarkers = bridgePlot->IsShowingCensoredMarkers();
 
         const auto terminalRowTmpl = bridgePlot->GetPropertyTemplate(L"terminal-row-label");
         m_terminalRowLabel =
             terminalRowTmpl.empty() ? bridgePlot->GetTerminalRowLabel() : terminalRowTmpl;
+
+        const auto periodTitleTmpl = bridgePlot->GetPropertyTemplate(L"period-title");
+        m_periodTitle = periodTitleTmpl.empty() ? bridgePlot->GetPeriodTitle() : periodTitleTmpl;
 
         TransferDataToWindow();
         }
@@ -501,27 +987,71 @@ namespace Wisteria::UI
         ApplyGraphOptions(*plot);
         ApplyPageOptions(*plot);
 
+        const auto* oldPlot = dynamic_cast<const Graphs::WilmarthBridgePlot*>(oldGraph);
+        // the dialog does not edit these, so keep the ones from the plot being edited,
+        // matched by column name (a new column falls back to its name in the legend)
+        if (oldPlot != nullptr)
+            {
+            const auto& oldColumns = oldPlot->GetIntermediateEventColumnNames();
+            const auto& oldLabels = oldPlot->GetIntermediateEventLabels();
+            std::vector<wxString> labels;
+            labels.reserve(GetIntermediateEventVariables().size());
+            for (const auto& column : GetIntermediateEventVariables())
+                {
+                const auto oldPos = std::ranges::find(oldColumns, column);
+                const auto oldIndex =
+                    static_cast<size_t>(std::distance(oldColumns.cbegin(), oldPos));
+                if (oldPos == oldColumns.cend() || oldIndex >= oldLabels.size())
+                    {
+                    labels.emplace_back();
+                    continue;
+                    }
+                // the label's original text (with its constants) moves with it
+                const auto labelTmpl = oldPlot->GetPropertyTemplate(
+                    wxString::Format(L"intermediate-event-labels[%zu]", oldIndex));
+                if (!labelTmpl.empty())
+                    {
+                    plot->SetPropertyTemplate(
+                        wxString::Format(L"intermediate-event-labels[%zu]", labels.size()),
+                        labelTmpl);
+                    }
+                labels.push_back(oldLabels[oldIndex]);
+                }
+            plot->SetIntermediateEventLabels(std::move(labels));
+            }
+
+        // set before the data, so that its study end check sees the range
+        plot->SetPeriodRange(GetPeriodRange());
+
         plot->SetData(GetSelectedDataset(), GetLabelVariable(), GetExitVariable(),
                       (GetEntryVariable().empty() ? std::nullopt :
                                                     std::optional<wxString>(GetEntryVariable())),
                       (GetStatusVariable().empty() ? std::nullopt :
                                                      std::optional<wxString>(GetStatusVariable())),
-                      (GetIntermediateEventVariable().empty() ?
-                           std::nullopt :
-                           std::optional<wxString>(GetIntermediateEventVariable())));
+                      GetIntermediateEventVariables());
 
         plot->SetFadeEffect(GetFadeEffect());
         plot->SetAnonymize(GetAnonymize());
         plot->SetSurvivalDisplay(GetSurvivalDisplay());
         plot->ShowCensoredMarkers(IsShowingCensoredMarkers());
-        plot->ShowTerminalRow(GetTerminalRowLabel());
-        plot->SetIntermediateEventColor(GetIntermediateEventColor());
+        plot->ShowEventMarkers(IsShowingEventMarkers());
+        plot->SetEventMarkerShape(GetEventMarkerShape());
+        plot->SetCensoredMarkerShape(GetCensoredMarkerShape());
+        plot->SetSurvivedMarkerShape(GetSurvivedMarkerShape());
+        plot->ShowSurvivedMarkers(IsShowingSurvivedMarkers());
+        plot->SetEventLabel(ExpandVariable(GetEventLabel()));
+        plot->SetCensoredLabel(ExpandVariable(GetCensoredLabel()));
+        plot->SetSurvivedLabel(ExpandVariable(GetSurvivedLabel()));
+        plot->ShowTerminalRow(ExpandVariable(GetTerminalRowLabel()));
+        // keep the labels' original text (with any constants) for saving
+        plot->SetPropertyTemplate(L"event-label", GetEventLabel());
+        plot->SetPropertyTemplate(L"censored-label", GetCensoredLabel());
+        plot->SetPropertyTemplate(L"survived-label", GetSurvivedLabel());
 
         if (oldGraph != nullptr)
             {
             ApplyAxisOverrides(*plot);
 
-            const auto* oldPlot = dynamic_cast<const Graphs::WilmarthBridgePlot*>(oldGraph);
             WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"dataset",
                                                GetSelectedDatasetName(),
                                                oldGraph->GetPropertyTemplate(L"dataset"));
@@ -543,12 +1073,21 @@ namespace Wisteria::UI
                     *oldGraph, *plot, L"variables.status", GetStatusVariable(),
                     oldPlot != nullptr ? oldPlot->GetStatusColumnName() : wxString{});
                 }
-            if (!GetIntermediateEventVariable().empty())
+            const auto& intermediateEventVars = GetIntermediateEventVariables();
+            const auto oldIntermediateEventName = [oldPlot](const size_t index)
+            {
+                if (oldPlot == nullptr ||
+                    index >= oldPlot->GetIntermediateEventColumnNames().size())
+                    {
+                    return wxString{};
+                    }
+                return oldPlot->GetIntermediateEventColumnNames()[index];
+            };
+            for (size_t i = 0; i < intermediateEventVars.size(); ++i)
                 {
-                WisteriaView::CarryForwardProperty(
-                    *oldGraph, *plot, L"variables.intermediate-event",
-                    GetIntermediateEventVariable(),
-                    oldPlot != nullptr ? oldPlot->GetIntermediateEventColumnName() : wxString{});
+                const auto key = wxString::Format(L"variables.intermediate-events[%zu]", i);
+                WisteriaView::CarryForwardProperty(*oldGraph, *plot, key, intermediateEventVars[i],
+                                                   oldIntermediateEventName(i));
                 }
             if (!GetTerminalRowLabel().empty())
                 {
@@ -570,15 +1109,25 @@ namespace Wisteria::UI
                 {
                 plot->SetPropertyTemplate(L"variables.status", GetStatusVariable());
                 }
-            if (!GetIntermediateEventVariable().empty())
+            const auto& intermediateEventVars = GetIntermediateEventVariables();
+            for (size_t i = 0; i < intermediateEventVars.size(); ++i)
                 {
-                plot->SetPropertyTemplate(L"variables.intermediate-event",
-                                          GetIntermediateEventVariable());
+                plot->SetPropertyTemplate(
+                    wxString::Format(L"variables.intermediate-events[%zu]", i),
+                    intermediateEventVars[i]);
                 }
             if (!GetTerminalRowLabel().empty())
                 {
                 plot->SetPropertyTemplate(L"terminal-row-label", GetTerminalRowLabel());
                 }
+            }
+
+        // set after the axis overrides, which carry forward the edited plot's axis headers
+        plot->SetPeriodTitle(ExpandVariable(GetPeriodTitle()));
+        plot->ShowSurvivalHeader(IsShowingSurvivalHeader());
+        if (!GetPeriodTitle().empty())
+            {
+            plot->SetPropertyTemplate(L"period-title", GetPeriodTitle());
             }
 
         return plot;

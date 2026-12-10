@@ -924,6 +924,39 @@ namespace Wisteria
 
         auto bridgePlot = std::make_shared<Graphs::WilmarthBridgePlot>(canvas);
 
+        // stage colors (one more than the number of intermediate events)
+        bridgePlot->SetColorScheme(LoadGraphColorScheme(graphNode));
+
+        // set before the data, so that its study end check sees the range
+        if (const auto periodRangeNode = graphNode->GetProperty(L"period-range");
+            periodRangeNode->IsOk())
+            {
+            // each end is a number, a date string, or null (use the data's own first/last period)
+            const auto toPeriod = [](const wxSimpleJSON::Ptr_t& valueNode)
+            {
+                if (valueNode->IsValueNumber())
+                    {
+                    return valueNode->AsDouble();
+                    }
+                if (valueNode->IsValueString())
+                    {
+                    wxDateTime dateVal;
+                    wxString::const_iterator parseEnd;
+                    if (dateVal.ParseDate(valueNode->AsString(), &parseEnd) && dateVal.IsValid())
+                        {
+                        return dateVal.GetJulianDayNumber();
+                        }
+                    }
+                return std::numeric_limits<double>::quiet_NaN();
+            };
+            const auto rangeNodes = periodRangeNode->AsNodes();
+            if (rangeNodes.size() == 2)
+                {
+                bridgePlot->SetPeriodRange(
+                    std::make_pair(toPeriod(rangeNodes[0]), toPeriod(rangeNodes[1])));
+                }
+            }
+
         bridgePlot->SetData(
             foundPos->second,
             ExpandAndCache(bridgePlot.get(), L"variables.label",
@@ -940,14 +973,70 @@ namespace Wisteria
                      ExpandAndCache(bridgePlot.get(), L"variables.status",
                                     variablesNode->GetProperty(L"status")->AsString())) :
                  std::nullopt),
-            (variablesNode->HasProperty(L"intermediate-event") ?
-                 std::optional<wxString>(ExpandAndCache(
-                     bridgePlot.get(), L"variables.intermediate-event",
-                     variablesNode->GetProperty(L"intermediate-event")->AsString())) :
-                 std::nullopt));
+            ExpandAndCache(bridgePlot.get(), L"variables.intermediate-events",
+                           variablesNode->GetProperty(L"intermediate-events")->AsStrings()));
 
-        bridgePlot->SetIntermediateEventColor(
-            ConvertColor(graphNode->GetProperty(L"intermediate-event-color")));
+        if (const auto intermediateEventLabelsNode =
+                graphNode->GetProperty(L"intermediate-event-labels");
+            intermediateEventLabelsNode->IsOk())
+            {
+            bridgePlot->SetIntermediateEventLabels(
+                ExpandAndCache(bridgePlot.get(), L"intermediate-event-labels",
+                               intermediateEventLabelsNode->AsStrings()));
+            }
+
+        if (graphNode->HasProperty(L"event-label"))
+            {
+            bridgePlot->SetEventLabel(
+                ExpandAndCache(bridgePlot.get(), L"event-label",
+                               graphNode->GetProperty(L"event-label")->AsString()));
+            }
+
+        if (graphNode->HasProperty(L"censored-label"))
+            {
+            bridgePlot->SetCensoredLabel(
+                ExpandAndCache(bridgePlot.get(), L"censored-label",
+                               graphNode->GetProperty(L"censored-label")->AsString()));
+            }
+
+        if (graphNode->HasProperty(L"survived-label"))
+            {
+            bridgePlot->SetSurvivedLabel(
+                ExpandAndCache(bridgePlot.get(), L"survived-label",
+                               graphNode->GetProperty(L"survived-label")->AsString()));
+            }
+
+        if (const auto shape = ReportEnumConvert::ConvertIcon(
+                graphNode->GetProperty(L"survived-marker-shape")->AsString());
+            shape.has_value())
+            {
+            bridgePlot->SetSurvivedMarkerShape(shape.value());
+            }
+
+        if (graphNode->HasProperty(L"show-survived-markers"))
+            {
+            bridgePlot->ShowSurvivedMarkers(
+                graphNode->GetProperty(L"show-survived-markers")->AsBool());
+            }
+
+        if (const auto shape = ReportEnumConvert::ConvertIcon(
+                graphNode->GetProperty(L"event-marker-shape")->AsString());
+            shape.has_value())
+            {
+            bridgePlot->SetEventMarkerShape(shape.value());
+            }
+
+        if (const auto shape = ReportEnumConvert::ConvertIcon(
+                graphNode->GetProperty(L"censored-marker-shape")->AsString());
+            shape.has_value())
+            {
+            bridgePlot->SetCensoredMarkerShape(shape.value());
+            }
+
+        if (graphNode->HasProperty(L"show-event-markers"))
+            {
+            bridgePlot->ShowEventMarkers(graphNode->GetProperty(L"show-event-markers")->AsBool());
+            }
 
         if (const auto fadeEffect = ReportEnumConvert::ConvertWilmarthBridgeFadeEffect(
                 graphNode->GetProperty(L"fade-effect")->AsString());
@@ -970,6 +1059,12 @@ namespace Wisteria
             bridgePlot->SetSurvivalDisplay(survivalDisplay.value());
             }
 
+        if (graphNode->HasProperty(L"show-survival-header"))
+            {
+            bridgePlot->ShowSurvivalHeader(
+                graphNode->GetProperty(L"show-survival-header")->AsBool());
+            }
+
         if (graphNode->HasProperty(L"show-censored-markers"))
             {
             bridgePlot->ShowCensoredMarkers(
@@ -981,6 +1076,13 @@ namespace Wisteria
             bridgePlot->ShowTerminalRow(
                 ExpandAndCache(bridgePlot.get(), L"terminal-row-label",
                                graphNode->GetProperty(L"terminal-row-label")->AsString()));
+            }
+
+        if (graphNode->HasProperty(L"period-title"))
+            {
+            bridgePlot->SetPeriodTitle(
+                ExpandAndCache(bridgePlot.get(), L"period-title",
+                               graphNode->GetProperty(L"period-title")->AsString()));
             }
 
         LoadGraph(graphNode, canvas, currentRow, currentColumn, bridgePlot);

@@ -8,8 +8,9 @@
 
 #include "wilmarth_bridge_plot.h"
 #include "../math/safe_math.h"
+#include <algorithm>
+#include <array>
 #include <functional>
-#include <map>
 #include <set>
 
 wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs::Graph2D)
@@ -25,6 +26,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
 
         GetLeftYAxis().GetGridlinePen() = wxNullPen;
         GetLeftYAxis().GetAxisLinePen() = wxNullPen;
+
+        // survival statistics are flush right, so that their digits line up
+        GetRightYAxis().SetPerpendicularLabelAxisAlignment(AxisLabelAlignment::AlignWithBoundary);
         }
 
     //----------------------------------------------------------------
@@ -33,7 +37,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
         const wxString& exitColumnName,
         const std::optional<wxString>& entryColumnName /*= std::nullopt*/,
         const std::optional<wxString>& statusColumnName /*= std::nullopt*/,
-        const std::optional<wxString>& intermediateEventColumnName /*= std::nullopt*/)
+        const std::vector<wxString>& intermediateEventColumnNames /*= {}*/)
         {
         SetDataset(data);
         GetSelectedIds().clear();
@@ -51,11 +55,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
         m_exitColumnName = exitColumnName;
         m_entryColumnName = entryColumnName.value_or(wxString{});
         m_statusColumnName = statusColumnName.value_or(wxString{});
-        m_intermediateEventColumnName = intermediateEventColumnName.value_or(wxString{});
+        m_intermediateEventColumnNames = intermediateEventColumnNames;
 
-        // Labels/IDs are required, resolved as categorical first and continuous second (e.g., a
-        // column of discrete numeric IDs). When intermediate events are used, this same
-        // column's value also identifies which rows belong to the same observation.
+        // labels/IDs are required, resolved as categorical first and continuous second
+        // (e.g., a column of discrete numeric IDs)
         auto labelCategoricalCol = GetDataset()->GetCategoricalColumn(m_labelColumnName);
         auto labelContinuousCol = GetDataset()->GetContinuousColumns().cend();
         bool labelIsContinuous{ false };
@@ -102,38 +105,67 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
             m_usingDateColumns = true;
             }
 
-        // entry: optional, must match the exit column's resolved type
-        auto entryContinuousCol = GetDataset()->GetContinuousColumns().cend();
-        auto entryDateCol = GetDataset()->GetDateColumns().cend();
-        const bool hasEntryColumn = entryColumnName.has_value() && !entryColumnName->empty();
-        if (hasEntryColumn)
-            {
+        // periods are whole days, so times on the same day share a row
+        const auto toAxisValue = [](const wxDateTime& date)
+        {
+            return date.IsValid() ? date.GetDateOnly().GetJulianDayNumber() :
+                                    std::numeric_limits<double>::quiet_NaN();
+        };
+
+        // Reads a period column (entry or intermediate event), which must match the exit column's
+        // resolved type. The returned accessor yields NaN for missing values.
+        const auto resolvePeriodColumn =
+            [this, toAxisValue](const wxString& columnName,
+                                const wxString& role) -> std::function<double(size_t)>
+        {
             if (m_usingDateColumns)
                 {
-                entryDateCol = GetDataset()->GetDateColumn(entryColumnName.value());
-                if (entryDateCol == GetDataset()->GetDateColumns().cend())
+                auto dateCol = GetDataset()->GetDateColumn(columnName);
+                if (dateCol == GetDataset()->GetDateColumns().cend())
                     {
                     throw std::runtime_error(
-                        wxString::Format(_(L"'%s': entry column not found (expected a date "
+                        wxString::Format(_(L"'%s': %s column not found (expected a date "
                                            "column, matching the exit column) for Wilmarth "
                                            "bridge plot."),
-                                         entryColumnName.value())
+                                         columnName, role)
                             .ToUTF8());
                     }
-                }
-            else
+                return [dateCol, toAxisValue](const size_t i)
                 {
-                entryContinuousCol = GetDataset()->GetContinuousColumn(entryColumnName.value());
-                if (entryContinuousCol == GetDataset()->GetContinuousColumns().cend())
-                    {
-                    throw std::runtime_error(
-                        wxString::Format(_(L"'%s': entry column not found (expected a "
-                                           "continuous column, matching the exit column) "
-                                           "for Wilmarth bridge plot."),
-                                         entryColumnName.value())
-                            .ToUTF8());
-                    }
+                    return dateCol->IsMissingData(i) ? std::numeric_limits<double>::quiet_NaN() :
+                                                       toAxisValue(dateCol->GetValue(i));
+                };
                 }
+            auto continuousCol = GetDataset()->GetContinuousColumn(columnName);
+            if (continuousCol == GetDataset()->GetContinuousColumns().cend())
+                {
+                throw std::runtime_error(
+                    wxString::Format(_(L"'%s': %s column not found (expected a continuous "
+                                       "column, matching the exit column) for Wilmarth "
+                                       "bridge plot."),
+                                     columnName, role)
+                        .ToUTF8());
+                }
+            return [continuousCol](const size_t i)
+            {
+                return continuousCol->IsMissingData(i) ? std::numeric_limits<double>::quiet_NaN() :
+                                                         continuousCol->GetValue(i);
+            };
+        };
+
+        // entry: optional
+        const bool hasEntryColumn = entryColumnName.has_value() && !entryColumnName->empty();
+        const std::function<double(size_t)> getEntry =
+            hasEntryColumn ? resolvePeriodColumn(entryColumnName.value(), _(L"entry")) :
+                             std::function<double(size_t)>{};
+
+        // intermediate events: optional, in the order they occur
+        std::vector<std::function<double(size_t)>> intermediateEventAccessors;
+        intermediateEventAccessors.reserve(m_intermediateEventColumnNames.size());
+        for (const auto& intermediateEventName : m_intermediateEventColumnNames)
+            {
+            intermediateEventAccessors.push_back(
+                resolvePeriodColumn(intermediateEventName, _(L"intermediate event")));
             }
 
         // Resolves a 0/1 flag column as continuous first and categorical second.
@@ -182,99 +214,41 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
                                   resolveFlagColumn(statusColumnName.value(), _(L"status"))) :
                               std::nullopt;
 
-        // intermediate event: optional (1 = row after the event, 0 = before)
-        const bool hasIntermediateEventColumn =
-            intermediateEventColumnName.has_value() && !intermediateEventColumnName->empty();
-        const std::optional<FlagColumnAccessor> intermediateEventAccessor =
-            hasIntermediateEventColumn ?
-                std::optional<FlagColumnAccessor>(resolveFlagColumn(
-                    intermediateEventColumnName.value(), _(L"intermediate event"))) :
-                std::nullopt;
-
-        const auto toAxisValue = [](const wxDateTime& date)
-        {
-            return date.IsValid() ? date.GetJulianDayNumber() :
-                                    std::numeric_limits<double>::quiet_NaN();
-        };
-
-        // continuation rows don't reserve a column, but a skipped row still does,
-        // leaving a blank column rather than closing up against its neighbors
+        // a skipped row still reserves a column, leaving a blank column rather than
+        // closing up against its neighbors
         m_observations.reserve(GetDataset()->GetRowCount());
-        // maps a label to its observation's index in m_observations, so that a later row
-        // sharing the same label extends that observation instead of reserving its own column
-        std::map<wxString, size_t> labelToObsIndex;
         size_t gridColumn{ 0 };
         for (size_t i = 0; i < GetDataset()->GetRowCount(); ++i)
             {
-            const wxString label = getLabel(i);
-            const bool isContinuationRow =
-                hasIntermediateEventColumn && labelToObsIndex.find(label) != labelToObsIndex.cend();
-
             const bool exitMissing = m_usingDateColumns ? exitDateCol->IsMissingData(i) :
                                                           exitContinuousCol->IsMissingData(i);
             if (exitMissing)
                 {
-                if (!isContinuationRow)
-                    {
-                    ++gridColumn;
-                    }
-                continue;
-                }
-
-            const double exit = m_usingDateColumns ? toAxisValue(exitDateCol->GetValue(i)) :
-                                                     exitContinuousCol->GetValue(i);
-
-            double entered = std::numeric_limits<double>::quiet_NaN();
-            if (hasEntryColumn)
-                {
-                if (m_usingDateColumns && !entryDateCol->IsMissingData(i))
-                    {
-                    entered = toAxisValue(entryDateCol->GetValue(i));
-                    }
-                else if (!m_usingDateColumns && !entryContinuousCol->IsMissingData(i))
-                    {
-                    entered = entryContinuousCol->GetValue(i);
-                    }
-                }
-
-            // a missing status value defaults to an event, same as no status column
-            const bool censored =
-                hasStatusColumn && !statusAccessor->m_isMissing(i) && !statusAccessor->m_isOne(i);
-
-            const bool isPostEvent = hasIntermediateEventColumn &&
-                                     !intermediateEventAccessor->m_isMissing(i) &&
-                                     intermediateEventAccessor->m_isOne(i);
-
-            if (isContinuationRow)
-                {
-                // a continuation row for an already-seen observation; extend it
-                // rather than reserving another column for it
-                auto& obs = m_observations[labelToObsIndex.at(label)];
-                obs.m_exit = exit;
-                obs.m_censored = censored;
-                if (isPostEvent && std::isfinite(entered) &&
-                    !obs.m_intermediateEventPeriod.has_value())
-                    {
-                    obs.m_intermediateEventPeriod = entered;
-                    }
+                ++gridColumn;
                 continue;
                 }
 
             Observation obs;
             obs.m_gridColumn = gridColumn++;
-            obs.m_label = label;
-            obs.m_exit = exit;
-            obs.m_entered = entered;
-            obs.m_censored = censored;
-            if (isPostEvent && std::isfinite(entered))
+            obs.m_label = getLabel(i);
+            obs.m_exit = m_usingDateColumns ? toAxisValue(exitDateCol->GetValue(i)) :
+                                              exitContinuousCol->GetValue(i);
+            obs.m_entered = hasEntryColumn ? getEntry(i) : std::numeric_limits<double>::quiet_NaN();
+            obs.m_entryImputed = !std::isfinite(obs.m_entered);
+            // a missing status value defaults to an event, same as no status column
+            obs.m_censored =
+                hasStatusColumn && !statusAccessor->m_isMissing(i) && !statusAccessor->m_isOne(i);
+
+            obs.m_intermediateEventPeriods.reserve(intermediateEventAccessors.size());
+            for (const auto& getIntermediateEvent : intermediateEventAccessors)
                 {
-                obs.m_intermediateEventPeriod = entered;
+                const double intermediateEventPeriod = getIntermediateEvent(i);
+                obs.m_intermediateEventPeriods.push_back(
+                    std::isfinite(intermediateEventPeriod) ?
+                        std::optional<double>{ intermediateEventPeriod } :
+                        std::nullopt);
                 }
 
-            if (hasIntermediateEventColumn)
-                {
-                labelToObsIndex[label] = m_observations.size();
-                }
             m_observations.push_back(std::move(obs));
             }
         m_gridColumnCount = gridColumn;
@@ -292,20 +266,44 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
                          m_observations.size(), MAX_RECOMMENDED_OBS);
             }
 
-        // default any missing entry values to the earliest exit period seen in the data
-        const double earliestExit = std::min_element(m_observations.cbegin(), m_observations.cend(),
-                                                     [](const auto& first, const auto& second)
-                                                     { return first.m_exit < second.m_exit; })
-                                        ->m_exit;
-        for (auto& obs : m_observations)
+        if ((!m_periodRange.has_value() || !std::isfinite(m_periodRange->second)) &&
+            std::ranges::any_of(m_observations, [](const auto& obs) { return obs.m_censored; }))
             {
-            if (!std::isfinite(obs.m_entered))
-                {
-                obs.m_entered = earliestExit;
-                }
+            wxLogWarning(_(L"Wilmarth bridge plot has censored observations, but no study end "
+                           "period. The last exit value in the data will be treated as the end "
+                           "of the study."));
             }
 
+        RefreshPeriods();
+        }
+
+    //----------------------------------------------------------------
+    void WilmarthBridgePlot::SetPeriodRange(const std::optional<std::pair<double, double>>& range)
+        {
+        m_periodRange = range;
+        if (GetDataset() != nullptr && !m_observations.empty())
+            {
+            RefreshPeriods();
+            }
+        }
+
+    //----------------------------------------------------------------
+    void WilmarthBridgePlot::RefreshPeriods()
+        {
         m_periods = BuildPeriods();
+        if (m_periods.empty())
+            {
+            return;
+            }
+
+        // a missing entry value defaults to the first period on the chart
+        for (auto& obs : m_observations)
+            {
+            if (obs.m_entryImputed)
+                {
+                obs.m_entered = m_periods.front();
+                }
+            }
 
         if (m_periods.size() > MAX_RECOMMENDED_PERIODS)
             {
@@ -324,7 +322,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
         std::set<double, double_less> periodSet;
         for (const auto& obs : m_observations)
             {
-            if (std::isfinite(obs.m_entered))
+            if (!obs.m_entryImputed && std::isfinite(obs.m_entered))
                 {
                 periodSet.insert(obs.m_entered);
                 }
@@ -332,13 +330,125 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
                 {
                 periodSet.insert(obs.m_exit);
                 }
-            if (obs.m_intermediateEventPeriod.has_value() &&
-                std::isfinite(obs.m_intermediateEventPeriod.value()))
+            for (const auto& intermediateEventPeriod : obs.m_intermediateEventPeriods)
                 {
-                periodSet.insert(obs.m_intermediateEventPeriod.value());
+                if (intermediateEventPeriod.has_value() &&
+                    std::isfinite(intermediateEventPeriod.value()))
+                    {
+                    periodSet.insert(intermediateEventPeriod.value());
+                    }
+                }
+            }
+
+        if (!m_periodRange.has_value() || periodSet.empty())
+            {
+            return { periodSet.cbegin(), periodSet.cend() };
+            }
+
+        // a missing end of the forced range falls back to the data's own first or last period,
+        // and dates are whole days like the data's
+        const auto toPeriod = [this](const double value, const double fallback)
+        {
+            if (!std::isfinite(value))
+                {
+                return fallback;
+                }
+            return m_usingDateColumns ? wxDateTime{ value }.GetDateOnly().GetJulianDayNumber() :
+                                        value;
+        };
+        const double rangeStart = toPeriod(m_periodRange->first, *periodSet.cbegin());
+        const double rangeEnd = toPeriod(m_periodRange->second, *periodSet.crbegin());
+        const double firstPeriod = std::min(rangeStart, rangeEnd);
+        const double lastPeriod = std::max(rangeStart, rangeEnd);
+        periodSet.insert(firstPeriod);
+        periodSet.insert(lastPeriod);
+
+        // fill in every whole period between (continuous periods only)
+        constexpr double MAX_FORCED_PERIODS{ 1'000 };
+        if (!m_usingDateColumns && lastPeriod - firstPeriod <= MAX_FORCED_PERIODS)
+            {
+            for (double period = firstPeriod; compare_doubles_less_or_equal(period, lastPeriod);
+                 period += 1)
+                {
+                periodSet.insert(period);
                 }
             }
         return { periodSet.cbegin(), periodSet.cend() };
+        }
+
+    //----------------------------------------------------------------
+    size_t WilmarthBridgePlot::StageAt(const Observation& obs, const double period)
+        {
+        size_t stage{ 0 };
+        for (size_t i = 0; i < obs.m_intermediateEventPeriods.size(); ++i)
+            {
+            if (obs.m_intermediateEventPeriods[i].has_value() &&
+                compare_doubles_less_or_equal(obs.m_intermediateEventPeriods[i].value(), period))
+                {
+                stage = i + 1;
+                }
+            }
+        return stage;
+        }
+
+    //----------------------------------------------------------------
+    wxColour WilmarthBridgePlot::GetStageColor(const size_t stage) const
+        {
+        if (!m_intermediateEventColumnNames.empty() && GetColorScheme() != nullptr &&
+            !GetColorScheme()->GetColors().empty())
+            {
+            return GetColorScheme()->GetRecycledColor(stage);
+            }
+        if (stage == 0)
+            {
+            return GetLeftYAxis().GetFontColor();
+            }
+        const std::array<Colors::Color, 5> STAGE_COLORS{
+            Colors::Color::Emerald, Colors::Color::Cerulean, Colors::Color::Goldenrod,
+            Colors::Color::Crimson, Colors::Color::Purple
+        };
+        return Colors::ColorBrewer::GetColor(STAGE_COLORS[(stage - 1) % STAGE_COLORS.size()]);
+        }
+
+    //----------------------------------------------------------------
+    bool WilmarthBridgePlot::IsDrawingEventMarkers() const
+        {
+        return m_showEventMarkers && !m_statusColumnName.empty() &&
+               std::ranges::any_of(m_observations, [](const auto& obs) { return !obs.m_censored; });
+        }
+
+    //----------------------------------------------------------------
+    bool WilmarthBridgePlot::IsSurvived(const Observation& obs) const
+        {
+        return obs.m_censored && !m_periods.empty() &&
+               compare_doubles_greater_or_equal(obs.m_exit, m_periods.back());
+        }
+
+    //----------------------------------------------------------------
+    bool WilmarthBridgePlot::IsDrawingSurvivedMarkers() const
+        {
+        return m_showSurvivedMarkers && !m_statusColumnName.empty() &&
+               std::ranges::any_of(m_observations,
+                                   [this](const auto& obs) { return IsSurvived(obs); });
+        }
+
+    //----------------------------------------------------------------
+    bool WilmarthBridgePlot::NeedsMarkerPaddingRow() const
+        {
+        if (m_periods.empty())
+            {
+            return false;
+            }
+        const double lastPeriod = m_periods.back();
+        const bool eventNeedsRow =
+            IsDrawingEventMarkers() &&
+            std::ranges::any_of(m_observations,
+                                [lastPeriod](const auto& obs)
+                                {
+                                    return !obs.m_censored &&
+                                           compare_doubles_greater_or_equal(obs.m_exit, lastPeriod);
+                                });
+        return eventNeedsRow || IsDrawingSurvivedMarkers();
         }
 
     //----------------------------------------------------------------
@@ -469,12 +579,14 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
         // rows), so that every column is the same width
         GetBottomXAxis().SetRange(0, static_cast<double>(m_gridColumnCount), 0);
 
-        // the terminal row asserts that every observation had faded (had its event) by
-        // then, so it is only truthful to draw when nothing is still censored
+        // the terminal row is only drawn if nothing is censored
         const bool showTerminalRow = !m_terminalRowLabel.empty() &&
                                      std::none_of(m_observations.cbegin(), m_observations.cend(),
                                                   [](const auto& obs) { return obs.m_censored; });
         const double terminalPeriod = m_periods.back() + 1;
+        // a marker drawn in the padding row needs another row beneath it,
+        // so that it doesn't sit on the bottom edge of the plot
+        const bool needsMarkerPaddingRow = NeedsMarkerPaddingRow();
 
         // row axis: one point per period, plus a blank padding point just past the
         // first so the top row doesn't sit flush on the plot edge, and either a blank
@@ -487,6 +599,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
             }
         GetLeftYAxis().AddUnevenAxisPoint(terminalPeriod,
                                           showTerminalRow ? m_terminalRowLabel : wxString{ L" " });
+        if (needsMarkerPaddingRow)
+            {
+            GetLeftYAxis().AddUnevenAxisPoint(terminalPeriod + 1, L" ");
+            }
         GetLeftYAxis().AdjustRangeToLabels();
         GetLeftYAxis().Reverse(true);
 
@@ -504,9 +620,37 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
             GetRightYAxis().AddUnevenAxisPoint(
                 terminalPeriod,
                 showTerminalRow ? FormatSurvivalStatText(terminalPeriod) : wxString{ L" " });
+            if (needsMarkerPaddingRow)
+                {
+                GetRightYAxis().AddUnevenAxisPoint(terminalPeriod + 1, L" ");
+                }
             GetRightYAxis().AdjustRangeToLabels();
             GetRightYAxis().Reverse(true);
             }
+
+        // a header naming the statistics, one per line so that it isn't wider than them
+        wxString statHeader;
+        if (showingStats && m_showSurvivalHeader)
+            {
+            if (m_survivalDisplay == SurvivalDisplay::AtRiskCount ||
+                m_survivalDisplay == SurvivalDisplay::Both)
+                {
+                statHeader = _(L"At risk");
+                }
+            if (m_survivalDisplay == SurvivalDisplay::SurvivalPercent ||
+                m_survivalDisplay == SurvivalDisplay::Both)
+                {
+                statHeader += (statHeader.empty() ? wxString{} : wxString{ L"& \n" }) +
+                              _(L"Survival probability");
+                }
+            }
+        // relative to a vertical axis, flush left puts the header at the right of its area
+        GetRightYAxis()
+            .GetHeader()
+            .GetGraphItemInfo()
+            .Text(statHeader)
+            .ChildAlignment(RelativeAlignment::FlushLeft)
+            .LabelAlignment(TextAlignment::FlushRight);
         }
 
     //----------------------------------------------------------------
@@ -522,7 +666,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
         const auto columnCount = m_gridColumnCount;
         // the row axis has a padding point on either side of the periods, so the rows
         // are spread across one more interval than there are periods
-        const auto rowCount = m_periods.size() + 1;
+        // (or two more, if a marker needs a row beneath the padding row)
+        const bool drawEventMarkers = IsDrawingEventMarkers();
+        const bool drawSurvivedMarkers = IsDrawingSurvivedMarkers();
+        const auto rowCount = m_periods.size() + (NeedsMarkerPaddingRow() ? 2 : 1);
 
         // one cell box per column/row, used to fit (and, if needed, shrink) each label,
         // inset so that neighboring cells never touch
@@ -550,6 +697,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
         double smallestTextScaling{ std::numeric_limits<double>::max() };
         std::vector<std::unique_ptr<GraphItems::Label>> cellLabels;
         std::vector<wxPoint> censorShapePts;
+        std::vector<wxPoint> eventShapePts;
+        std::vector<wxPoint> survivedShapePts;
 
         for (const auto& obs : m_observations)
             {
@@ -566,12 +715,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
                 wxPoint pt;
                 if (GetPhysicalCoordinates(static_cast<double>(obs.m_gridColumn) + 0.5, period, pt))
                     {
-                    const wxColour& cellBaseColor =
-                        (obs.m_intermediateEventPeriod.has_value() &&
-                         compare_doubles_greater_or_equal(period,
-                                                          obs.m_intermediateEventPeriod.value())) ?
-                            m_intermediateEventColor :
-                            baseFontColor;
+                    const wxColour cellBaseColor = GetStageColor(StageAt(obs, period));
                     if (m_anonymize == Anonymize::Dots)
                         {
                         const wxColour dotColor = FadeColor(cellBaseColor, obs, period);
@@ -620,6 +764,33 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
                     censorShapePts.push_back(shapePt);
                     }
                 }
+
+            // a censored observation still under observation at the final period gets
+            // a marker in the padding row
+            if (drawSurvivedMarkers && IsSurvived(obs) && lastActivePeriodIndex.has_value())
+                {
+                wxPoint shapePt;
+                if (GetPhysicalCoordinates(static_cast<double>(obs.m_gridColumn) + 0.5,
+                                           m_periods.back() + 1, shapePt))
+                    {
+                    survivedShapePts.push_back(shapePt);
+                    }
+                }
+
+            // an event gets a dot in the row below its last cell, which is the padding row
+            // if the last cell is on the final period
+            if (!obs.m_censored && drawEventMarkers && lastActivePeriodIndex.has_value())
+                {
+                const double dotPeriod = (lastActivePeriodIndex.value() + 1 < m_periods.size()) ?
+                                             m_periods[lastActivePeriodIndex.value() + 1] :
+                                             m_periods.back() + 1;
+                wxPoint shapePt;
+                if (GetPhysicalCoordinates(static_cast<double>(obs.m_gridColumn) + 0.5, dotPeriod,
+                                           shapePt))
+                    {
+                    eventShapePts.push_back(shapePt);
+                    }
+                }
             }
 
         // every cell label shares this final scaling: the smallest one needed to fit
@@ -638,11 +809,15 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
             AddObject(std::move(cellLabel));
             }
 
-        // As wide as the column it falls in, capped to the row height so it doesn't
-        // overlap the period above it. Shape sizes are in DIPs, so convert from the
-        // already-scaled cell size.
-        const auto censorShapeSideDIPs = DownscaleFromScreenAndCanvas(
-            std::min(paddedCellSize.GetWidth(), paddedCellSize.GetHeight()));
+        // fit the cell, but no larger than the cell content (sizes in DIPs)
+        constexpr double MAX_MARKER_SIDE_DIPS{ 16 };
+        const double markerCapDIPs = (m_anonymize == Anonymize::Dots) ?
+                                         static_cast<double>(dotRadiusDIPs) * 4 :
+                                         MAX_MARKER_SIDE_DIPS;
+        const auto censorShapeSideDIPs =
+            std::min(DownscaleFromScreenAndCanvas(
+                         std::min(paddedCellSize.GetWidth(), paddedCellSize.GetHeight())),
+                     markerCapDIPs);
         const wxSize censorShapeSize{ static_cast<int>(censorShapeSideDIPs),
                                       static_cast<int>(censorShapeSideDIPs) };
         for (const auto& shapePt : censorShapePts)
@@ -654,8 +829,30 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
                                                               .DPIScaling(GetDPIScaleFactor())
                                                               .Anchoring(Anchoring::Center)
                                                               .AnchorPoint(shapePt),
-                                                          Icons::IconShape::ProhibitedSign,
-                                                          censorShapeSize));
+                                                          m_censoredMarkerShape, censorShapeSize));
+            }
+        for (const auto& shapePt : eventShapePts)
+            {
+            AddObject(std::make_unique<GraphItems::Shape>(GraphItems::GraphItemInfo{}
+                                                              .Pen(wxPen{ baseFontColor })
+                                                              .Brush(wxBrush{ baseFontColor })
+                                                              .Scaling(GetScaling())
+                                                              .DPIScaling(GetDPIScaleFactor())
+                                                              .Anchoring(Anchoring::Center)
+                                                              .AnchorPoint(shapePt),
+                                                          m_eventMarkerShape, censorShapeSize));
+            }
+        // drawn as an outline, so that a circle reads as the hollow counterpart of the event dot
+        for (const auto& shapePt : survivedShapePts)
+            {
+            AddObject(std::make_unique<GraphItems::Shape>(GraphItems::GraphItemInfo{}
+                                                              .Pen(wxPen{ baseFontColor, 2 })
+                                                              .Brush(*wxTRANSPARENT_BRUSH)
+                                                              .Scaling(GetScaling())
+                                                              .DPIScaling(GetDPIScaleFactor())
+                                                              .Anchoring(Anchoring::Center)
+                                                              .AnchorPoint(shapePt),
+                                                          m_survivedMarkerShape, censorShapeSize));
             }
         }
 
@@ -664,11 +861,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
         const LegendOptions& options)
         {
         const bool showCensored =
-            m_showCensoredMarkers && std::any_of(m_observations.cbegin(), m_observations.cend(),
-                                                 [](const auto& obs) { return obs.m_censored; });
-        const bool showIntermediateEvent = !m_intermediateEventColumnName.empty();
+            m_showCensoredMarkers &&
+            std::ranges::any_of(m_observations, [](const auto& obs) { return obs.m_censored; });
+        const bool showEvent = IsDrawingEventMarkers();
+        const bool showSurvived = IsDrawingSurvivedMarkers();
+        const bool showIntermediateEvents = !m_intermediateEventColumnNames.empty();
 
-        if (!showCensored && !showIntermediateEvent)
+        if (!showCensored && !showEvent && !showSurvived && !showIntermediateEvents)
             {
             return nullptr;
             }
@@ -676,14 +875,25 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
         SetLegendInfo(options);
 
         wxString legendText;
-        if (showCensored)
-            {
-            legendText += _(L"Censored") + L"\n";
-            }
-        if (showIntermediateEvent)
+        for (size_t i = 0; i < m_intermediateEventColumnNames.size(); ++i)
             {
             legendText +=
-                wxString::Format(_(L"%s (Intermediate event)"), m_intermediateEventColumnName);
+                ((i < m_intermediateEventLabels.size() && !m_intermediateEventLabels[i].empty()) ?
+                     m_intermediateEventLabels[i] :
+                     m_intermediateEventColumnNames[i]) +
+                L"\n";
+            }
+        if (showEvent)
+            {
+            legendText += m_eventLabel + L"\n";
+            }
+        if (showCensored)
+            {
+            legendText += m_censoredLabel + L"\n";
+            }
+        if (showSurvived)
+            {
+            legendText += m_survivedLabel + L"\n";
             }
 
         // Beneath the graph, the legend's row is fit to its content, so the default label
@@ -705,16 +915,27 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
             legend->GetFont() = GetLeftYAxis().GetFont();
             }
 
+        for (size_t i = 0; i < m_intermediateEventColumnNames.size(); ++i)
+            {
+            const wxColour stageColor = GetStageColor(i + 1);
+            legend->GetLegendIcons().emplace_back(Icons::IconShape::Square, stageColor, stageColor);
+            }
+        if (showEvent)
+            {
+            legend->GetLegendIcons().emplace_back(m_eventMarkerShape, GetLeftYAxis().GetFontColor(),
+                                                  GetLeftYAxis().GetFontColor());
+            }
         if (showCensored)
             {
-            legend->GetLegendIcons().emplace_back(Icons::IconShape::ProhibitedSign,
+            legend->GetLegendIcons().emplace_back(m_censoredMarkerShape,
                                                   GetLeftYAxis().GetFontColor(),
                                                   GetLeftYAxis().GetFontColor());
             }
-        if (showIntermediateEvent)
+        if (showSurvived)
             {
-            legend->GetLegendIcons().emplace_back(
-                Icons::IconShape::Square, m_intermediateEventColor, m_intermediateEventColor);
+            legend->GetLegendIcons().emplace_back(m_survivedMarkerShape,
+                                                  wxPen{ GetLeftYAxis().GetFontColor(), 2 },
+                                                  *wxTRANSPARENT_BRUSH);
             }
 
         AdjustLegendSettings(*legend, options.GetPlacementHint());

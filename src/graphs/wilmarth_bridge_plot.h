@@ -33,10 +33,11 @@ namespace Wisteria::Graphs
          continuous or date column for when each observation exited the study. Optionally, a
          second continuous or date column (of the same type as the exit column) can specify
          when each observation entered, and a column can flag whether an observation's exit
-         was an event or a right-censoring.\n
+         was an event or a right-censoring. Any number of intermediate event columns can also
+         be provided (see below).\n
          \n
-         The status and intermediate event flags each accept either a continuous 0/1 column
-         or a categorical column of 0/1 codes.
+         The status flag accepts either a continuous 0/1 column or a categorical column of
+         0/1 codes.
 
          | Letter | Entered | Faded | Status |
          | :--    | --:     | --:   | --:    |
@@ -52,10 +53,41 @@ namespace Wisteria::Graphs
          - A missing entry value defaults to the first period on the chart.
          - A missing label is drawn and counted as an observation, just with blank cells.
          - A missing status value is treated as an event, not a censoring.
-         - A missing entry value on the row where an intermediate event occurred leaves that
-           observation's transition time unknown. It will be drawn in the normal label color
-           for its whole span instead of switching to GetIntermediateEventColor() partway
-           through.
+         - A missing intermediate event value means the observation never had that event.
+
+        @par Intermediate Events:
+         An intermediate event is a non-terminal event that occurs partway through an
+         observation's follow-up, such as a patient in a survival trial receiving a transplant
+         and later having a rejection episode. Each intermediate event column holds the period
+         in which the event occurred (blank if it never did), using the same type as the exit
+         column.\n
+         \n
+         Each observation's cells are colored by its stage. The stage at a given period is
+         the last intermediate event (in the order the columns were passed to SetData()) that
+         has occurred by that period, or the starting stage if none have. The stage colors come
+         from the graph's color scheme (see Graph2D::SetColorScheme()), which should have one
+         more color than there are intermediate events, the first being the starting stage.
+         Without a color scheme or any intermediate events, the starting stage uses the axis
+         font color.
+
+         | Patient | Exit | Status | Transplant | Rejection |
+         | :--     | --:  | --:    | --:        | --:       |
+         | P01     | 2    | 1      |            |           |
+         | P02     | 5    | 0      | 2          |           |
+         | P03     | 6    | 1      | 1          | 4         |
+
+        @par End-of-Column Markers:
+         An observation's column ends with a marker showing its outcome, drawn in the row
+         just below its last cell:
+         - An event (status @c 1) is marked with a solid dot. If the last cell is on the
+           final period, the dot goes in the padding row beneath it.
+         - A censored observation (status @c 0) that exits before the final period is
+           marked with a prohibited sign.
+         - A censored observation still under observation at the final period (e.g., a
+           patient alive when the study ended) is marked with a hollow circle in the
+           padding row beneath it.\n
+         \n
+         These markers are only drawn when a status column is provided.
 
         @par Censoring:
          The exit column always holds the last period an observation was under
@@ -67,27 +99,25 @@ namespace Wisteria::Graphs
          (the opposite polarity) needs its status values inverted first.\n
          \n
          A censored observation's cells stop at its exit period, same as any other
-         observation, followed by an arrow icon indicating that its outcome past that
+         observation, followed by a prohibited sign indicating that its outcome past that
          point is unknown. It is never drawn past its exit period, and it is never dropped
-         from the survival statistics; dropping it would bias the estimate, since it is
+         from the survival statistics. Dropping it would bias the estimate, since it is
          known to have lasted at least that long.
 
-        @par Intermediate Events:
-         Some studies record a time-dependent event partway through an observation's
-         timeline (e.g., a heart transplant received while awaiting one). Such an
-         observation is split across two rows: one spanning entry to the intermediate
-         event, the other spanning the intermediate event to the final exit. Passing an
-         intermediate event column to SetData() tells the plot to combine the two rows
-         into a single observation. Then it will color its cells from the intermediate event
-         onward with GetIntermediateEventColor(), leaving the earlier cells in the
-         normal label color.\n
-         \n
-         The intermediate event column holds @c 1 for a row occurring after the event and
-         @c 0 (or missing) beforehand. Rows sharing the same value in the label
-         column are combined into one observation, acting as the observation's ID.
-         Rows belonging to the same observation must appear in chronological order.
-         The observation's overall entry is taken from its first row and its exit and
-         status from its last.
+        @par Caveats:
+         - The Kaplan-Meier survival percent treats every censoring as uninformative.
+           Patients who are lost to follow-up (e.g., withdrawing because they are too sick
+           to continue) are often not a random sample, so prefer showing the at-risk count
+           when that is a concern.
+         - A censored observation that exits on the final period is marked as having
+           survived, even if it was lost to follow-up in that period.
+           Use SetPeriodRange() so that the final period is the true end of the study,
+           not just the largest exit value in the data. A warning is logged if any
+           observation is censored and the study end isn't set.
+         - Observations are drawn in the order of the dataset's rows. Sort the data by exit
+           period beforehand to get a clean tapering shape.
+         - Beyond @c MAX_RECOMMENDED_OBS observations or @c MAX_RECOMMENDED_PERIODS periods,
+           the grid becomes hard to read. Sample a large cohort down before plotting it.
 
         @par Example:
         @code
@@ -188,25 +218,21 @@ namespace Wisteria::Graphs
                 observation's status: @c 1 for an event, @c 0 for a right-censored
                 observation.\n
                 If not provided, every observation is assumed to have had an event.
-            @param intermediateEventColumnName The continuous or categorical column flagging
-                whether a row occurred after a time-dependent intermediate event (@c 1) or
-                before it (@c 0 or missing).\n
-                If provided, contiguous rows sharing the same label/ID are combined into a single
-                observation, and its cells from the intermediate event onward are colored
-                with GetIntermediateEventColor(). Not provided by default, so every row is
-                treated as its own observation if not provided.
+            @param intermediateEventColumnNames The continuous or date columns (matching the type of
+                @p exitColumnName) holding the period each observation had an intermediate event,
+                or blank if it never did. Listed in the order the events occur.
             @note Call the parent canvas's `CalcAllSizes()` when setting to a new dataset to
                 re-plot the data.
             @throws std::runtime_error If any columns can't be found by name, or if the
-                exit and entry columns don't resolve to the same column type, throws an
-                exception.\n
+                exit, entry, and intermediate event columns don't resolve to the same column type,
+                throws an exception.\n
                 The exception's @c what() message is UTF-8 encoded, so pass it to
                 @c wxString::FromUTF8() when formatting it for an error message.*/
         void SetData(const std::shared_ptr<const Data::Dataset>& data,
                      const wxString& labelColumnName, const wxString& exitColumnName,
                      const std::optional<wxString>& entryColumnName = std::nullopt,
                      const std::optional<wxString>& statusColumnName = std::nullopt,
-                     const std::optional<wxString>& intermediateEventColumnName = std::nullopt);
+                     const std::vector<wxString>& intermediateEventColumnNames = {});
 
         /// @returns How an observation's label ink weakens over its lifetime.
         [[nodiscard]]
@@ -228,7 +254,7 @@ namespace Wisteria::Graphs
             }
 
         /// @brief Sets how each observation's cells are drawn.
-        /// @param anonymize The cell display to use (default is @c Anonymize::None,
+        /// @param anonymize The observation display to use (default is @c Anonymize::None,
         ///     which shows each observation's label).
         void SetAnonymize(const Anonymize anonymize) noexcept { m_anonymize = anonymize; }
 
@@ -244,6 +270,26 @@ namespace Wisteria::Graphs
         void SetSurvivalDisplay(const SurvivalDisplay display)
             {
             m_survivalDisplay = display;
+            if (GetDataset() != nullptr)
+                {
+                UpdateAxes();
+                }
+            }
+
+        /// @returns @c true if a header naming the survival statistics is shown above them.
+        [[nodiscard]]
+        bool IsShowingSurvivalHeader() const noexcept
+            {
+            return m_showSurvivalHeader;
+            }
+
+        /// @brief Whether to show a header above the survival statistics naming them
+        ///     (e.g., "At risk").
+        /// @param show @c true to show the header. The default is @c false.
+        /// @note Has no effect if the survival statistics aren't shown.
+        void ShowSurvivalHeader(const bool show)
+            {
+            m_showSurvivalHeader = show;
             if (GetDataset() != nullptr)
                 {
                 UpdateAxes();
@@ -280,44 +326,185 @@ namespace Wisteria::Graphs
             return m_statusColumnName;
             }
 
-        /// @returns The name of the column that the intermediate event flag came from,
-        ///     or an empty string if one wasn't provided.
+        /// @returns The names of the intermediate event columns, in the order they were passed
+        ///     to SetData().
         [[nodiscard]]
-        const wxString& GetIntermediateEventColumnName() const noexcept
+        const std::vector<wxString>& GetIntermediateEventColumnNames() const noexcept
             {
-            return m_intermediateEventColumnName;
+            return m_intermediateEventColumnNames;
             }
 
-        /// @returns The color used for an observation's cells from its intermediate
-        ///     event onward.
+        /// @returns The legend labels for the intermediate events. An empty (or missing) label
+        ///     falls back to the event's column name.
         [[nodiscard]]
-        const wxColour& GetIntermediateEventColor() const noexcept
+        const std::vector<wxString>& GetIntermediateEventLabels() const noexcept
             {
-            return m_intermediateEventColor;
+            return m_intermediateEventLabels;
             }
 
-        /// @brief Sets the color used for an observation's cells from its intermediate
-        ///     event onward.
-        /// @param color The color to use. Ignored if invalid.
-        void SetIntermediateEventColor(const wxColour& color)
+        /// @brief Sets the legend labels for the intermediate events.
+        /// @param labels The labels, in the same order as the intermediate event columns.
+        void SetIntermediateEventLabels(std::vector<wxString> labels)
             {
-            if (color.IsOk())
-                {
-                m_intermediateEventColor = color;
-                }
+            m_intermediateEventLabels = std::move(labels);
             }
 
-        /// @returns @c true if censored observations are marked with an arrow.
+        /// @returns The legend label for the event marker.
+        [[nodiscard]]
+        const wxString& GetEventLabel() const noexcept
+            {
+            return m_eventLabel;
+            }
+
+        /// @brief Sets the legend label for the event marker (e.g., "Died").
+        /// @param label The label to use.
+        void SetEventLabel(const wxString& label) { m_eventLabel = label; }
+
+        /// @returns The legend label for the censoring marker.
+        [[nodiscard]]
+        const wxString& GetCensoredLabel() const noexcept
+            {
+            return m_censoredLabel;
+            }
+
+        /// @brief Sets the legend label for the censoring marker (e.g., "Lost to follow-up").
+        /// @param label The label to use.
+        void SetCensoredLabel(const wxString& label) { m_censoredLabel = label; }
+
+        /// @returns The legend label for the marker of a censored observation that
+        ///     survived to the final period.
+        [[nodiscard]]
+        const wxString& GetSurvivedLabel() const noexcept
+            {
+            return m_survivedLabel;
+            }
+
+        /// @brief Sets the legend label for the marker of a censored observation that
+        ///     survived to the final period (e.g., "Alive at study end").
+        /// @param label The label to use.
+        void SetSurvivedLabel(const wxString& label) { m_survivedLabel = label; }
+
+        /// @returns The shape marking an observation that had an event.
+        [[nodiscard]]
+        Icons::IconShape GetEventMarkerShape() const noexcept
+            {
+            return m_eventMarkerShape;
+            }
+
+        /// @brief Sets the shape marking an observation that had an event.
+        /// @param shape The shape (default is a circle).
+        void SetEventMarkerShape(const Icons::IconShape shape) noexcept
+            {
+            m_eventMarkerShape = shape;
+            }
+
+        /// @returns The shape marking a censored observation.
+        [[nodiscard]]
+        Icons::IconShape GetCensoredMarkerShape() const noexcept
+            {
+            return m_censoredMarkerShape;
+            }
+
+        /// @brief Sets the shape marking a censored observation.
+        /// @param shape The shape (default is a prohibited sign).
+        void SetCensoredMarkerShape(const Icons::IconShape shape) noexcept
+            {
+            m_censoredMarkerShape = shape;
+            }
+
+        /// @returns The shape marking a censored observation that survived to the
+        ///     final period.
+        [[nodiscard]]
+        Icons::IconShape GetSurvivedMarkerShape() const noexcept
+            {
+            return m_survivedMarkerShape;
+            }
+
+        /// @brief Sets the shape marking a censored observation that survived to the
+        ///     final period.
+        /// @param shape The shape (default is a circle). It is drawn as an outline.
+        void SetSurvivedMarkerShape(const Icons::IconShape shape) noexcept
+            {
+            m_survivedMarkerShape = shape;
+            }
+
+        /// @returns @c true if censored observations are marked.
         [[nodiscard]]
         bool IsShowingCensoredMarkers() const noexcept
             {
             return m_showCensoredMarkers;
             }
 
-        /// @brief Whether to mark censored observations with an arrow past their
-        ///     final cell.
+        /// @brief Whether to mark censored observations that exit before the final period.
         /// @param show @c true to show the markers (the default).
         void ShowCensoredMarkers(const bool show) noexcept { m_showCensoredMarkers = show; }
+
+        /// @returns @c true if censored observations that survived to the final period
+        ///     are marked.
+        [[nodiscard]]
+        bool IsShowingSurvivedMarkers() const noexcept
+            {
+            return m_showSurvivedMarkers;
+            }
+
+        /// @brief Whether to mark censored observations still under observation at the
+        ///     final period.
+        /// @param show @c true to show the markers (the default).
+        void ShowSurvivedMarkers(const bool show)
+            {
+            m_showSurvivedMarkers = show;
+            if (GetDataset() != nullptr)
+                {
+                UpdateAxes();
+                }
+            }
+
+        /// @returns @c true if observations that had an event are marked.
+        [[nodiscard]]
+        bool IsShowingEventMarkers() const noexcept
+            {
+            return m_showEventMarkers;
+            }
+
+        /// @brief Whether to mark observations that had an event past their final cell.
+        /// @param show @c true to show the markers (the default).
+        /// @note Event markers are only drawn when a status column is provided.
+        void ShowEventMarkers(const bool show)
+            {
+            m_showEventMarkers = show;
+            if (GetDataset() != nullptr)
+                {
+                UpdateAxes();
+                }
+            }
+
+        /// @returns The forced first and last periods, if set.
+        [[nodiscard]]
+        const std::optional<std::pair<double, double>>& GetPeriodRange() const noexcept
+            {
+            return m_periodRange;
+            }
+
+        /// @brief Forces every whole period from @c first to @c second onto the chart,
+        ///     even ones that no observation entered or exited in.
+        /// @details This keeps empty periods from disappearing, and makes the last period
+        ///     the true end of the study (rather than the largest exit value in the data).
+        ///     Periods in the data outside of this range are still shown.
+        /// @param range The first and last periods, or @c std::nullopt to only show the
+        ///     periods found in the data (the default). Either value can be NaN to use
+        ///     the first or last period in the data.\n
+        ///     For date columns, the values are Julian day numbers and only the two
+        ///     endpoints are added, not every day between them. Times of day are ignored.
+        /// @note Call this before SetData() to avoid its warning about censored observations
+        ///     without a study end.
+        void SetPeriodRange(const std::optional<std::pair<double, double>>& range);
+
+        /// @returns @c true if the exit (and entry) columns were read as dates.
+        [[nodiscard]]
+        bool IsUsingDateColumns() const noexcept
+            {
+            return m_usingDateColumns;
+            }
 
         /// @returns The label for the terminal row appended after the last observed
         ///     period, or an empty string if no terminal row is shown (the default).
@@ -346,13 +533,32 @@ namespace Wisteria::Graphs
                 }
             }
 
+        /// @returns The title shown above the period labels, or empty if none (the default).
+        [[nodiscard]]
+        const wxString& GetPeriodTitle() const noexcept
+            {
+            return GetLeftYAxis().GetHeader().GetText();
+            }
+
+        /// @brief Sets a title shown above the period labels (e.g., "Semester").
+        /// @details This is useful when the periods are plain numbers.
+        /// @param title The title. An empty string removes it.
+        void SetPeriodTitle(const wxString& title)
+            {
+            GetLeftYAxis()
+                .GetHeader()
+                .GetGraphItemInfo()
+                .Text(title)
+                .ChildAlignment(RelativeAlignment::FlushRight)
+                .LabelAlignment(TextAlignment::Centered);
+            }
+
         /// @brief Builds and returns a legend for the plot.
-        /// @details Includes an entry for the censoring marker (if shown) and, if an
-        ///     intermediate event column is being used, an entry for its color.
+        /// @details Includes an entry for each intermediate event's color, the event marker,
+        ///     the censoring marker, and the survived marker (the markers only if any
+        ///     are drawn).
         /// @param options Options for how to build the legend.
-        /// @returns The legend for the plot, or @c nullptr if there is nothing to show
-        ///     (i.e., censored markers are turned off and no intermediate event column
-        ///     is being used).
+        /// @returns The legend for the plot, or @c nullptr if there is nothing to show.
         [[nodiscard]]
         std::unique_ptr<GraphItems::Label> CreateLegend(const LegendOptions& options) final;
 
@@ -366,23 +572,54 @@ namespace Wisteria::Graphs
             double m_entered{ 0 };
             double m_exit{ 0 };
             bool m_censored{ false };
+            // the entry value was missing and is filled in with the first period
+            bool m_entryImputed{ false };
             size_t m_gridColumn{ 0 };
-            // the period at which this observation's intermediate event occurred
-            std::optional<double> m_intermediateEventPeriod;
+            // the period of each intermediate event, in the order of the intermediate event columns
+            std::vector<std::optional<double>> m_intermediateEventPeriods;
             };
 
         void SetAutoAccessibilityAttributes() final;
         void RecalcSizes(wxDC& dc) final;
 
-        /// @returns The distinct period values across all observations, ascending.
+        /// @returns The distinct period values across all observations (and the forced
+        ///     period range, if any), ascending.
         [[nodiscard]]
         std::vector<double> BuildPeriods() const;
+
+        /// @brief Rebuilds the periods, fills in missing entry values, and updates the axes.
+        void RefreshPeriods();
+
+        /// @returns The stage of @p obs at @p period: @c 0 for the starting stage,
+        ///     otherwise one past the index of the last intermediate event that occurred.
+        [[nodiscard]]
+        static size_t StageAt(const Observation& obs, double period);
+
+        /// @returns The color for cells in @p stage.
+        [[nodiscard]]
+        wxColour GetStageColor(size_t stage) const;
+
+        /// @returns @c true if any event markers will be drawn.
+        [[nodiscard]]
+        bool IsDrawingEventMarkers() const;
+
+        /// @returns @c true if @p obs is censored and still under observation at the
+        ///     final period.
+        [[nodiscard]]
+        bool IsSurvived(const Observation& obs) const;
+
+        /// @returns @c true if any survived markers will be drawn.
+        [[nodiscard]]
+        bool IsDrawingSurvivedMarkers() const;
+
+        /// @returns @c true if a marker needs the padding row below the last period.
+        [[nodiscard]]
+        bool NeedsMarkerPaddingRow() const;
 
         /// @brief Configures the bottom, left, and right axes from the current data
         ///     and display options.
         /// @note Must run before Graph2D::RecalcSizes() assigns physical coordinates
-        ///     to the axes, so this is called from SetData() and from the setters that
-        ///     affect axis content, not from RecalcSizes().
+        ///     to the axes.
         void UpdateAxes();
 
         /// @returns The number of observations at risk just before @p period (i.e.,
@@ -426,14 +663,24 @@ namespace Wisteria::Graphs
         wxString m_exitColumnName;
         wxString m_entryColumnName;
         wxString m_statusColumnName;
-        wxString m_intermediateEventColumnName;
+        std::vector<wxString> m_intermediateEventColumnNames;
+        std::vector<wxString> m_intermediateEventLabels;
+        wxString m_eventLabel{ _(L"Event") };
+        wxString m_censoredLabel{ _(L"Censored") };
+        wxString m_survivedLabel{ _(L"Survived (censored)") };
 
         FadeEffect m_fadeEffect{ FadeEffect::None };
         Anonymize m_anonymize{ Anonymize::None };
         SurvivalDisplay m_survivalDisplay{ SurvivalDisplay::None };
+        bool m_showSurvivalHeader{ false };
         bool m_showCensoredMarkers{ true };
+        bool m_showEventMarkers{ true };
+        bool m_showSurvivedMarkers{ true };
+        Icons::IconShape m_eventMarkerShape{ Icons::IconShape::Circle };
+        Icons::IconShape m_censoredMarkerShape{ Icons::IconShape::ProhibitedSign };
+        Icons::IconShape m_survivedMarkerShape{ Icons::IconShape::Circle };
+        std::optional<std::pair<double, double>> m_periodRange;
         wxString m_terminalRowLabel;
-        wxColour m_intermediateEventColor{ Colors::ColorBrewer::GetColor(Colors::Color::Emerald) };
         };
     } // namespace Wisteria::Graphs
 

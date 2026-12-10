@@ -369,7 +369,6 @@ The dataset should have one row per observation, with the period it entered the 
 ### Variables {-}
 
 **Label**: Identifies each observation, which is drawn as one column of cells.
-Rows sharing a label are combined into a single observation.
 
 **Entry** (optional): The period that the observation entered the study.
 If not provided, then the first period is used.
@@ -380,8 +379,31 @@ This must be the same type (number or date) as **Exit**.
 **Status** (optional): Whether the exit was an event or a censoring.
 A missing value is treated as an event.
 
-**Intermediate event** (optional): Marks an event that happens partway through the study.
-Cells from that point on are drawn in a different color.
+**Intermediate events** (optional): The periods when an observation had intermediate events partway through the study, such as a patient receiving a transplant and later having a rejection episode.
+Select event columns in the order they occur.
+Cells change color from each intermediate event onward.
+These must be the same type (number or date) as **Exit**.
+Note that for any observation, a blank value means the event never occurred.
+
+The stage colors come from the color scheme.
+The first color is for before any intermediate event, followed by one color for each intermediate event.
+
+### Study Period {-}
+
+These fields are number boxes if **Exit** is a numeric column, or date pickers if it is a date column.
+
+**First period** (optional): The first period of the study.
+If left empty, then the first period in the data is used.
+
+**Study end**: The last period of the study.
+This is required when the selected **Status** variable has any censored observations.
+A censored observation still under observation at the study end survived the study, while one censored before it was lost to follow-up.
+If left empty, then the last exit value in the data is used.
+
+The earliest and latest periods in the data are shown beneath these fields for reference.
+The study period can only widen this range, so the first period cannot be after the earliest period in the data, and the study end cannot be before the latest one.
+
+For numeric periods, every whole period between the first period and the study end is shown, even if no observation entered or exited in it.
 
 ### Options {-}
 
@@ -391,7 +413,7 @@ Cells from that point on are drawn in a different color.
 - **Remaining lifetime**: An observation is palest during the period just before it exits the study.
 - **Elapsed time**: Every row is fainter than the one above it, so the whole grid washes out from top to bottom.
 
-**Cell display**: Select how each observation's cells are drawn:
+**Observation display**: Select how each observation's cells are drawn:
 
 - **Labels**: Each cell shows the observation's label.
 - **Dots (anonymized)**: Each cell shows a generic dot, which saves space and hides the observations' identities.
@@ -400,13 +422,43 @@ Cells from that point on are drawn in a different color.
 
 - **None**: No statistics are shown.
 - **At-risk count**: The number of observations still at risk at each period.
-- **Survival percent**: The Kaplan-Meier survival estimate at each period.
-- **Both**: Both the at-risk count and the survival percent.
+- **Survival probability**: The Kaplan-Meier survival estimate at each period, as a percent.
+- **At-risk count and survival probability**: Both statistics.
 
-**Terminal row label**: Enter a label to add an extra row after the last observed period, confirming the study's endpoint.
+**Show survival statistics header**: Check this to show a header above the survival statistics naming them (e.g., "At risk").
+This is only available when survival statistics are shown.
+
+### Labels {-}
+
+**Period title**: Enter a title to show above the period labels along the left side (e.g., "Semester").
+This is helpful when the periods are plain numbers.
+Leave this empty to not show a title.
+
+**Terminal row**: Enter a label to add an extra row after the last observed period, confirming the study's endpoint.
 Leave this empty to not include the row.
 The row is only drawn if every observation had an event (i.e., none are censored).
+If the selected **Status** variable has any censored observations, then this option is disabled.
 
-**Intermediate event color**: Select the color used for an observation's cells from its intermediate event onward.
+**Event**: Enter the legend label for the event marker (e.g., "Died").
 
-**Show censored markers**: Check this option to mark censored observations with an arrow past their final cell.
+**Censored**: Enter the legend label for the censoring marker (e.g., "Lost to follow-up").
+
+**Survived**: Enter the legend label for the survived marker (e.g., "Alive at study end").
+
+### Markers {-}
+
+Markers are only drawn when a **Status** variable is selected, so these options (and the **Event**, **Censored**, and **Survived** labels above) are disabled without one.
+
+**Event**: Select the shape marking an observation that had an event (a circle by default).
+
+**Censored**: Select the shape marking a censored observation (a prohibited sign by default).
+
+**Survived**: Select the shape marking a censored observation still under observation at the study end (a circle by default).
+The shape is drawn as an outline, so the default is a hollow circle.
+
+**Show event markers**: Check this option to mark observations that had an event with a solid dot below their final cell.
+These are only drawn when a **Status** variable is selected.
+
+**Show censored markers**: Check this option to mark censored observations that exit before the last period with a prohibited sign below their final cell.
+
+**Show survived markers**: Check this option to mark censored observations still under observation at the study end with a hollow circle below their final cell.

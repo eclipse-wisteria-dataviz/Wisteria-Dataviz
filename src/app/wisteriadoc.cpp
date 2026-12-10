@@ -5326,15 +5326,107 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
                 node->Add(L"survival-display", sdStr.value());
                 }
             }
+        if (bridgePlot->IsShowingSurvivalHeader())
+            {
+            node->Add(L"show-survival-header", true);
+            }
         if (!bridgePlot->IsShowingCensoredMarkers())
             {
             node->Add(L"show-censored-markers", false);
             }
-        if (bridgePlot->GetIntermediateEventColor() !=
-            Wisteria::Colors::ColorBrewer::GetColor(Wisteria::Colors::Color::Emerald))
+        if (!bridgePlot->IsShowingEventMarkers())
             {
-            node->Add(L"intermediate-event-color",
-                      ColorToStr(bridgePlot->GetIntermediateEventColor()));
+            node->Add(L"show-event-markers", false);
+            }
+        if (!bridgePlot->IsShowingSurvivedMarkers())
+            {
+            node->Add(L"show-survived-markers", false);
+            }
+        if (bridgePlot->GetSurvivedMarkerShape() != Wisteria::Icons::IconShape::Circle)
+            {
+            const auto shapeStr = Wisteria::ReportEnumConvert::ConvertIconToString(
+                bridgePlot->GetSurvivedMarkerShape());
+            if (shapeStr.has_value())
+                {
+                node->Add(L"survived-marker-shape", shapeStr.value());
+                }
+            }
+        // a label's original text (with its constants) if it had any, otherwise the label itself
+        const auto labelOrTemplate = [bridgePlot](const wxString& key, const wxString& label)
+        {
+            const auto tmpl = bridgePlot->GetPropertyTemplate(key);
+            return tmpl.empty() ? label : tmpl;
+        };
+        if (bridgePlot->GetSurvivedLabel() != _(L"Survived (censored)"))
+            {
+            node->Add(L"survived-label",
+                      labelOrTemplate(L"survived-label", bridgePlot->GetSurvivedLabel()));
+            }
+        if (bridgePlot->GetEventMarkerShape() != Wisteria::Icons::IconShape::Circle)
+            {
+            const auto shapeStr =
+                Wisteria::ReportEnumConvert::ConvertIconToString(bridgePlot->GetEventMarkerShape());
+            if (shapeStr.has_value())
+                {
+                node->Add(L"event-marker-shape", shapeStr.value());
+                }
+            }
+        if (bridgePlot->GetCensoredMarkerShape() != Wisteria::Icons::IconShape::ProhibitedSign)
+            {
+            const auto shapeStr = Wisteria::ReportEnumConvert::ConvertIconToString(
+                bridgePlot->GetCensoredMarkerShape());
+            if (shapeStr.has_value())
+                {
+                node->Add(L"censored-marker-shape", shapeStr.value());
+                }
+            }
+        if (bridgePlot->GetEventLabel() != _(L"Event"))
+            {
+            node->Add(L"event-label", labelOrTemplate(L"event-label", bridgePlot->GetEventLabel()));
+            }
+        if (bridgePlot->GetCensoredLabel() != _(L"Censored"))
+            {
+            node->Add(L"censored-label",
+                      labelOrTemplate(L"censored-label", bridgePlot->GetCensoredLabel()));
+            }
+        if (std::ranges::any_of(bridgePlot->GetIntermediateEventLabels(),
+                                [](const auto& label) { return !label.empty(); }))
+            {
+            wxString labelsArr{ L"[" };
+            for (size_t i = 0; i < bridgePlot->GetIntermediateEventLabels().size(); ++i)
+                {
+                if (i > 0)
+                    {
+                    labelsArr += L", ";
+                    }
+                labelsArr += L"\"" +
+                             EscapeJsonStr(labelOrTemplate(
+                                 wxString::Format(L"intermediate-event-labels[%zu]", i),
+                                 bridgePlot->GetIntermediateEventLabels()[i])) +
+                             L"\"";
+                }
+            labelsArr += L"]";
+            node->Add(L"intermediate-event-labels", wxSimpleJSON::Create(labelsArr));
+            }
+        if (bridgePlot->GetPeriodRange().has_value())
+            {
+            // a missing end is null, and date periods are written as ISO dates
+            const auto periodToJson = [bridgePlot](const double period) -> wxString
+            {
+                if (!std::isfinite(period))
+                    {
+                    return L"null";
+                    }
+                if (bridgePlot->IsUsingDateColumns())
+                    {
+                    return L"\"" + wxDateTime{ period }.FormatISODate() + L"\"";
+                    }
+                return DoubleToJsonStr(period);
+            };
+            node->Add(L"period-range",
+                      wxSimpleJSON::Create(
+                          L"[" + periodToJson(bridgePlot->GetPeriodRange()->first) + L", " +
+                          periodToJson(bridgePlot->GetPeriodRange()->second) + L"]"));
             }
         const auto terminalRowTmpl = bridgePlot->GetPropertyTemplate(L"terminal-row-label");
         const auto& terminalRowLabel =
@@ -5342,6 +5434,13 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
         if (!terminalRowLabel.empty())
             {
             node->Add(L"terminal-row-label", terminalRowLabel);
+            }
+        const auto periodTitleTmpl = bridgePlot->GetPropertyTemplate(L"period-title");
+        const auto& periodTitle =
+            periodTitleTmpl.empty() ? bridgePlot->GetPeriodTitle() : periodTitleTmpl;
+        if (!periodTitle.empty())
+            {
+            node->Add(L"period-title", periodTitle);
             }
         }
     else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::StemAndLeafPlot)))

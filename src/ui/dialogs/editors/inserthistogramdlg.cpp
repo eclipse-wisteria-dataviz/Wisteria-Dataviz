@@ -633,7 +633,10 @@ namespace Wisteria::UI
                                       GetShowcasedBars()[i]);
             }
 
-        CarryForwardBarBrackets(oldGraph, *plot);
+        if (oldGraph != nullptr)
+            {
+            plot->CopyBarBrackets(*oldGraph);
+            }
 
         return plot;
         }
