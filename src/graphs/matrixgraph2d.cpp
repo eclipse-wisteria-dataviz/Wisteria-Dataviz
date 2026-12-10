@@ -83,14 +83,15 @@ namespace Wisteria::Graphs
         const wxRect drawArea{ GetPlotAreaBoundingBox() };
         const wxFont axisFont{ GetBottomXAxis().GetFont() };
 
-        GraphItems::Label measuringLabel(GraphItems::GraphItemInfo{}
-                                             .Scaling(GetScaling())
-                                             .Pen(wxNullPen)
-                                             .DPIScaling(GetDPIScaleFactor())
-                                             .Font(axisFont));
+        GraphItems::Label measuringLabel{ GraphItems::GraphItemInfo{}
+                                              .Scaling(GetScaling())
+                                              .Pen(wxNullPen)
+                                              .DPIScaling(GetDPIScaleFactor())
+                                              .Font(axisFont) };
         // measures the same way as the drawn labels, which keep their scaling at 1
-        GraphItems::Label fittedMeasuringLabel(
-            GraphItems::GraphItemInfo{}.Pen(wxNullPen).DPIScaling(GetDPIScaleFactor()));
+        GraphItems::Label fittedMeasuringLabel{
+            GraphItems::GraphItemInfo{}.Pen(wxNullPen).DPIScaling(GetDPIScaleFactor())
+        };
         // Returns the widest string and its measured width, the height of one line, and
         // whether the widest string is bold. The strings from the first bold one onward
         // are measured bold (those are the trailing labels, which are drawn bold).
@@ -156,11 +157,11 @@ namespace Wisteria::Graphs
             measureWidest(measuringLabel, layout.m_columnLabels, layout.m_columnCount);
         // group labels are bold so that they stand out from the axis labels
         const wxFont groupFont{ axisFont.Bold() };
-        GraphItems::Label groupMeasuringLabel(GraphItems::GraphItemInfo{}
-                                                  .Scaling(GetScaling())
-                                                  .Pen(wxNullPen)
-                                                  .DPIScaling(GetDPIScaleFactor())
-                                                  .Font(groupFont));
+        GraphItems::Label groupMeasuringLabel{ GraphItems::GraphItemInfo{}
+                                                   .Scaling(GetScaling())
+                                                   .Pen(wxNullPen)
+                                                   .DPIScaling(GetDPIScaleFactor())
+                                                   .Font(groupFont) };
         [[maybe_unused]] const auto [widestRowGroupStr, widestRowGroupWidth, rowGroupLineHeight,
                                      rowGroupIsBold] =
             measureWidest(groupMeasuringLabel, rowGroupLabels, NONE_BOLD);

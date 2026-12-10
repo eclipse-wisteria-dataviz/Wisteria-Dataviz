@@ -96,7 +96,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChoroplethMap, Wisteria::Graphs::Gra
             dc.SetClippingRegion(GetClippingRect().value());
             }
 
-        wxPen drawPen(GetPen().IsOk() ? GetPen() : *wxTRANSPARENT_PEN);
+        wxPen drawPen{ GetPen().IsOk() ? GetPen() : *wxTRANSPARENT_PEN };
         drawPen.SetWidth(std::max<int>(1, static_cast<int>(ScaleToScreenAndCanvas(
                                               drawPen.GetWidth() > 0 ? drawPen.GetWidth() : 1))));
         if (IsSelected())
@@ -138,7 +138,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChoroplethMap, Wisteria::Graphs::Gra
             }
 
         const wxRect itemBoundingBox{ GetBoundingBox(dc) };
-        GraphItems::Label selectionLabel(
+        GraphItems::Label selectionLabel{
             GraphItems::GraphItemInfo{ GetText() }
                 .Scaling(scaling)
                 .Pen(Colors::ColorBrewer::GetColor(Colors::Color::Black))
@@ -148,7 +148,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChoroplethMap, Wisteria::Graphs::Gra
                 .Anchoring(Anchoring::Center)
                 .AnchorPoint(
                     itemBoundingBox.GetTopLeft() +
-                    wxPoint(itemBoundingBox.GetWidth() / 2, itemBoundingBox.GetHeight() / 2)));
+                    wxPoint(itemBoundingBox.GetWidth() / 2, itemBoundingBox.GetHeight() / 2))
+        };
         // The default selection label is a bit heavy for a region label. Take it down
         // a step, keeping it scaled to the canvas.
         auto& labelFont = selectionLabel.GetFont();
@@ -1346,11 +1347,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChoroplethMap, Wisteria::Graphs::Gra
     wxSize ChoroplethMap::MeasureGraticuleGutter(wxDC & dc) const
         {
         // sized to a label about as wide as the widest coordinate can get
-        GraphItems::Label probe(
-            GraphItems::GraphItemInfo{ GraticuleDegreeText(179.75, L"W", L"E", true) }
-                .Scaling(GetScaling())
-                .DPIScaling(GetDPIScaleFactor())
-                .Padding(2, 4, 2, 4));
+        GraphItems::Label probe{ GraphItems::GraphItemInfo{
+            GraticuleDegreeText(179.75, L"W", L"E", true) }
+                                     .Scaling(GetScaling())
+                                     .DPIScaling(GetDPIScaleFactor())
+                                     .Padding(2, 4, 2, 4) };
         const wxRect probeBox = probe.GetBoundingBox(dc);
         const auto gap = static_cast<int>(4 * GetScaling());
         return { probeBox.GetWidth() + gap, probeBox.GetHeight() + gap };

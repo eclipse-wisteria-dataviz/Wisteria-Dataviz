@@ -49,7 +49,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::FleschChart, Wisteria::Graphs::Group
 
             // words per sentence ruler
             {
-            GraphItems::Axis sentenceRuler(Wisteria::AxisType::LeftYAxis);
+            GraphItems::Axis sentenceRuler{ Wisteria::AxisType::LeftYAxis };
             sentenceRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             sentenceRuler.SetCustomXPosition(0.5F);
             sentenceRuler.SetCustomYPosition(50);
@@ -67,7 +67,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::FleschChart, Wisteria::Graphs::Group
 
             // readability score ruler
             {
-            GraphItems::Axis scoreRuler(Wisteria::AxisType::LeftYAxis);
+            GraphItems::Axis scoreRuler{ Wisteria::AxisType::LeftYAxis };
             scoreRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             scoreRuler.SetCustomXPosition(2);
             scoreRuler.SetCustomYPosition(75);
@@ -108,7 +108,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::FleschChart, Wisteria::Graphs::Group
 
             // syllables per 100 words ruler
             {
-            GraphItems::Axis syllableRuler(Wisteria::AxisType::RightYAxis);
+            GraphItems::Axis syllableRuler{ Wisteria::AxisType::RightYAxis };
             syllableRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             syllableRuler.SetCustomXPosition(3.5F);
             syllableRuler.SetCustomYPosition(100);

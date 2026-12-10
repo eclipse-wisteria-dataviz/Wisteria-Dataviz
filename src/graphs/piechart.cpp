@@ -892,9 +892,10 @@ namespace Wisteria::Graphs
         // center hole, if a donut
         if (IsIncludingDonutHole())
             {
-            const wxPoint centerPt(
+            const wxPoint centerPt{
                 drawAreas.m_pieDrawArea.GetLeft() + (drawAreas.m_pieDrawArea.GetWidth() / 2),
-                drawAreas.m_pieDrawArea.GetTop() + (drawAreas.m_pieDrawArea.GetHeight() / 2));
+                drawAreas.m_pieDrawArea.GetTop() + (drawAreas.m_pieDrawArea.GetHeight() / 2)
+            };
             auto donutHole =
                 std::make_unique<GraphItems::Point2D>(GraphItems::GraphItemInfo{}
                                                           .Brush(GetDonutHoleColor())
@@ -1913,9 +1914,10 @@ namespace Wisteria::Graphs
             // spread across the cookie surface
             const double distance = std::sqrt(radialT) * maxDistanceEffective;
 
-            const wxPoint candidate(
+            const wxPoint candidate{
                 wxRound(center.x + std::cos(geometry::degrees_to_radians(angle)) * distance),
-                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance));
+                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance)
+            };
 
             bool tooClose = false;
             for (const wxPoint& existing : acceptedCenters)
@@ -1989,11 +1991,12 @@ namespace Wisteria::Graphs
 
                     const double radius = baseRadius * wobble;
 
-                    const wxPoint point(
+                    const wxPoint point{
                         wxRound(acceptedCenters[index].x +
                                 std::cos(geometry::degrees_to_radians(angleDeg)) * radius),
                         wxRound(acceptedCenters[index].y +
-                                std::sin(geometry::degrees_to_radians(angleDeg)) * radius));
+                                std::sin(geometry::degrees_to_radians(angleDeg)) * radius)
+                    };
 
                     blobPoints.push_back(point);
                     }
@@ -2051,9 +2054,10 @@ namespace Wisteria::Graphs
             const double distance =
                 minChipDistance + distanceT * (maxChipDistance - minChipDistance);
 
-            const wxPoint candidate(
+            const wxPoint candidate{
                 wxRound(center.x + std::cos(geometry::degrees_to_radians(angle)) * distance),
-                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance));
+                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance)
+            };
 
             bool tooClose{ false };
             for (const wxPoint& existing : chipCenters)
@@ -2076,11 +2080,12 @@ namespace Wisteria::Graphs
         // add a chip in the center area
         const uint32_t centerSeed = CHIP_SEED + 9999;
         const double centerOffset = pieRadius * 0.08;
-        const wxPoint centerChip(
+        const wxPoint centerChip{
             wxRound(center.x +
                     (HashToUnitInterval(centerSeed ^ 0xAAAAU) - 0.5) * 2.0 * centerOffset),
             wxRound(center.y +
-                    (HashToUnitInterval(centerSeed ^ 0xBBBBU) - 0.5) * 2.0 * centerOffset));
+                    (HashToUnitInterval(centerSeed ^ 0xBBBBU) - 0.5) * 2.0 * centerOffset)
+        };
         chipCenters.push_back(centerChip);
 
         const auto chipPenWidth = std::max<int>(1, ScaleToScreenAndCanvas(0.5));
@@ -2185,9 +2190,10 @@ namespace Wisteria::Graphs
                 HashToUnitInterval(seed ^ 0x2222U) * ScaleToScreenAndCanvas(40);
             const double distance = pieRadius + cookieEdgeInflation + distanceFromEdge;
 
-            const wxPoint crumbCenter(
+            const wxPoint crumbCenter{
                 wxRound(center.x + std::cos(geometry::degrees_to_radians(angle)) * distance),
-                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance));
+                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance)
+            };
 
             // varying crumb sizes (wide range: small to large)
             const double crumbRadius =
@@ -2243,9 +2249,10 @@ namespace Wisteria::Graphs
                 HashToUnitInterval(seed ^ 0x5555U) * ScaleToScreenAndCanvas(35);
             const double distance = pieRadius + cookieEdgeInflation + distanceFromEdge;
 
-            const wxPoint crumbCenter(
+            const wxPoint crumbCenter{
                 wxRound(center.x + std::cos(geometry::degrees_to_radians(angle)) * distance),
-                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance));
+                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance)
+            };
 
             // varying crumb sizes (wide range: small to large)
             const double crumbRadius =
@@ -2308,9 +2315,10 @@ namespace Wisteria::Graphs
         const double angle =
             std::fmod(HashToUnitInterval(seed ^ 0x2222U) * 360.0 + angleOffset, 360.0);
 
-        const wxPoint stainCenter(
+        const wxPoint stainCenter{
             wxRound(center.x + std::cos(geometry::degrees_to_radians(angle)) * distance),
-            wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance));
+            wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance)
+        };
 
         const double baseRadius =
             (minRadius + HashToUnitInterval(seed ^ 0x3333U) * (maxRadius - minRadius)) * sizeScale;
@@ -2487,10 +2495,10 @@ namespace Wisteria::Graphs
             const double distance =
                 minDistance + unitDist(rng) * std::max(0.0, maxDistance - minDistance);
 
-            const wxPoint sprinkleCenter(
+            const wxPoint sprinkleCenter{
                 wxRound(center.x + std::cos(geometry::degrees_to_radians(angleDegrees)) * distance),
-                wxRound(center.y +
-                        std::sin(geometry::degrees_to_radians(angleDegrees)) * distance));
+                wxRound(center.y + std::sin(geometry::degrees_to_radians(angleDegrees)) * distance)
+            };
 
             // each sprinkle gets its own random tumble, independent of its position
             const double rotationRadians = geometry::degrees_to_radians(angleDist(rng));
@@ -2577,10 +2585,10 @@ namespace Wisteria::Graphs
             const double angleDegrees = angleDist(rng);
             const double distance = std::sqrt(radiusAreaDist(rng));
 
-            const wxPoint seedCenter(
+            const wxPoint seedCenter{
                 wxRound(center.x + std::cos(geometry::degrees_to_radians(angleDegrees)) * distance),
-                wxRound(center.y +
-                        std::sin(geometry::degrees_to_radians(angleDegrees)) * distance));
+                wxRound(center.y + std::sin(geometry::degrees_to_radians(angleDegrees)) * distance)
+            };
 
             // each seed gets its own random tumble, independent of its position on the ring
             const double rotationRadians = geometry::degrees_to_radians(angleDist(rng));
@@ -2878,11 +2886,12 @@ namespace Wisteria::Graphs
                 const double offsetDistance =
                     radius * std::clamp(bandCenter + bandJitter, blisterBandMin, blisterBandMax);
 
-                const wxPoint blisterCenter(
+                const wxPoint blisterCenter{
                     wxRound(acceptedCenters[index].x +
                             std::cos(geometry::degrees_to_radians(angleDegrees)) * offsetDistance),
                     wxRound(acceptedCenters[index].y +
-                            std::sin(geometry::degrees_to_radians(angleDegrees)) * offsetDistance));
+                            std::sin(geometry::degrees_to_radians(angleDegrees)) * offsetDistance)
+                };
 
                 std::vector<wxPoint> blisterPoints;
                 blisterPoints.reserve(BLISTER_SAMPLES);
@@ -2927,11 +2936,12 @@ namespace Wisteria::Graphs
 
                 const double distance = radius * std::sqrt(HashToUnitInterval(spiceSeed ^ 0x2222U));
 
-                const wxPoint spiceCenter(
+                const wxPoint spiceCenter{
                     wxRound(acceptedCenters[index].x +
                             std::cos(geometry::degrees_to_radians(angleDegrees)) * distance),
                     wxRound(acceptedCenters[index].y +
-                            std::sin(geometry::degrees_to_radians(angleDegrees)) * distance));
+                            std::sin(geometry::degrees_to_radians(angleDegrees)) * distance)
+                };
 
                 const wxRect spiceRect(spiceCenter.x - seasoningRadius,
                                        spiceCenter.y - seasoningRadius, seasoningRadius * 2,
@@ -3151,9 +3161,10 @@ namespace Wisteria::Graphs
                 distance = std::sqrt(radialT) * maxDistanceEffective;
                 }
 
-            const wxPoint candidate(
+            const wxPoint candidate{
                 wxRound(center.x + std::cos(geometry::degrees_to_radians(angle)) * distance),
-                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance));
+                wxRound(center.y + std::sin(geometry::degrees_to_radians(angle)) * distance)
+            };
 
             bool tooClose = false;
             for (const wxPoint& existing : acceptedCenters)
@@ -3227,11 +3238,12 @@ namespace Wisteria::Graphs
 
                     const double radius = baseRadius * wobble;
 
-                    const wxPoint point(
+                    const wxPoint point{
                         wxRound(acceptedCenters[index].x +
                                 std::cos(geometry::degrees_to_radians(angleDeg)) * radius),
                         wxRound(acceptedCenters[index].y +
-                                std::sin(geometry::degrees_to_radians(angleDeg)) * radius));
+                                std::sin(geometry::degrees_to_radians(angleDeg)) * radius)
+                    };
 
                     blobPoints.push_back(point);
                     }

@@ -1323,7 +1323,7 @@ namespace Wisteria::Graphs
                             wxPoint(i, GetBoundingBox(dc).GetTop() + ScaleToScreenAndCanvas(20)),
                             wxPoint(i, GetBoundingBox(dc).GetTop() + ScaleToScreenAndCanvas(40)));
                         }
-                    GraphItems::Label rulerLabel(
+                    GraphItems::Label rulerLabel{
                         GraphItems::GraphItemInfo{ _DT(L"⇦ 100 pixels") }
                             .AnchorPoint(wxPoint(
                                 GetBoundingBox(dc).GetTopRight().x - ScaleToScreenAndCanvas(5),
@@ -1334,7 +1334,8 @@ namespace Wisteria::Graphs
                             .DPIScaling(GetDPIScaleFactor())
                             .FontBackgroundColor(
                                 Colors::ColorBrewer::GetColor(Colors::Color::White))
-                            .Padding(2, 2, 2, 2));
+                            .Padding(2, 2, 2, 2)
+                    };
                     rulerLabel.SetMinimumUserSizeDIPs(90, std::nullopt);
                     rulerLabel.Draw(dc);
                     rulerLabel.SetAnchoring(Anchoring::TopLeftCorner);
@@ -1361,7 +1362,7 @@ namespace Wisteria::Graphs
                         }
                     }
                 const auto bBox = GetBoundingBox(dc);
-                const GraphItems::Label infoLabel(
+                const GraphItems::Label infoLabel{
                     GraphItems::GraphItemInfo{
                         wxString::Format(
                             _DT(L"Scaling: %s\n"
@@ -1390,7 +1391,8 @@ namespace Wisteria::Graphs
                         .Pen(Colors::ColorBrewer::GetColor(Colors::Color::Blue))
                         .DPIScaling(GetDPIScaleFactor())
                         .FontBackgroundColor(Colors::ColorBrewer::GetColor(Colors::Color::White))
-                        .Padding(2, 2, 2, 2));
+                        .Padding(2, 2, 2, 2)
+                };
                 infoLabel.Draw(dc);
                 }
             }

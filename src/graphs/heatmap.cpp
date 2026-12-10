@@ -225,10 +225,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
 
         // find the width of the longest group label
         const auto groupColumn = GetGroupColumn();
-        GraphItems::Label measuringLabel(GraphItems::GraphItemInfo{}
-                                             .Scaling(GetScaling())
-                                             .Pen(wxNullPen)
-                                             .DPIScaling(GetDPIScaleFactor()));
+        GraphItems::Label measuringLabel{ GraphItems::GraphItemInfo{}
+                                              .Scaling(GetScaling())
+                                              .Pen(wxNullPen)
+                                              .DPIScaling(GetDPIScaleFactor()) };
         wxCoord widestLabelWidth{ 0 };
         wxString widestStr;
         if (IsUsingGrouping())
@@ -261,15 +261,15 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
             drawArea.SetWidth(std::max(drawArea.GetWidth() - groupLabelWidth, 1));
             // Free some space for the group labels above each column (even if one column).
             // First, label might be too long, so get best fitting font and measure again.
-            GraphItems::Label groupHeaderLabelTemplate(GraphItems::GraphItemInfo{
+            GraphItems::Label groupHeaderLabelTemplate{ GraphItems::GraphItemInfo{
                 wxString::Format(L"%s %zu–%zu", GetGroupHeaderPrefix(),
                                  // largest possible range
                                  GetDataset()->GetRowCount(), GetDataset()->GetRowCount()) }
-                                                           .Scaling(GetScaling())
-                                                           .Pen(wxNullPen)
-                                                           .DPIScaling(GetDPIScaleFactor())
-                                                           .Padding(0, 0, LABEL_RIGHT_PADDING, 0)
-                                                           .Font(groupHeaderLabelFont));
+                                                            .Scaling(GetScaling())
+                                                            .Pen(wxNullPen)
+                                                            .DPIScaling(GetDPIScaleFactor())
+                                                            .Padding(0, 0, LABEL_RIGHT_PADDING, 0)
+                                                            .Font(groupHeaderLabelFont) };
             // try to keep the axis font size, but use smaller font if necessary
             groupHeaderLabelFont.SetFractionalPointSize(std::min(
                 groupHeaderLabelFont.GetFractionalPointSize(),

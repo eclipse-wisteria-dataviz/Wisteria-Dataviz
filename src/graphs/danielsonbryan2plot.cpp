@@ -89,7 +89,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::DanielsonBryan2Plot, Wisteria::Graph
         GetCustomAxes().clear();
 
             {
-            GraphItems::Axis leftRuler(Wisteria::AxisType::LeftYAxis);
+            GraphItems::Axis leftRuler{ Wisteria::AxisType::LeftYAxis };
             leftRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             leftRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             leftRuler.SetCustomXPosition(0.7);
@@ -116,7 +116,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::DanielsonBryan2Plot, Wisteria::Graph
             }
 
             {
-            GraphItems::Axis middleRuler(Wisteria::AxisType::LeftYAxis);
+            GraphItems::Axis middleRuler{ Wisteria::AxisType::LeftYAxis };
             middleRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             middleRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             middleRuler.SetPerpendicularLabelAxisAlignment(AxisLabelAlignment::CenterOnAxisLine);
@@ -137,7 +137,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::DanielsonBryan2Plot, Wisteria::Graph
             }
 
             {
-            GraphItems::Axis rightRuler(Wisteria::AxisType::RightYAxis);
+            GraphItems::Axis rightRuler{ Wisteria::AxisType::RightYAxis };
             rightRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             rightRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             rightRuler.SetCustomXPosition(0.8);

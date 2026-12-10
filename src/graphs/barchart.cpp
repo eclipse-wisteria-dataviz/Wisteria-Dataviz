@@ -242,9 +242,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
 
         if (blocksStart.has_value() && blocksEnd.has_value())
             {
-            Wisteria::GraphItems::Axis::AxisBracket bracket(
+            Wisteria::GraphItems::Axis::AxisBracket bracket{
                 blocksStart.value(), blocksEnd.value(),
-                safe_divide(blocksStart.value() + blocksEnd.value(), 2.0), bracketLabel);
+                safe_divide(blocksStart.value() + blocksEnd.value(), 2.0), bracketLabel
+            };
             // first-bar brackets are saved with the chart, not the axis
             bracket.SetDynamic(true);
             GetScalingAxis().AddBracket(std::move(bracket));
@@ -323,9 +324,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
                 {
                 MirrorXAxis(true);
                 }
-            Wisteria::GraphItems::Axis::AxisBracket bracket(
+            Wisteria::GraphItems::Axis::AxisBracket bracket{
                 blocksStart.value(), blocksEnd.value(),
-                safe_divide(blocksStart.value() + blocksEnd.value(), 2.0), bracketLabel);
+                safe_divide(blocksStart.value() + blocksEnd.value(), 2.0), bracketLabel
+            };
             // last-bar brackets are saved with the chart, not the axis
             bracket.SetDynamic(true);
             GetOppositeScalingAxis().AddBracket(std::move(bracket));
@@ -1610,7 +1612,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
         {
         const bool isHorizontal{ GetBarOrientation() == Orientation::Horizontal };
         const wxCoord leftPadding = ScaleToScreenAndCanvas(2);
-        wxRect decalRect(barNeckRect);
+        wxRect decalRect{ barNeckRect };
         decalRect.Deflate(leftPadding, 0);
 
         auto decalLabel = std::make_unique<GraphItems::Label>(barBlock.GetDecal());

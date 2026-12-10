@@ -354,10 +354,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WinLossSparkline, Wisteria::Graphs::
         const wxFont seasonHeaderLabelFont{ GetBottomXAxis().GetFont() };
 
         // find the width of the longest season label
-        GraphItems::Label measuringLabel(GraphItems::GraphItemInfo{}
-                                             .Scaling(GetScaling())
-                                             .Pen(wxNullPen)
-                                             .DPIScaling(GetDPIScaleFactor()));
+        GraphItems::Label measuringLabel{ GraphItems::GraphItemInfo{}
+                                              .Scaling(GetScaling())
+                                              .Pen(wxNullPen)
+                                              .DPIScaling(GetDPIScaleFactor()) };
 
         wxCoord seasonLabelWidth{ 0 };
         for (const auto& [strVal, games] : m_matrix)
@@ -412,13 +412,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WinLossSparkline, Wisteria::Graphs::
 
         drawArea.SetWidth(std::max(drawArea.GetWidth() - allLabelsWidth, 1));
         // Free some space for the season labels above each column (even if one column).
-        const GraphItems::Label headerLabelTemplate(
-            GraphItems::GraphItemInfo{ _(L"home") }
-                .Scaling(GetScaling())
-                .Pen(wxNullPen)
-                .DPIScaling(GetDPIScaleFactor())
-                .Padding(LABEL_PADDING, LABEL_PADDING, LABEL_PADDING, LABEL_PADDING)
-                .Font(GetBottomXAxis().GetFont()));
+        const GraphItems::Label headerLabelTemplate{ GraphItems::GraphItemInfo{ _(L"home") }
+                                                         .Scaling(GetScaling())
+                                                         .Pen(wxNullPen)
+                                                         .DPIScaling(GetDPIScaleFactor())
+                                                         .Padding(LABEL_PADDING, LABEL_PADDING,
+                                                                  LABEL_PADDING, LABEL_PADDING)
+                                                         .Font(GetBottomXAxis().GetFont()) };
         seasonHeaderLabelHeight = headerLabelTemplate.GetBoundingBox(dc).GetHeight();
 
         // leave space for the headers and for even spacing between each row,

@@ -268,12 +268,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                 const auto accCenterY = static_cast<int>(cy - faceHeight * 0.7);
                 const wxRect accRect{ accCenterX - accSize / 2, accCenterY - accSize / 2, accSize,
                                       accSize };
-                const GraphItems::Shape sh(GraphItems::GraphItemInfo{}
-                                               .Pen(wxPen{ m_outlineColor, 1 })
-                                               .Anchoring(Anchoring::TopLeftCorner)
-                                               .Scaling(GetScaling())
-                                               .DPIScaling(GetDPIScaleFactor()),
-                                           accShape, accRect.GetSize());
+                const GraphItems::Shape sh{ GraphItems::GraphItemInfo{}
+                                                .Pen(wxPen{ m_outlineColor, 1 })
+                                                .Anchoring(Anchoring::TopLeftCorner)
+                                                .Scaling(GetScaling())
+                                                .DPIScaling(GetDPIScaleFactor()),
+                                            accShape, accRect.GetSize() };
 
                 // some accessories tilt 25° clockwise so they don't sit perfectly
                 // upright against the hair
@@ -365,12 +365,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                 {
                 const wxString joiner =
                     (forceSingleLine || feature.m_columnName.length() <= 8) ? L": " : L":\n";
-                GraphItems::Label label(GraphItems::GraphItemInfo{
+                GraphItems::Label label{ GraphItems::GraphItemInfo{
                     GetFeatureDisplayName(feature.m_featureId) + joiner +
                     L"<span style='font-style:italic;'>" + feature.m_columnName + L"</span>" }
-                                            .Pen(wxNullPen)
-                                            .Scaling(labelScaling)
-                                            .DPIScaling(GetDPIScaleFactor()));
+                                             .Pen(wxNullPen)
+                                             .Scaling(labelScaling)
+                                             .DPIScaling(GetDPIScaleFactor()) };
                 label.EnableMarkup(true);
                 const auto labelSize = label.GetBoundingBox(dc).GetSize();
 
@@ -413,10 +413,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
             int maxHairLabelWidth{ 0 };
             for (const auto& hairLabel : labels)
                 {
-                const GraphItems::Label widthLbl(GraphItems::GraphItemInfo{ hairLabel }
-                                                     .Pen(wxNullPen)
-                                                     .Scaling(labelScaling)
-                                                     .DPIScaling(GetDPIScaleFactor()));
+                const GraphItems::Label widthLbl{ GraphItems::GraphItemInfo{ hairLabel }
+                                                      .Pen(wxNullPen)
+                                                      .Scaling(labelScaling)
+                                                      .DPIScaling(GetDPIScaleFactor()) };
                 maxHairLabelWidth =
                     std::max(maxHairLabelWidth, widthLbl.GetBoundingBox(dc).GetWidth());
                 }
@@ -424,11 +424,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
             int headerHeight{ 0 };
             if (!columnName.empty())
                 {
-                GraphItems::Label headerLbl(GraphItems::GraphItemInfo{
+                GraphItems::Label headerLbl{ GraphItems::GraphItemInfo{
                     L"<span style='font-style:italic;'>" + columnName + L"</span>" }
-                                                .Pen(wxNullPen)
-                                                .Scaling(labelScaling)
-                                                .DPIScaling(GetDPIScaleFactor()));
+                                                 .Pen(wxNullPen)
+                                                 .Scaling(labelScaling)
+                                                 .DPIScaling(GetDPIScaleFactor()) };
                 headerLbl.EnableMarkup(true);
                 const auto headerBox = headerLbl.GetBoundingBox(dc);
                 headerWidth = headerBox.GetWidth();
@@ -538,11 +538,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                 {
                 return 0;
                 }
-            GraphItems::Label hdrLbl(GraphItems::GraphItemInfo{
+            GraphItems::Label hdrLbl{ GraphItems::GraphItemInfo{
                 L"<span style='font-style:italic;'>" + columnName + L"</span>" }
-                                         .Pen(wxNullPen)
-                                         .Scaling(headerScaling)
-                                         .DPIScaling(GetDPIScaleFactor()));
+                                          .Pen(wxNullPen)
+                                          .Scaling(headerScaling)
+                                          .DPIScaling(GetDPIScaleFactor()) };
             hdrLbl.EnableMarkup(true);
             return hdrLbl.GetBoundingBox(dc).GetHeight() + ScaleToScreenAndCanvas(4);
         };
@@ -604,9 +604,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
         // when left and right labels have different widths)
         auto measureLabelWidth = [&](const wxString& text, double scaling)
         {
-            GraphItems::Label lbl(
+            GraphItems::Label lbl{
                 GraphItems::GraphItemInfo{ text }.Pen(wxNullPen).Scaling(scaling).DPIScaling(
-                    GetDPIScaleFactor()));
+                    GetDPIScaleFactor())
+            };
             lbl.EnableMarkup(true);
             lbl.SetFontColor(m_outlineColor);
             return lbl.GetBoundingBox(dc).GetWidth();
@@ -724,11 +725,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                                   Colors::ColorBrewer::GetColor(Colors::Color::BondiBlue) };
 
         // create Lines object for arrow connections
-        GraphItems::Lines arrowLines(arrowPen, GetScaling());
+        GraphItems::Lines arrowLines{ arrowPen, GetScaling() };
         arrowLines.SetDPIScaleFactor(GetDPIScaleFactor());
 
         // create Lines object for Face width dimension line (with ticks, not arrows)
-        GraphItems::Lines dimensionLines(arrowPen, GetScaling());
+        GraphItems::Lines dimensionLines{ arrowPen, GetScaling() };
         dimensionLines.SetLineStyle(LineStyle::Lines);
         dimensionLines.SetDPIScaleFactor(GetDPIScaleFactor());
 
@@ -756,11 +757,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
         // always draw "Face width" at the top if present
         if (hasFaceWidth)
             {
-            GraphItems::Label label(GraphItems::GraphItemInfo{ faceWidthLabelText }
-                                        .Pen(wxNullPen)
-                                        .Scaling(labelScaling)
-                                        .DPIScaling(GetDPIScaleFactor())
-                                        .Padding(0, 4, 0, 0));
+            GraphItems::Label label{ GraphItems::GraphItemInfo{ faceWidthLabelText }
+                                         .Pen(wxNullPen)
+                                         .Scaling(labelScaling)
+                                         .DPIScaling(GetDPIScaleFactor())
+                                         .Padding(0, 4, 0, 0) };
             label.EnableMarkup(true);
             label.SetFontColor(contrastingLabelColor);
             label.SetAnchoring(Anchoring::TopLeftCorner);
@@ -803,11 +804,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
             {
             const auto labelY = leftStartY + static_cast<int>(i + 1) * leftLabelSpacing;
 
-            GraphItems::Label label(GraphItems::GraphItemInfo{ otherLeftFeatures[i].labelText }
-                                        .Pen(wxNullPen)
-                                        .Scaling(labelScaling)
-                                        .DPIScaling(GetDPIScaleFactor())
-                                        .Padding(0, 4, 0, 0));
+            GraphItems::Label label{ GraphItems::GraphItemInfo{ otherLeftFeatures[i].labelText }
+                                         .Pen(wxNullPen)
+                                         .Scaling(labelScaling)
+                                         .DPIScaling(GetDPIScaleFactor())
+                                         .Padding(0, 4, 0, 0) };
             label.EnableMarkup(true);
             label.SetFontColor(contrastingLabelColor);
             label.SetAnchoring(Anchoring::BottomLeftCorner);
@@ -834,11 +835,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
             const wxPoint featurePt = getFeaturePoint(rightFeatures[i].featureId);
 
             // create and measure label to find its center (with left padding for line gap)
-            GraphItems::Label label(GraphItems::GraphItemInfo{ rightFeatures[i].labelText }
-                                        .Pen(wxNullPen)
-                                        .Scaling(labelScaling)
-                                        .DPIScaling(GetDPIScaleFactor())
-                                        .Padding(0, 0, 0, 4));
+            GraphItems::Label label{ GraphItems::GraphItemInfo{ rightFeatures[i].labelText }
+                                         .Pen(wxNullPen)
+                                         .Scaling(labelScaling)
+                                         .DPIScaling(GetDPIScaleFactor())
+                                         .Padding(0, 0, 0, 4) };
             label.EnableMarkup(true);
             label.SetFontColor(contrastingLabelColor);
             label.SetAnchoring(Anchoring::BottomLeftCorner);
@@ -917,11 +918,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                 // header (column name) above the entries
                 if (!columnName.empty())
                     {
-                    GraphItems::Label header(GraphItems::GraphItemInfo{
+                    GraphItems::Label header{ GraphItems::GraphItemInfo{
                         L"<span style='font-style:italic;'>" + columnName + L"</span>" }
-                                                 .Pen(wxNullPen)
-                                                 .Scaling(headerScaling)
-                                                 .DPIScaling(GetDPIScaleFactor()));
+                                                  .Pen(wxNullPen)
+                                                  .Scaling(headerScaling)
+                                                  .DPIScaling(GetDPIScaleFactor()) };
                     header.EnableMarkup(true);
                     header.SetFontColor(contrastingLabelColor);
                     header.SetAnchoring(Anchoring::TopLeftCorner);
@@ -1017,12 +1018,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                             }
                         if (iconShape != Icons::IconShape::Blank)
                             {
-                            const GraphItems::Shape sh(GraphItems::GraphItemInfo{}
-                                                           .Pen(wxPen{ m_outlineColor, 1 })
-                                                           .Anchoring(Anchoring::TopLeftCorner)
-                                                           .Scaling(GetScaling())
-                                                           .DPIScaling(GetDPIScaleFactor()),
-                                                       iconShape, iconRects[i].GetSize());
+                            const GraphItems::Shape sh{ GraphItems::GraphItemInfo{}
+                                                            .Pen(wxPen{ m_outlineColor, 1 })
+                                                            .Anchoring(Anchoring::TopLeftCorner)
+                                                            .Scaling(GetScaling())
+                                                            .DPIScaling(GetDPIScaleFactor()),
+                                                        iconShape, iconRects[i].GetSize() };
                             sh.Draw(iconRects[i], dc);
                             }
                         }
@@ -1065,10 +1066,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                 // labels next to icons (vertically centered relative to each icon)
                 for (size_t i = 0; i < labels.size(); ++i)
                     {
-                    GraphItems::Label lbl(GraphItems::GraphItemInfo{ labels[i] }
-                                              .Pen(wxNullPen)
-                                              .Scaling(labelScaling)
-                                              .DPIScaling(GetDPIScaleFactor()));
+                    GraphItems::Label lbl{ GraphItems::GraphItemInfo{ labels[i] }
+                                               .Pen(wxNullPen)
+                                               .Scaling(labelScaling)
+                                               .DPIScaling(GetDPIScaleFactor()) };
                     lbl.SetFontColor(contrastingLabelColor);
                     lbl.SetAnchoring(Anchoring::TopLeftCorner);
                     const auto labelBox = lbl.GetBoundingBox(dc);
@@ -1601,8 +1602,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                     label->SetTextAlignment(TextAlignment::Centered);
                     label->SetPageHorizontalAlignment(PageHorizontalAlignment::Centered);
                     label->SetPageVerticalAlignment(PageVerticalAlignment::Centered);
-                    const wxRect labelBox(wxPoint{ x, y + faceSize },
-                                          wxSize{ faceSize, labelHeight });
+                    const wxRect labelBox{ wxPoint{ x, y + faceSize },
+                                           wxSize{ faceSize, labelHeight } };
                     label->SetBoundingBox(labelBox, dc, GetScaling());
                     smallestTextScaling = std::min(label->GetScaling(), smallestTextScaling);
                     faceLabels.push_back(std::move(label));

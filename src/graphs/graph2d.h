@@ -729,7 +729,7 @@ namespace Wisteria::Graphs
         [[nodiscard]]
         wxVariant GetPropertyValue(const wxString& key) const
             {
-            return HasProperty(key) ? m_properties.find(key)->second : wxVariant();
+            return HasProperty(key) ? m_properties.find(key)->second : wxVariant{};
             }
 
         /// @}

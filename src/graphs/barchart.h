@@ -761,7 +761,7 @@ namespace Wisteria::Graphs
             std::vector<BarBlock>::const_iterator
             FindFirstBlockRE(const wxString& pattern) const noexcept
                 {
-                wxRegEx rgx(pattern);
+                wxRegEx rgx{ pattern };
                 if (!rgx.IsValid())
                     {
                     return GetBlocks().cend();
@@ -780,7 +780,7 @@ namespace Wisteria::Graphs
             std::vector<BarBlock>::const_reverse_iterator
             FindLastBlockRE(const wxString& pattern) const noexcept
                 {
-                wxRegEx re(pattern);
+                wxRegEx re{ pattern };
                 if (!re.IsValid())
                     {
                     return GetBlocks().crend();

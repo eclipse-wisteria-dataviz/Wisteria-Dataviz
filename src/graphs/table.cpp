@@ -1136,11 +1136,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Table, Wisteria::Graphs::Graph2D)
                                      std::vector<wxCoord> & rowHeights, wxRect & drawArea,
                                      wxDC & dc) const
         {
-        GraphItems::Label measuringLabel(GraphItems::GraphItemInfo{}
-                                             .Pen(wxPen{})
-                                             .Padding(5, 5, 5, 5)
-                                             .Scaling(GetScaling())
-                                             .DPIScaling(GetDPIScaleFactor()));
+        GraphItems::Label measuringLabel{ GraphItems::GraphItemInfo{}
+                                              .Pen(wxPen{})
+                                              .Padding(5, 5, 5, 5)
+                                              .Scaling(GetScaling())
+                                              .DPIScaling(GetDPIScaleFactor()) };
 
         // if there are annotations, add gutters for them
         wxCoord widestLeftNote{ 0 }, widestRightNote{ 0 };
@@ -1401,7 +1401,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Table, Wisteria::Graphs::Graph2D)
                                   (currentYPos + currentColumnHeight) };
                 pts[3] = wxPoint{ currentXPos, (currentYPos + currentColumnHeight) };
 
-                wxRect boxRect(pts[0], pts[2]);
+                wxRect boxRect{ pts[0], pts[2] };
                 // if box is going outside the table by a pixel or so, then trim that off
                 if (boxRect.GetRight() > drawArea.GetRight())
                     {

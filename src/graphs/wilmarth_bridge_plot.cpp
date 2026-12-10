@@ -640,7 +640,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WilmarthBridgePlot, Wisteria::Graphs
             if (m_survivalDisplay == SurvivalDisplay::SurvivalPercent ||
                 m_survivalDisplay == SurvivalDisplay::Both)
                 {
-                statHeader += (statHeader.empty() ? wxString{} : wxString{ L"& \n" }) +
+                statHeader += (statHeader.empty() ? wxString{} : wxString{ L" & \n" }) +
                               _(L"Survival probability");
                 }
             }

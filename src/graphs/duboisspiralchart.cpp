@@ -408,12 +408,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::DuBoisSpiralChart, Wisteria::Graphs:
         // plain (shapeless) label builder, shared by measuring and drawing
         const auto createPlainLabel = [&](const wxString& text, const double scaling)
         {
-            GraphItems::Label label(GraphItems::GraphItemInfo{ text }
-                                        .Scaling(scaling)
-                                        .DPIScaling(GetDPIScaleFactor())
-                                        .Pen(wxNullPen)
-                                        .FontColor(Colors::ColorContrast::BlackOrWhiteContrast(
-                                            GetPlotOrCanvasColor())));
+            GraphItems::Label label{ GraphItems::GraphItemInfo{ text }
+                                         .Scaling(scaling)
+                                         .DPIScaling(GetDPIScaleFactor())
+                                         .Pen(wxNullPen)
+                                         .FontColor(Colors::ColorContrast::BlackOrWhiteContrast(
+                                             GetPlotOrCanvasColor())) };
             label.SetShape(LabelShape::NoShape);
             label.SetBoxCorners(BoxCorners::Straight);
             label.SetShadowType(ShadowType::NoDisplay);

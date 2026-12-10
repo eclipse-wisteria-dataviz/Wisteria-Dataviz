@@ -151,10 +151,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WordCloud, Wisteria::Graphs::Graph2D
         int maxWidth{ 0 }, maxHeight{ 0 };
         for (const auto& word : m_words)
             {
-            const wxRect suggestedRect(
-                wxPoint(0, origin.y),
-                wxSize(GetPlotAreaBoundingBox().GetWidth(),
-                       GetPlotAreaBoundingBox().GetHeight() * word.m_frequency));
+            const wxRect suggestedRect{ wxPoint(0, origin.y),
+                                        wxSize(GetPlotAreaBoundingBox().GetWidth(),
+                                               GetPlotAreaBoundingBox().GetHeight() *
+                                                   word.m_frequency) };
             auto currentLabel = std::make_unique<GraphItems::Label>(
                 GraphItems::GraphItemInfo{ word.m_word }
                     .Pen(wxNullPen)
@@ -317,10 +317,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WordCloud, Wisteria::Graphs::Graph2D
 
         auto polyBoundingBox{ GraphItems::Polygon::GetPolygonBoundingBox(polygon) };
 
-        std::uniform_int_distribution<> xPosDistro(
-            polyBoundingBox.GetLeft(), polyBoundingBox.GetLeft() + polyBoundingBox.GetWidth());
-        std::uniform_int_distribution<> yPosDistro(
-            polyBoundingBox.GetTop(), polyBoundingBox.GetTop() + polyBoundingBox.GetHeight());
+        std::uniform_int_distribution<> xPosDistro{
+            polyBoundingBox.GetLeft(), polyBoundingBox.GetLeft() + polyBoundingBox.GetWidth()
+        };
+        std::uniform_int_distribution<> yPosDistro{
+            polyBoundingBox.GetTop(), polyBoundingBox.GetTop() + polyBoundingBox.GetHeight()
+        };
 
         wxPoint lastForcedPt{ polyBoundingBox.GetTopLeft() };
         for (auto labelPos = labels.begin(); labelPos < labels.end(); /*in loop*/)

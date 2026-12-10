@@ -208,13 +208,16 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
         if (GetBinsStart() && !std::isnan(GetBinsStart().value()) && IsShowingFullRangeOfValues() &&
             !groups.get_data().contains(BinBlock{ GetBinsStart().value(), 0, 0, wxString{} }))
             {
-            const Bar theBar(
-                GetBinsStart().value(),
-                { BarBlock(BarBlockInfo()
-                               .Brush(GetBrushScheme()->GetBrush(0))
-                               .Color(GetColorScheme() ? GetColorScheme()->GetColor(0) :
-                                                         wxTransparentColour)) },
-                wxString{}, GraphItems::Label(wxString{}), GetBarEffect(), GetBarOpacity());
+            const Bar theBar{ GetBinsStart().value(),
+                              { BarBlock(BarBlockInfo()
+                                             .Brush(GetBrushScheme()->GetBrush(0))
+                                             .Color(GetColorScheme() ?
+                                                        GetColorScheme()->GetColor(0) :
+                                                        wxTransparentColour)) },
+                              wxString{},
+                              GraphItems::Label(wxString{}),
+                              GetBarEffect(),
+                              GetBarOpacity() };
             AddBar(theBar);
             }
         // add the bars (block-by-block)

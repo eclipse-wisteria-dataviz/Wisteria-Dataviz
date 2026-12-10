@@ -193,8 +193,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BulletChart, Wisteria::Graphs::BarCh
             double previousEnd{ GetScalingAxis().GetRange().first };
             for (const auto& range : m_ranges)
                 {
-                Wisteria::GraphItems::Axis::AxisBracket bracket(
-                    previousEnd, range.m_end, (previousEnd + range.m_end) / 2.0, range.m_label);
+                Wisteria::GraphItems::Axis::AxisBracket bracket{ previousEnd, range.m_end,
+                                                                 (previousEnd + range.m_end) / 2.0,
+                                                                 range.m_label };
                 // the ranges are saved with the chart, not the axis
                 bracket.SetDynamic(true);
                 GetScalingAxis().AddBracket(std::move(bracket));
@@ -511,8 +512,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BulletChart, Wisteria::Graphs::BarCh
                 wxPoint rangeStartPt, rangeEndPt;
                 GetPhysicalCoordinates(scaleStart, axisPos, rangeStartPt);
                 GetPhysicalCoordinates(scaleEnd, axisPos, rangeEndPt);
-                wxRect rangeRect(rangeStartPt.x, rangeTopPt.y, rangeEndPt.x - rangeStartPt.x,
-                                 rangeBottomPt.y - rangeTopPt.y);
+                wxRect rangeRect{ rangeStartPt.x, rangeTopPt.y, rangeEndPt.x - rangeStartPt.x,
+                                  rangeBottomPt.y - rangeTopPt.y };
                 rangeRect.Inflate(0, thicknessBleed);
                 AddObject(std::make_unique<RangeSegment>(
                     Wisteria::GraphItems::GraphItemInfo{}
@@ -551,8 +552,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BulletChart, Wisteria::Graphs::BarCh
                                            segStartPt);
                     GetPhysicalCoordinates(std::clamp(range.m_end, scaleStart, scaleEnd), axisPos,
                                            segEndPt);
-                    wxRect segRect(segStartPt.x, rangeTopPt.y, segEndPt.x - segStartPt.x,
-                                   rangeBottomPt.y - rangeTopPt.y);
+                    wxRect segRect{ segStartPt.x, rangeTopPt.y, segEndPt.x - segStartPt.x,
+                                    rangeBottomPt.y - rangeTopPt.y };
                     segRect.Inflate(0, thicknessBleed);
                     const double bandProportion{ (m_ranges.size() == 1) ?
                                                      1.0 :

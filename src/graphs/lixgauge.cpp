@@ -116,7 +116,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LixGauge, Wisteria::Graphs::GroupGra
         GetCustomAxes().clear();
 
             {
-            GraphItems::Axis leftRuler(Wisteria::AxisType::LeftYAxis);
+            GraphItems::Axis leftRuler{ Wisteria::AxisType::LeftYAxis };
             leftRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             leftRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             leftRuler.SetCustomXPosition(0.9F);
@@ -155,7 +155,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LixGauge, Wisteria::Graphs::GroupGra
             }
 
             {
-            GraphItems::Axis middleRuler(Wisteria::AxisType::LeftYAxis);
+            GraphItems::Axis middleRuler{ Wisteria::AxisType::LeftYAxis };
             middleRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             middleRuler.SetCustomXPosition(1);
             middleRuler.SetCustomYPosition(maxYAxis);
@@ -167,7 +167,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LixGauge, Wisteria::Graphs::GroupGra
             }
 
             {
-            GraphItems::Axis rightRuler(Wisteria::AxisType::RightYAxis);
+            GraphItems::Axis rightRuler{ Wisteria::AxisType::RightYAxis };
             rightRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             rightRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             rightRuler.SetCustomXPosition(1.1F);

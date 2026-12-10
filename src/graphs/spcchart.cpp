@@ -254,10 +254,14 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::SpcChart, Wisteria::Graphs::LinePlot
             const double start{ static_cast<double>(ranges[stage].first + 1) };
             const double end{ static_cast<double>(ranges[stage].second) };
             // the default bracket color, which also lets an HTML dashboard invert it in dark mode
-            GraphItems::Axis::AxisBracket bracket(
-                start, end, (start + end) / 2, label,
+            GraphItems::Axis::AxisBracket bracket{
+                start,
+                end,
+                (start + end) / 2,
+                label,
                 wxPen(Colors::ColorBrewer::GetColor(Colors::Color::Black), 1),
-                BracketLineStyle::Lines);
+                BracketLineStyle::Lines
+            };
             // marks the bracket as generated from the data, so that it isn't saved to a report
             bracket.SetDynamic(true);
             GetBottomXAxis().AddBracket(std::move(bracket));

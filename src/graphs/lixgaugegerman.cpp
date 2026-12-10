@@ -110,7 +110,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LixGaugeGerman, Wisteria::Graphs::Gr
         GetCustomAxes().clear();
 
             {
-            GraphItems::Axis leftRuler(AxisType::LeftYAxis);
+            GraphItems::Axis leftRuler{ AxisType::LeftYAxis };
             leftRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             leftRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             leftRuler.SetCustomXPosition(0.9F);
@@ -163,7 +163,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LixGaugeGerman, Wisteria::Graphs::Gr
             }
 
             {
-            GraphItems::Axis middleRuler(Wisteria::AxisType::LeftYAxis);
+            GraphItems::Axis middleRuler{ Wisteria::AxisType::LeftYAxis };
             middleRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             middleRuler.SetPerpendicularLabelAxisAlignment(AxisLabelAlignment::CenterOnAxisLine);
             middleRuler.GetAxisLinePen() = wxNullPen;
@@ -177,7 +177,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LixGaugeGerman, Wisteria::Graphs::Gr
             }
 
             {
-            GraphItems::Axis rightRuler(Wisteria::AxisType::RightYAxis);
+            GraphItems::Axis rightRuler{ Wisteria::AxisType::RightYAxis };
             rightRuler.SetFontColor(GetLeftYAxis().GetFontColor());
             rightRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             rightRuler.SetCustomXPosition(1.1F);

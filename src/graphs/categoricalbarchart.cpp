@@ -212,21 +212,23 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::CategoricalBarChart, Wisteria::Graph
                 {
                 blockLabelText.Prepend(blockTable.first.m_groupName + L": ");
                 }
-            const GraphItems::Label blockLabel(blockLabelText);
+            const GraphItems::Label blockLabel{ blockLabelText };
 
             auto foundBar = std::ranges::find_if(
                 GetBars(), [barPosition](const auto& bar) noexcept
                 { return compare_doubles(bar.GetAxisPosition(), barPosition); });
             if (foundBar == GetBars().end())
                 {
-                const Bar theBar(barPosition,
-                                 { BarBlock(BarBlockInfo(blockTable.second.second)
-                                                .Brush(blockBrush)
-                                                .Color(blockColor)
-                                                .Tag(blockTable.first.m_groupName)
-                                                .SelectionLabel(blockLabel)) },
-                                 wxString{}, GraphItems::Label(blockTable.first.m_binName),
-                                 GetBarEffect(), GetBarOpacity());
+                const Bar theBar{ barPosition,
+                                  { BarBlock(BarBlockInfo(blockTable.second.second)
+                                                 .Brush(blockBrush)
+                                                 .Color(blockColor)
+                                                 .Tag(blockTable.first.m_groupName)
+                                                 .SelectionLabel(blockLabel)) },
+                                  wxString{},
+                                  GraphItems::Label(blockTable.first.m_binName),
+                                  GetBarEffect(),
+                                  GetBarOpacity() };
                 AddBar(theBar);
                 }
             else

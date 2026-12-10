@@ -802,12 +802,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
         size_t groupResponses{ 0 }; // used for assertions
         if (GetSurveyType() == LikertSurveyQuestionFormat::TwoPointCategorized)
             {
-            LikertCategorizedThreePointSurveyQuestion sQuestion(question);
+            LikertCategorizedThreePointSurveyQuestion sQuestion{ question };
             for (const auto& group : fMap)
                 {
-                const LikertThreePointSurveyQuestion surveyQuestion(
+                const LikertThreePointSurveyQuestion surveyQuestion{
                     groups.GetLabelFromID(group.first), findCount(group.first, 1),
-                    0 /* no neutrals*/, findCount(group.first, 2), findNACount(group.first));
+                    0 /* no neutrals*/, findCount(group.first, 2), findNACount(group.first)
+                };
                 groupResponses += surveyQuestion.m_responses;
                 sQuestion.AddCategoricalResponse(surveyQuestion);
                 }
@@ -817,12 +818,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
             }
         else if (GetSurveyType() == LikertSurveyQuestionFormat::ThreePointCategorized)
             {
-            LikertCategorizedThreePointSurveyQuestion sQuestion(question);
+            LikertCategorizedThreePointSurveyQuestion sQuestion{ question };
             for (const auto& group : fMap)
                 {
-                const LikertThreePointSurveyQuestion surveyQuestion(
+                const LikertThreePointSurveyQuestion surveyQuestion{
                     groups.GetLabelFromID(group.first), findCount(group.first, 1),
-                    findCount(group.first, 2), findCount(group.first, 3), findNACount(group.first));
+                    findCount(group.first, 2), findCount(group.first, 3), findNACount(group.first)
+                };
                 groupResponses += surveyQuestion.m_responses;
                 sQuestion.AddCategoricalResponse(surveyQuestion);
                 }
@@ -832,13 +834,17 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
             }
         else if (GetSurveyType() == LikertSurveyQuestionFormat::FourPointCategorized)
             {
-            LikertCategorizedFivePointSurveyQuestion sQuestion(question);
+            LikertCategorizedFivePointSurveyQuestion sQuestion{ question };
             for (const auto& group : fMap)
                 {
-                const LikertFivePointSurveyQuestion surveyQuestion(
-                    groups.GetLabelFromID(group.first), findCount(group.first, 1),
-                    findCount(group.first, 2), 0 /* no neutrals*/, findCount(group.first, 3),
-                    findCount(group.first, 4), findNACount(group.first));
+                const LikertFivePointSurveyQuestion surveyQuestion{ groups.GetLabelFromID(
+                                                                        group.first),
+                                                                    findCount(group.first, 1),
+                                                                    findCount(group.first, 2),
+                                                                    0 /* no neutrals*/,
+                                                                    findCount(group.first, 3),
+                                                                    findCount(group.first, 4),
+                                                                    findNACount(group.first) };
                 groupResponses += surveyQuestion.m_responses;
                 sQuestion.AddCategoricalResponse(surveyQuestion);
                 }
@@ -848,13 +854,17 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
             }
         else if (GetSurveyType() == LikertSurveyQuestionFormat::FivePointCategorized)
             {
-            LikertCategorizedFivePointSurveyQuestion sQuestion(question);
+            LikertCategorizedFivePointSurveyQuestion sQuestion{ question };
             for (const auto& group : fMap)
                 {
-                const LikertFivePointSurveyQuestion surveyQuestion(
-                    groups.GetLabelFromID(group.first), findCount(group.first, 1),
-                    findCount(group.first, 2), findCount(group.first, 3), findCount(group.first, 4),
-                    findCount(group.first, 5), findNACount(group.first));
+                const LikertFivePointSurveyQuestion surveyQuestion{ groups.GetLabelFromID(
+                                                                        group.first),
+                                                                    findCount(group.first, 1),
+                                                                    findCount(group.first, 2),
+                                                                    findCount(group.first, 3),
+                                                                    findCount(group.first, 4),
+                                                                    findCount(group.first, 5),
+                                                                    findNACount(group.first) };
                 groupResponses += surveyQuestion.m_responses;
                 sQuestion.AddCategoricalResponse(surveyQuestion);
                 }
@@ -864,14 +874,20 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
             }
         else if (GetSurveyType() == LikertSurveyQuestionFormat::SixPointCategorized)
             {
-            LikertCategorizedSevenPointSurveyQuestion sQuestion(question);
+            LikertCategorizedSevenPointSurveyQuestion sQuestion{ question };
             for (const auto& group : fMap)
                 {
-                const LikertSevenPointSurveyQuestion surveyQuestion(
-                    groups.GetLabelFromID(group.first), findCount(group.first, 1),
-                    findCount(group.first, 2), findCount(group.first, 3), 0 /* no neutrals*/,
-                    findCount(group.first, 4), findCount(group.first, 5), findCount(group.first, 6),
-                    findNACount(group.first));
+                const LikertSevenPointSurveyQuestion surveyQuestion{
+                    groups.GetLabelFromID(group.first),
+                    findCount(group.first, 1),
+                    findCount(group.first, 2),
+                    findCount(group.first, 3),
+                    0 /* no neutrals*/,
+                    findCount(group.first, 4),
+                    findCount(group.first, 5),
+                    findCount(group.first, 6),
+                    findNACount(group.first)
+                };
                 groupResponses += surveyQuestion.m_responses;
                 sQuestion.AddCategoricalResponse(surveyQuestion);
                 }
@@ -881,14 +897,20 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
             }
         else if (GetSurveyType() == LikertSurveyQuestionFormat::SevenPointCategorized)
             {
-            LikertCategorizedSevenPointSurveyQuestion sQuestion(question);
+            LikertCategorizedSevenPointSurveyQuestion sQuestion{ question };
             for (const auto& group : fMap)
                 {
-                const LikertSevenPointSurveyQuestion surveyQuestion(
-                    groups.GetLabelFromID(group.first), findCount(group.first, 1),
-                    findCount(group.first, 2), findCount(group.first, 3), findCount(group.first, 4),
-                    findCount(group.first, 5), findCount(group.first, 6), findCount(group.first, 7),
-                    findNACount(group.first));
+                const LikertSevenPointSurveyQuestion surveyQuestion{
+                    groups.GetLabelFromID(group.first),
+                    findCount(group.first, 1),
+                    findCount(group.first, 2),
+                    findCount(group.first, 3),
+                    findCount(group.first, 4),
+                    findCount(group.first, 5),
+                    findCount(group.first, 6),
+                    findCount(group.first, 7),
+                    findNACount(group.first)
+                };
                 groupResponses += surveyQuestion.m_responses;
                 sQuestion.AddCategoricalResponse(surveyQuestion);
                 }
@@ -937,18 +959,19 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
 
         if (GetSurveyType() == LikertSurveyQuestionFormat::TwoPoint)
             {
-            const LikertThreePointSurveyQuestion surveyQuestion(
-                question, findCount(1), 0 /* no neutrals*/, findCount(2), findNACount());
+            const LikertThreePointSurveyQuestion surveyQuestion{ question, findCount(1),
+                                                                 0 /* no neutrals*/, findCount(2),
+                                                                 findNACount() };
             wxASSERT_MSG(surveyQuestion.m_responses == responses.GetRowCount(),
                          L"Classified responses don't equal the overall responses count!");
             AddSurveyQuestion(surveyQuestion);
             }
         else if (GetSurveyType() == LikertSurveyQuestionFormat::ThreePoint)
             {
-            const LikertThreePointSurveyQuestion surveyQuestion(question,
-                                                                // 1-3, negative to positive
-                                                                findCount(1), findCount(2),
-                                                                findCount(3), findNACount());
+            const LikertThreePointSurveyQuestion surveyQuestion{ question,
+                                                                 // 1-3, negative to positive
+                                                                 findCount(1), findCount(2),
+                                                                 findCount(3), findNACount() };
             wxASSERT_MSG(surveyQuestion.m_responses == responses.GetRowCount(),
                          L"Classified responses don't equal the overall responses count!");
             AddSurveyQuestion(surveyQuestion);
@@ -973,18 +996,20 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
             }
         else if (GetSurveyType() == LikertSurveyQuestionFormat::SixPoint)
             {
-            const LikertSevenPointSurveyQuestion surveyQuestion(
-                question, findCount(1), findCount(2), findCount(3), 0 /* no neutrals*/,
-                findCount(4), findCount(5), findCount(6), findNACount());
+            const LikertSevenPointSurveyQuestion surveyQuestion{
+                question,     findCount(1), findCount(2), findCount(3), 0 /* no neutrals*/,
+                findCount(4), findCount(5), findCount(6), findNACount()
+            };
             wxASSERT_MSG(surveyQuestion.m_responses == responses.GetRowCount(),
                          L"Classified responses don't equal the overall responses count!");
             AddSurveyQuestion(surveyQuestion);
             }
         else if (GetSurveyType() == LikertSurveyQuestionFormat::SevenPoint)
             {
-            const LikertSevenPointSurveyQuestion surveyQuestion(
-                question, findCount(1), findCount(2), findCount(3), findCount(4), findCount(5),
-                findCount(6), findCount(7), findNACount());
+            const LikertSevenPointSurveyQuestion surveyQuestion{
+                question,     findCount(1), findCount(2), findCount(3), findCount(4),
+                findCount(5), findCount(6), findCount(7), findNACount()
+            };
             wxASSERT_MSG(surveyQuestion.m_responses == responses.GetRowCount(),
                          L"Classified responses don't equal the overall responses count!");
             AddSurveyQuestion(surveyQuestion);
@@ -1293,7 +1318,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
                 }
             }
 
-        Bar questionBar(
+        Bar questionBar{
             safe_divide<double>(question.m_threePointCategories.size(), 2) + GetBarSlotCount() +
                 0.5,
             { // main question
@@ -1327,7 +1352,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
                               .FontColor(Colors::ColorBrewer::GetColor(Colors::Color::Black))
                               .ChildAlignment(RelativeAlignment::FlushRight)))
                       .Show(IsShowingResponseCounts())) },
-            wxString{}, GraphItems::Label{}, GetBarEffect(), GetBarOpacity());
+            wxString{},
+            GraphItems::Label{},
+            GetBarEffect(),
+            GetBarOpacity()
+        };
         // tall as all its categorical bars combined
         questionBar.SetCustomWidth(question.m_threePointCategories.size());
         AddBar(questionBar);
@@ -1726,7 +1755,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
                 }
             }
 
-        Bar questionBar(
+        Bar questionBar{
             safe_divide<double>(question.m_fivePointCategories.size(), 2) + GetBarSlotCount() + 0.5,
             { // main question
               BarBlock(BarBlockInfo(IsShowingResponseCounts() ?
@@ -1759,7 +1788,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
                               .FontColor(Colors::ColorBrewer::GetColor(Colors::Color::Black))
                               .ChildAlignment(RelativeAlignment::FlushRight)))
                       .Show(IsShowingResponseCounts())) },
-            wxString{}, GraphItems::Label{}, GetBarEffect(), GetBarOpacity());
+            wxString{},
+            GraphItems::Label{},
+            GetBarEffect(),
+            GetBarOpacity()
+        };
         // tall as all its categorical bars combined
         questionBar.SetCustomWidth(question.m_fivePointCategories.size());
         AddBar(questionBar);
@@ -2220,7 +2253,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
                 }
             }
 
-        Bar questionBar(
+        Bar questionBar{
             safe_divide<double>(question.m_sevenPointCategories.size(), 2) + GetBarSlotCount() +
                 0.5,
             { // main question
@@ -2254,7 +2287,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
                               .FontColor(Colors::ColorBrewer::GetColor(Colors::Color::Black))
                               .ChildAlignment(RelativeAlignment::FlushRight)))
                       .Show(IsShowingResponseCounts())) },
-            wxString{}, GraphItems::Label{}, GetBarEffect(), GetBarOpacity());
+            wxString{},
+            GraphItems::Label{},
+            GetBarEffect(),
+            GetBarOpacity()
+        };
         // tall as all its categorical bars combined
         questionBar.SetCustomWidth(question.m_sevenPointCategories.size());
         AddBar(questionBar);
@@ -2544,10 +2581,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
 
             if (firstBar != GetBars().cend() && secondBar != GetBars().cend())
                 {
-                GraphItems::Axis::AxisBracket questionBracket(
+                GraphItems::Axis::AxisBracket questionBracket{
                     firstBar->GetAxisPosition(), secondBar->GetAxisPosition(),
                     safe_divide(firstBar->GetAxisPosition() + secondBar->GetAxisPosition(), 2.0),
-                    bracket.m_title);
+                    bracket.m_title
+                };
                 // the question brackets are saved with the chart, not the axis
                 questionBracket.SetDynamic(true);
                 GetLeftYAxis().AddBracket(std::move(questionBracket));
@@ -2637,7 +2675,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
 
         if (m_neutralMaxSize > 0)
             {
-            GraphItems::Axis neutralDividerLine(AxisType::RightYAxis);
+            GraphItems::Axis neutralDividerLine{ AxisType::RightYAxis };
             neutralDividerLine.SetCustomXPosition(m_questionBlockSize + m_categoryBlockSize +
                                                   m_negativeBlockSize + m_positiveBlockSize);
             neutralDividerLine.SetCustomYPosition(GetBarAxis().GetRange().second);
@@ -2681,7 +2719,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
 
         if (m_naMaxSize > 0)
             {
-            GraphItems::Axis naDividerLine(AxisType::RightYAxis);
+            GraphItems::Axis naDividerLine{ AxisType::RightYAxis };
             naDividerLine.SetCustomXPosition(m_questionBlockSize + m_categoryBlockSize +
                                              m_negativeBlockSize + m_positiveBlockSize +
                                              m_neutralBlockSize);
@@ -2722,7 +2760,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
                 }
             }
 
-        GraphItems::Axis agreeDividerLine(AxisType::RightYAxis);
+        GraphItems::Axis agreeDividerLine{ AxisType::RightYAxis };
         agreeDividerLine.SetCustomXPosition(m_questionBlockSize + m_categoryBlockSize +
                                             m_negativeBlockSize);
         agreeDividerLine.SetCustomYPosition(GetBarAxis().GetRange().second);
@@ -2741,7 +2779,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
             }
         AddCustomAxis(agreeDividerLine);
 
-        GraphItems::Axis disagreeDividerLine(AxisType::LeftYAxis);
+        GraphItems::Axis disagreeDividerLine{ AxisType::LeftYAxis };
         disagreeDividerLine.SetCustomXPosition(m_questionBlockSize + m_categoryBlockSize +
                                                m_negativeBlockSize);
         disagreeDividerLine.SetCustomYPosition(GetBarAxis().GetRange().second);
@@ -2760,7 +2798,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
             }
         AddCustomAxis(disagreeDividerLine);
 
-        GraphItems::Axis questionDividerBar(AxisType::LeftYAxis);
+        GraphItems::Axis questionDividerBar{ AxisType::LeftYAxis };
         questionDividerBar.SetCustomXPosition(m_questionBlockSize);
         questionDividerBar.SetCustomYPosition(GetBarAxis().GetRange().second);
         questionDividerBar.GetAxisLinePen().SetColour(
@@ -2769,7 +2807,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
 
         if (m_categoryBlockSize > 0)
             {
-            GraphItems::Axis categoryDividerBar(AxisType::LeftYAxis);
+            GraphItems::Axis categoryDividerBar{ AxisType::LeftYAxis };
             categoryDividerBar.SetCustomXPosition(m_questionBlockSize + m_categoryBlockSize);
             categoryDividerBar.SetCustomYPosition(GetBarAxis().GetRange().second);
             categoryDividerBar.GetAxisLinePen().SetColour(
@@ -2814,7 +2852,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
         // lines between the bars, to make the plot look like a grid
         for (size_t i = 0; i < GetBarSlotCount(); ++i)
             {
-            GraphItems::Axis dividerHorizontalBar(AxisType::BottomXAxis);
+            GraphItems::Axis dividerHorizontalBar{ AxisType::BottomXAxis };
             dividerHorizontalBar.SetCustomXPosition(GetScalingAxis().GetRange().second);
             dividerHorizontalBar.SetCustomYPosition(i + 1.5);
             if (!fullDividerLines.empty() &&

@@ -182,7 +182,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScaleChart, Wisteria::Graphs::BarCha
             // This is because the main scaling axis may be logarithmic and won't
             // align with these scales.
             {
-            GraphItems::Axis scoreRuler(Wisteria::AxisType::LeftYAxis);
+            GraphItems::Axis scoreRuler{ Wisteria::AxisType::LeftYAxis };
             scoreRuler.SetDPIScaleFactor(GetDPIScaleFactor());
             const auto [yStart, yEnd] = GetScalingAxis().GetRange();
             scoreRuler.SetCustomYPosition(GetScalingAxis().IsReversed() ? yEnd : yStart);

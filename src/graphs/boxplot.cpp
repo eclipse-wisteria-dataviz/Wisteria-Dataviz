@@ -212,14 +212,14 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BoxPlot, Wisteria::Graphs::Graph2D)
                 }
             for (const auto& group : groups)
                 {
-                BoxAndWhisker box(GetBoxEffect(), GetBoxCorners(), GetOpacity());
+                BoxAndWhisker box{ GetBoxEffect(), GetBoxCorners(), GetOpacity() };
                 box.SetData(data, continuousColumnName, groupColumnName, group, 0);
                 boxes.push_back(std::move(box));
                 }
             }
         else
             {
-            BoxAndWhisker box(GetBoxEffect(), GetBoxCorners(), GetOpacity());
+            BoxAndWhisker box{ GetBoxEffect(), GetBoxCorners(), GetOpacity() };
             box.SetData(data, continuousColumnName, std::nullopt, 0, 0);
             boxes.push_back(std::move(box));
             }
@@ -315,9 +315,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BoxPlot, Wisteria::Graphs::Graph2D)
             {
             // Show "can't be drawn" message on graph if the boxes won't fit.
             // Should never happen unless you add an absurd amount of boxes to the plot
-            const wxPoint textCoordinate(
+            const wxPoint textCoordinate{
                 GetPlotAreaBoundingBox().GetX() + (GetPlotAreaBoundingBox().GetWidth() / 2),
-                GetPlotAreaBoundingBox().GetY() + (GetPlotAreaBoundingBox().GetHeight() / 2));
+                GetPlotAreaBoundingBox().GetY() + (GetPlotAreaBoundingBox().GetHeight() / 2)
+            };
             auto invalidLabel = std::make_unique<GraphItems::Label>(
                 GraphItems::GraphItemInfo{ _(L"Too many boxes. Plot cannot be drawn.") }
                     .Scaling(GetScaling())
@@ -380,11 +381,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BoxPlot, Wisteria::Graphs::Graph2D)
                 // When using a stylized effect, draw the original whisker lines
                 // with a transparent pen so they remain for hit-testing/tooltips
                 // but are not visible (the stylized lines are drawn on top).
-                const wxPen linePen(
-                    IsBoxEffectStylized(box.GetBoxEffect()) ?
-                        wxColour{ 0, 0, 0, 0 } :
-                        Colors::ColorContrast::BlackOrWhiteContrast(GetPlotOrCanvasColor()),
-                    2);
+                const wxPen linePen{ IsBoxEffectStylized(box.GetBoxEffect()) ?
+                                         wxColour{ 0, 0, 0, 0 } :
+                                         Colors::ColorContrast::BlackOrWhiteContrast(
+                                             GetPlotOrCanvasColor()),
+                                     2 };
                 const wxColour lineBrush =
                     IsBoxEffectStylized(box.GetBoxEffect()) ?
                         wxColour{ 0, 0, 0, 0 } :
@@ -462,7 +463,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BoxPlot, Wisteria::Graphs::Graph2D)
                             }
                         const wxPen whiskerPen(brushColor, whiskerWidth);
                         const auto wobble = std::max(whiskerWidth * 0.4, 1.0);
-                        std::uniform_real_distribution<> wobbleDist(-wobble, wobble);
+                        std::uniform_real_distribution<> wobbleDist{ -wobble, wobble };
 
                         // helper to draw a wobbly line between two points
                         const auto drawWobblyLine = [&](wxPoint from, wxPoint to)
