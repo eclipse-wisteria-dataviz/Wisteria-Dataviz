@@ -5357,7 +5357,8 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
             const auto tmpl = bridgePlot->GetPropertyTemplate(key);
             return tmpl.empty() ? label : tmpl;
         };
-        if (bridgePlot->GetSurvivedLabel() != _(L"Survived (censored)"))
+        if (bridgePlot->GetSurvivedLabel() !=
+            Wisteria::Graphs::WilmarthBridgePlot::GetDefaultSurvivedLabel())
             {
             node->Add(L"survived-label",
                       labelOrTemplate(L"survived-label", bridgePlot->GetSurvivedLabel()));
@@ -5380,11 +5381,13 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
                 node->Add(L"censored-marker-shape", shapeStr.value());
                 }
             }
-        if (bridgePlot->GetEventLabel() != _(L"Event"))
+        if (bridgePlot->GetEventLabel() !=
+            Wisteria::Graphs::WilmarthBridgePlot::GetDefaultEventLabel())
             {
             node->Add(L"event-label", labelOrTemplate(L"event-label", bridgePlot->GetEventLabel()));
             }
-        if (bridgePlot->GetCensoredLabel() != _(L"Censored"))
+        if (bridgePlot->GetCensoredLabel() !=
+            Wisteria::Graphs::WilmarthBridgePlot::GetDefaultCensoredLabel())
             {
             node->Add(L"censored-label",
                       labelOrTemplate(L"censored-label", bridgePlot->GetCensoredLabel()));
@@ -5401,7 +5404,7 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
                     }
                 labelsArr += L"\"" +
                              EscapeJsonStr(labelOrTemplate(
-                                 wxString::Format(L"intermediate-event-labels[%zu]", i),
+                                 wxString::Format(_DT(L"intermediate-event-labels[%zu]"), i),
                                  bridgePlot->GetIntermediateEventLabels()[i])) +
                              L"\"";
                 }

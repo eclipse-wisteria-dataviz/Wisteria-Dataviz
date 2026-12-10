@@ -349,6 +349,27 @@ namespace Wisteria::Graphs
             m_intermediateEventLabels = std::move(labels);
             }
 
+        /// @returns The default legend label for the event marker.
+        [[nodiscard]]
+        static wxString GetDefaultEventLabel()
+            {
+            return _(L"Event");
+            }
+
+        /// @returns The default legend label for the censoring marker.
+        [[nodiscard]]
+        static wxString GetDefaultCensoredLabel()
+            {
+            return _(L"Censored");
+            }
+
+        /// @returns The default legend label for the survived marker.
+        [[nodiscard]]
+        static wxString GetDefaultSurvivedLabel()
+            {
+            return _(L"Survived (censored)");
+            }
+
         /// @returns The legend label for the event marker.
         [[nodiscard]]
         const wxString& GetEventLabel() const noexcept
@@ -665,9 +686,9 @@ namespace Wisteria::Graphs
         wxString m_statusColumnName;
         std::vector<wxString> m_intermediateEventColumnNames;
         std::vector<wxString> m_intermediateEventLabels;
-        wxString m_eventLabel{ _(L"Event") };
-        wxString m_censoredLabel{ _(L"Censored") };
-        wxString m_survivedLabel{ _(L"Survived (censored)") };
+        wxString m_eventLabel{ GetDefaultEventLabel() };
+        wxString m_censoredLabel{ GetDefaultCensoredLabel() };
+        wxString m_survivedLabel{ GetDefaultSurvivedLabel() };
 
         FadeEffect m_fadeEffect{ FadeEffect::None };
         Anonymize m_anonymize{ Anonymize::None };

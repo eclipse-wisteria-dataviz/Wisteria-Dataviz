@@ -271,9 +271,9 @@ namespace Wisteria::UI
         wxString m_entryVariable;
         wxString m_statusVariable;
         std::vector<wxString> m_intermediateEventVariables;
-        wxString m_eventLabel{ _(L"Event") };
-        wxString m_censoredLabel{ _(L"Censored") };
-        wxString m_survivedLabel{ _(L"Survived (censored)") };
+        wxString m_eventLabel{ Graphs::WilmarthBridgePlot::GetDefaultEventLabel() };
+        wxString m_censoredLabel{ Graphs::WilmarthBridgePlot::GetDefaultCensoredLabel() };
+        wxString m_survivedLabel{ Graphs::WilmarthBridgePlot::GetDefaultSurvivedLabel() };
         bool m_showEventMarkers{ true };
         bool m_showSurvivedMarkers{ true };
         // shape names, as ReportEnumConvert::ConvertIcon() reads them

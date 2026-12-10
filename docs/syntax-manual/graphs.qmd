@@ -1812,13 +1812,19 @@ Properties for `"wilmarth-bridge-plot"` nodes:
   - `"status"`: The (optional) continuous or categorical column containing each observation's status: `1` for an event, `0` for a right-censored observation, matching the polarity of R's `Surv(time, event)`. \
     If not provided, every observation is assumed to have had an event.
   - `"intermediate-events"`: An (optional) array of continuous or date columns (matching the type of `"exit"`) holding the period in which each observation had an intermediate event (e.g., a transplant), blank if never. \
-    List them in the order they occur. An observation's cells are colored by the last intermediate event it has had by each period.
-- `"color-scheme"`: The (optional) colors for each stage. The first is for before any intermediate event, followed by one for each intermediate event. \
+    List them in the order they occur. \
+    An observation's cells are colored by the last intermediate event it has had by each period.
+- `"color-scheme"`: The (optional) colors for each stage. \
+  The first is for before any intermediate event, followed by one for each intermediate event. \
   If not provided, the starting stage uses the axis font color.
-- `"intermediate-event-labels"`: An (optional) array of legend labels for the intermediate events. If not provided, the column names are used.
-- `"event-label"`: The (optional) legend label for the event marker. The default is `"Event"`.
-- `"censored-label"`: The (optional) legend label for the censoring marker. The default is `"Censored"`.
-- `"survived-label"`: The (optional) legend label for the marker of a censored observation still under observation at the last period. The default is `"Survived (censored)"`.
+- `"intermediate-event-labels"`: An (optional) array of legend labels for the intermediate events. \
+  If not provided, the column names are used.
+- `"event-label"`: The (optional) legend label for the event marker. \
+  The default is `"Event"`.
+- `"censored-label"`: The (optional) legend label for the censoring marker. \
+  The default is `"Censored"`.
+- `"survived-label"`: The (optional) legend label for the marker of a censored observation still under observation at the last period. \
+  The default is `"Survived (censored)"`.
 - `"show-event-markers"`: `false` to hide the solid dot drawn below the last cell of an observation that had an event (shown by default). \
   Event markers are only drawn when a `"status"` column is provided.
 - `"period-range"`: An (optional) array of two values, the first and last periods of the study. \
@@ -1844,19 +1850,24 @@ Properties for `"wilmarth-bridge-plot"` nodes:
   - `"survival-percent"`: The Kaplan-Meier survival estimate at each period.
   - `"both"`: Both the at-risk count and the survival percent.
 - `"show-survival-header"`: `true` to show a header above the survival statistics naming them (e.g., "At risk"). \
-  With both statistics, each name is on its own line. The default is `false`.
-- `"event-marker-shape"`: The (optional) icon shape marking an observation that had an event. The default is `"circle"`. \
+  With both statistics, each name is on its own line. \
+  The default is `false`.
+- `"event-marker-shape"`: The (optional) icon shape marking an observation that had an event. \
+  The default is `"circle"`. \
   The available shapes are the individual icons listed under `"icon-scheme"` in the graph properties section.
-- `"censored-marker-shape"`: The (optional) icon shape marking a censored observation. The default is `"prohibited-sign"`.
+- `"censored-marker-shape"`: The (optional) icon shape marking a censored observation. \
+  The default is `"prohibited-sign"`.
 - `"show-censored-markers"`: `false` to hide the prohibited sign marking a censored observation that exits before the last period (shown by default).
-- `"survived-marker-shape"`: The (optional) icon shape marking a censored observation still under observation at the last period. The default is `"circle"`. \
+- `"survived-marker-shape"`: The (optional) icon shape marking a censored observation still under observation at the last period. \
+  The default is `"circle"`. \
   The shape is drawn as an outline, so the default reads as a hollow circle beneath the observation's last cell.
 - `"show-survived-markers"`: `false` to hide the marker of a censored observation still under observation at the last period (shown by default).
 - `"terminal-row-label"`: A string label for an extra row appended after the last observed period, confirming the study's actual endpoint. \
   For example, the printed plate's `"Oct 1971"` row was added after the last annual observation to confirm that the final letters had faded away by then. \
   Not shown by default, and only drawn if every observation had an event (i.e., none are right-censored).
 - `"period-title"`: A string title shown above the period labels (e.g., `"Week"`). \
-  This is useful when the periods are plain numbers. Not shown by default.
+  This is useful when the periods are plain numbers. \
+  Not shown by default.
 
 ```json
 {
