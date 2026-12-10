@@ -1388,6 +1388,11 @@ namespace Wisteria::UI
                 }
             }
 
+        if (oldGraph != nullptr)
+            {
+            plot->CopyBarBrackets(*oldGraph);
+            }
+
         return plot;
         }
     } // namespace Wisteria::UI

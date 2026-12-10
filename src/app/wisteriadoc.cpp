@@ -1883,7 +1883,7 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveCommonAxis(const Wisteria::GraphItems::Axis
 
     // brackets: only persist a fixed bracket list, not one recomputed elsewhere
     const auto& brackets = axis->GetBrackets();
-    if (!axis->AreBracketsDynamic() && !brackets.empty())
+    if (axis->HasFixedBrackets())
         {
         const auto bracketDsName = axis->GetPropertyTemplate(L"brackets.dataset");
         if (!bracketDsName.empty())
@@ -1943,21 +1943,27 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveCommonAxis(const Wisteria::GraphItems::Axis
             {
             // individually defined brackets
             tmpl += L", \"brackets\": [";
-            for (size_t i = 0; i < brackets.size(); ++i)
+            bool firstBracket{ true };
+            for (const auto& bracket : brackets)
                 {
-                if (i > 0)
+                if (bracket.IsDynamic())
+                    {
+                    continue;
+                    }
+                if (!firstBracket)
                     {
                     tmpl += L", ";
                     }
-                const auto& b = brackets[i];
+                firstBracket = false;
                 tmpl += wxString::Format(L"{\"start\": %s, \"end\": %s",
-                                         DoubleToJsonStr(b.GetStartPosition()),
-                                         DoubleToJsonStr(b.GetEndPosition()));
-                if (!b.GetLabel().GetText().empty())
+                                         DoubleToJsonStr(bracket.GetStartPosition()),
+                                         DoubleToJsonStr(bracket.GetEndPosition()));
+                if (!bracket.GetLabel().GetText().empty())
                     {
-                    tmpl += L", \"label\": \"" + EscapeJsonStr(b.GetLabel().GetText()) + L"\"";
+                    tmpl +=
+                        L", \"label\": \"" + EscapeJsonStr(bracket.GetLabel().GetText()) + L"\"";
                     }
-                const auto& bPen = b.GetLinePen();
+                const auto& bPen = bracket.GetLinePen();
                 if (bPen.IsOk() && bPen != wxNullPen &&
                     !(bPen.GetColour() == *wxBLACK && bPen.GetWidth() <= 2 &&
                       bPen.GetStyle() == wxPENSTYLE_SOLID))
@@ -1965,9 +1971,9 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveCommonAxis(const Wisteria::GraphItems::Axis
                     tmpl += L", \"pen\": " + SavePenToStr(bPen);
                     }
                 const auto bsStr = Wisteria::ReportEnumConvert::ConvertBracketLineStyleToString(
-                    b.GetBracketLineStyle());
+                    bracket.GetBracketLineStyle());
                 if (bsStr.has_value() &&
-                    b.GetBracketLineStyle() != Wisteria::BracketLineStyle::CurlyBraces)
+                    bracket.GetBracketLineStyle() != Wisteria::BracketLineStyle::CurlyBraces)
                     {
                     tmpl += L", \"style\": \"" + bsStr.value() + L"\"";
                     }
@@ -2894,9 +2900,10 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
         const bool hasCustomLabels =
             axis->AreCustomLabelsUserOverride() && !axis->GetCustomLabels().empty();
         // only persist a fixed bracket list, not one recomputed elsewhere
-        const bool hasBrackets = !axis->AreBracketsDynamic() && !axis->GetBrackets().empty();
+        const bool hasBrackets = axis->HasFixedBrackets();
+        // graphs often pick their own label display, so only write the user's
         const bool hasLabelDisplay =
-            axis->GetLabelDisplay() != Wisteria::AxisLabelDisplay::DisplayCustomLabelsOrValues;
+            axis->GetPropertyTemplate(L"label-display.user-defined") == L"true";
         const bool hasPenOverride = !axis->GetAxisLinePen().IsOk() ||
                                     axis->GetAxisLinePen() == wxNullPen ||
                                     !(axis->GetAxisLinePen().GetColour() == *wxBLACK &&
@@ -2909,11 +2916,17 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
                                           axis->GetGridlinePen().GetStyle() == wxPENSTYLE_SOLID);
         const bool hasTickOverride =
             axis->GetTickMarkDisplay() != Wisteria::GraphItems::Axis::TickMark::DisplayType::Inner;
-        const bool isHidden = !axis->IsShown();
+        const bool hasShow = axis->GetPropertyTemplate(L"show.user-defined") == L"true";
+        // settings that graphs also set themselves are only written if the user set them
+        const bool hasReverse = axis->GetPropertyTemplate(L"reverse.user-defined") == L"true";
+        const bool hasPrecision = axis->GetPropertyTemplate(L"precision.user-defined") == L"true";
+        const bool hasOuterLabels =
+            axis->GetPropertyTemplate(L"outer-labels.user-defined") == L"true";
 
         // skip axes with no meaningful non-default properties
         // (hidden axes with nothing else set, e.g., pie chart axes, are also skipped)
-        if (!hasTitle && !hasRange && !hasCustomLabels && !hasBrackets && !hasLabelDisplay)
+        if (!hasTitle && !hasRange && !hasCustomLabels && !hasBrackets && !hasLabelDisplay &&
+            !hasReverse && !hasPrecision && !hasOuterLabels && !hasShow)
             {
             continue;
             }
@@ -3008,6 +3021,26 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
             axisObj += L"}";
             }
 
+        // precision (overrides the range's precision when loaded)
+        if (hasPrecision)
+            {
+            axisObj +=
+                wxString::Format(L", \"precision\": %d", static_cast<int>(axis->GetPrecision()));
+            }
+
+        // reverse
+        if (hasReverse)
+            {
+            axisObj += axis->IsReversed() ? L", \"reverse\": true" : L", \"reverse\": false";
+            }
+
+        // show-outer-labels
+        if (hasOuterLabels)
+            {
+            axisObj += axis->IsShowingOuterLabels() ? L", \"show-outer-labels\": true" :
+                                                      L", \"show-outer-labels\": false";
+            }
+
         // custom-labels
         if (hasCustomLabels)
             {
@@ -3063,22 +3096,27 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
             else
                 {
                 axisObj += L", \"brackets\": [";
-                for (size_t i = 0; i < brackets.size(); ++i)
+                bool firstBracket{ true };
+                for (const auto& bracket : brackets)
                     {
-                    if (i > 0)
+                    if (bracket.IsDynamic())
+                        {
+                        continue;
+                        }
+                    if (!firstBracket)
                         {
                         axisObj += L", ";
                         }
-                    const auto& b = brackets[i];
+                    firstBracket = false;
                     axisObj += wxString::Format(L"{\"start\": %s, \"end\": %s",
-                                                DoubleToJsonStr(b.GetStartPosition()),
-                                                DoubleToJsonStr(b.GetEndPosition()));
-                    if (!b.GetLabel().GetText().empty())
+                                                DoubleToJsonStr(bracket.GetStartPosition()),
+                                                DoubleToJsonStr(bracket.GetEndPosition()));
+                    if (!bracket.GetLabel().GetText().empty())
                         {
-                        axisObj +=
-                            L", \"label\": \"" + EscapeJsonStr(b.GetLabel().GetText()) + L"\"";
+                        axisObj += L", \"label\": \"" +
+                                   EscapeJsonStr(bracket.GetLabel().GetText()) + L"\"";
                         }
-                    const auto& bPen = b.GetLinePen();
+                    const auto& bPen = bracket.GetLinePen();
                     if (bPen.IsOk() && bPen != wxNullPen &&
                         !(bPen.GetColour() == *wxBLACK && bPen.GetWidth() <= 2 &&
                           bPen.GetStyle() == wxPENSTYLE_SOLID))
@@ -3086,9 +3124,9 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
                         axisObj += L", \"pen\": " + SavePenToStr(bPen);
                         }
                     const auto bsStr = Wisteria::ReportEnumConvert::ConvertBracketLineStyleToString(
-                        b.GetBracketLineStyle());
+                        bracket.GetBracketLineStyle());
                     if (bsStr.has_value() &&
-                        b.GetBracketLineStyle() != Wisteria::BracketLineStyle::CurlyBraces)
+                        bracket.GetBracketLineStyle() != Wisteria::BracketLineStyle::CurlyBraces)
                         {
                         axisObj += L", \"style\": \"" + bsStr.value() + L"\"";
                         }
@@ -3098,10 +3136,10 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
                 }
             }
 
-        // show (default is true)
-        if (isHidden)
+        // show
+        if (hasShow)
             {
-            axisObj += L", \"show\": false";
+            axisObj += axis->IsShown() ? L", \"show\": true" : L", \"show\": false";
             }
 
         axisObj += L"}";

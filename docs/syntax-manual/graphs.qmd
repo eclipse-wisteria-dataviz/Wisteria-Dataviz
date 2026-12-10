@@ -1804,17 +1804,24 @@ Properties for `"waffle-chart"` nodes:
 Properties for `"wilmarth-bridge-plot"` nodes:
 
 - `"variables"`: An item containing the following properties:
-  - `"label"`: The categorical or continuous column containing the observations' labels (a continuous column works for discrete numeric IDs). \
-    When `"intermediate-event"` is provided, this same column's value also identifies which rows belong to the same observation.
+  - `"label"`: The categorical or continuous column containing the observations' labels (a continuous column works for discrete numeric IDs).
   - `"exit"`: The continuous or date column containing when each observation was last under observation.
   - `"entered"`: The (optional) continuous or date column (matching the type of `"exit"`) containing when each observation entered the study. \
     If not provided, every observation is assumed to enter at the first period.
   - `"status"`: The (optional) continuous or categorical column containing each observation's status: `1` for an event, `0` for a right-censored observation, matching the polarity of R's `Surv(time, event)`. \
     If not provided, every observation is assumed to have had an event.
-  - `"intermediate-event"`: The (optional) continuous or categorical column flagging whether a row occurred after a time-dependent intermediate event (`1`) or before it (`0` or missing). \
-    If provided, rows sharing the same label are combined into a single observation, and its cells from the intermediate event onward are colored with `"intermediate-event-color"`. \
-    Rows belonging to the same observation must appear in chronological order.
-- `"intermediate-event-color"`: The (optional) color used for an observation's cells from its intermediate event onward.
+  - `"intermediate-events"`: An (optional) array of continuous or date columns (matching the type of `"exit"`) holding the period in which each observation had an intermediate event (e.g., a transplant), blank if never. \
+    List them in the order they occur. An observation's cells are colored by the last intermediate event it has had by each period.
+- `"color-scheme"`: The (optional) colors for each stage. The first is for before any intermediate event, followed by one for each intermediate event. \
+  If not provided, the starting stage uses the axis font color.
+- `"intermediate-event-labels"`: An (optional) array of legend labels for the intermediate events. If not provided, the column names are used.
+- `"event-label"`: The (optional) legend label for the event marker. The default is `"Event"`.
+- `"censored-label"`: The (optional) legend label for the censoring marker. The default is `"Censored"`.
+- `"show-event-markers"`: `false` to hide the solid dot drawn below the last cell of an observation that had an event (shown by default). \
+  Event markers are only drawn when a `"status"` column is provided.
+- `"period-range"`: An (optional) array of two numbers, the first and last periods of the study. \
+  Every whole period in this range is shown, even if no observation entered or exited in it, and the last one is treated as the end of the study. \
+  Only applies to continuous exit columns.
 - `"fade-effect"`: A string specifying how an observation's label ink weakens over its lifetime. \
   Available options are:
   - `"none"`: Constant ink, as in the printed plate (the default).
@@ -1830,7 +1837,10 @@ Properties for `"wilmarth-bridge-plot"` nodes:
   - `"at-risk-count"`: The number of observations still at risk at each period.
   - `"survival-percent"`: The Kaplan-Meier survival estimate at each period.
   - `"both"`: Both the at-risk count and the survival percent.
-- `"show-censored-markers"`: `false` to hide the arrow marking a censored observation's last cell (shown by default).
+- `"event-marker-shape"`: The (optional) icon shape marking an observation that had an event. The default is `"circle"`. \
+  The available shapes are the individual icons listed under `"icon-scheme"` in the graph properties section.
+- `"censored-marker-shape"`: The (optional) icon shape marking a censored observation. The default is `"prohibited-sign"`.
+- `"show-censored-markers"`: `false` to hide the prohibited sign marking a censored observation that exits before the last period (shown by default).
 - `"terminal-row-label"`: A string label for an extra row appended after the last observed period, confirming the study's actual endpoint. \
   For example, the printed plate's `"Oct 1971"` row was added after the last annual observation to confirm that the final letters had faded away by then. \
   Not shown by default, and only drawn if every observation had an event (i.e., none are right-censored).

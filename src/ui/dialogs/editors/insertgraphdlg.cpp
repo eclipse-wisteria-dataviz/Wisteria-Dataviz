@@ -2667,9 +2667,23 @@ namespace Wisteria::UI
             m_savedAxes = m_axisOptionsPanel->GetAxes();
             }
 
+        // keep the user's settings, but not the content that the graph rebuilt from its data
         for (const auto& [axisType, saved] : m_savedAxes)
             {
-            graph.GetAxis(axisType) = saved;
+            auto& axis = graph.GetAxis(axisType);
+            // use the same date hint as the axes page, otherwise the axis that the graph
+            // just built from its data
+            const std::optional<bool> panelIsDate = (m_axisOptionsPanel != nullptr) ?
+                                                        m_axisOptionsPanel->IsAxisDate(axisType) :
+                                                        std::nullopt;
+            axis.CopyUserSettings(saved,
+                                  panelIsDate.value_or(axis.GetRangeDates().first.IsValid()));
+            }
+
+        // apply what the user changed on the axes page during this edit
+        if (m_axisOptionsPanel != nullptr)
+            {
+            m_axisOptionsPanel->ApplyEditedProperties(graph);
             }
         }
 

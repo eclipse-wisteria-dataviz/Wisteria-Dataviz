@@ -311,3 +311,151 @@ TEST_CASE("Canvas prepend to an empty grid", "[canvas]")
 
     canvas->Destroy();
     }
+
+TEST_CASE("Axis copy user settings", "[axis]")
+    {
+    SECTION("Styling is always copied")
+        {
+        Axis source(AxisType::LeftYAxis);
+        source.SetDPIScaleFactor(1.0);
+        source.GetGridlinePen() = wxNullPen;
+        source.SetTickMarkDisplay(Axis::TickMark::DisplayType::Outer);
+        source.SetNumberDisplay(NumberDisplay::Percentage);
+
+        Axis dest(AxisType::LeftYAxis);
+        dest.SetDPIScaleFactor(1.0);
+        dest.CopyUserSettings(source, false);
+        CHECK_FALSE(dest.GetGridlinePen().IsOk());
+        CHECK(dest.GetTickMarkDisplay() == Axis::TickMark::DisplayType::Outer);
+        CHECK(dest.GetNumberDisplay() == NumberDisplay::Percentage);
+        }
+
+    SECTION("Content built from data is kept")
+        {
+        Axis source(AxisType::LeftYAxis);
+        source.SetDPIScaleFactor(1.0);
+        source.SetRange(0.0, 100.0, 0, 10.0);
+        source.SetLabelDisplay(AxisLabelDisplay::NoDisplay);
+        source.Reverse(true);
+        source.Show(false);
+        source.GetTitle().SetText(L"Old variable");
+        source.SetCustomLabel(5, Label{ L"Old label" });
+
+        Axis dest(AxisType::LeftYAxis);
+        dest.SetDPIScaleFactor(1.0);
+        dest.SetRange(1963.0, 1972.0, 0, 1.0);
+        dest.GetTitle().SetText(L"New variable");
+        dest.CopyUserSettings(source, false);
+
+        CHECK(dest.GetRange().first == 1963);
+        CHECK(dest.GetRange().second == 1972);
+        CHECK(dest.GetLabelDisplay() != AxisLabelDisplay::NoDisplay);
+        CHECK_FALSE(dest.IsReversed());
+        CHECK(dest.IsShown());
+        CHECK(dest.GetTitle().GetText() == L"New variable");
+        CHECK(dest.GetCustomLabels().empty());
+        }
+
+    SECTION("User-defined settings are copied")
+        {
+        Axis source(AxisType::LeftYAxis);
+        source.SetDPIScaleFactor(1.0);
+        source.SetRange(0.0, 100.0, 0, 10.0);
+        source.SetPropertyTemplate(L"range.user-defined", L"true");
+        source.SetLabelDisplay(AxisLabelDisplay::NoDisplay);
+        source.SetPropertyTemplate(L"label-display.user-defined", L"true");
+        source.Reverse(true);
+        source.SetPropertyTemplate(L"reverse.user-defined", L"true");
+        source.Show(false);
+        source.SetPropertyTemplate(L"show.user-defined", L"true");
+        source.GetTitle().SetText(L"My title");
+        source.SetPropertyTemplate(L"title.user-defined", L"true");
+        source.SetCustomLabel(5, Label{ L"My label" });
+        source.SetCustomLabelsAreUserOverride(true);
+
+        Axis dest(AxisType::LeftYAxis);
+        dest.SetDPIScaleFactor(1.0);
+        dest.SetRange(1963.0, 1972.0, 0, 1.0);
+        dest.GetTitle().SetText(L"New variable");
+        dest.CopyUserSettings(source, false);
+
+        CHECK(dest.GetRange().first == 0);
+        CHECK(dest.GetRange().second == 100);
+        CHECK(dest.GetLabelDisplay() == AxisLabelDisplay::NoDisplay);
+        CHECK(dest.IsReversed());
+        CHECK_FALSE(dest.IsShown());
+        CHECK(dest.GetTitle().GetText() == L"My title");
+        REQUIRE(dest.GetCustomLabels().size() == 1);
+        CHECK(dest.GetCustomLabels().cbegin()->second.GetText() == L"My label");
+        CHECK(dest.AreCustomLabelsUserOverride());
+        // flags carry over, so the settings survive another edit
+        CHECK(dest.GetPropertyTemplate(L"label-display.user-defined") == L"true");
+        CHECK(dest.GetPropertyTemplate(L"reverse.user-defined") == L"true");
+        CHECK(dest.GetPropertyTemplate(L"show.user-defined") == L"true");
+        CHECK(dest.GetPropertyTemplate(L"range.user-defined") == L"true");
+        CHECK(dest.GetPropertyTemplate(L"title.user-defined") == L"true");
+        }
+
+    SECTION("Only fixed brackets are copied")
+        {
+        Axis source(AxisType::LeftYAxis);
+        source.SetDPIScaleFactor(1.0);
+        source.SetRange(0.0, 10.0, 0, 1.0);
+        source.AddBracket(Axis::AxisBracket(1, 3, 2, L"Group"));
+
+        Axis dest(AxisType::LeftYAxis);
+        dest.SetDPIScaleFactor(1.0);
+        dest.SetRange(0.0, 10.0, 0, 1.0);
+
+        source.SetBracketsAreDynamic(true);
+        dest.CopyUserSettings(source, false);
+        CHECK(dest.GetBrackets().empty());
+
+        source.SetBracketsAreDynamic(false);
+        dest.CopyUserSettings(source, false);
+        REQUIRE(dest.GetBrackets().size() == 1);
+        CHECK(dest.GetBrackets().front().GetLabel().GetText() == L"Group");
+        CHECK_FALSE(dest.AreBracketsDynamic());
+        }
+    }
+
+TEST_CASE("Axis copy user settings range type", "[axis]")
+    {
+    // an axis that once had dates keeps them after a numeric range is set
+    Axis source(AxisType::BottomXAxis);
+    source.SetDPIScaleFactor(1.0);
+    source.SetDateRange(wxDateTime{ 1, wxDateTime::Jan, 2020 },
+                        wxDateTime{ 31, wxDateTime::Dec, 2020 });
+    source.SetRange(0.0, 50.0, 0, 5.0);
+    source.SetPropertyTemplate(L"range.user-defined", L"true");
+    REQUIRE(source.GetRangeDates().first.IsValid());
+
+    SECTION("Numeric axis uses the numeric range")
+        {
+        Axis dest(AxisType::BottomXAxis);
+        dest.SetDPIScaleFactor(1.0);
+        dest.SetRange(0.0, 10.0, 0, 1.0);
+        dest.CopyUserSettings(source, false);
+        CHECK(dest.GetRange().first == 0);
+        CHECK(dest.GetRange().second == 50);
+        CHECK_FALSE(dest.GetRangeDates().first.IsValid());
+        CHECK(dest.GetPropertyTemplate(L"range.user-defined") == L"true");
+        }
+
+    SECTION("Date axis ignores a numeric range")
+        {
+        Axis numericSource(AxisType::BottomXAxis);
+        numericSource.SetDPIScaleFactor(1.0);
+        numericSource.SetRange(0.0, 50.0, 0, 5.0);
+        numericSource.SetPropertyTemplate(L"range.user-defined", L"true");
+
+        Axis dest(AxisType::BottomXAxis);
+        dest.SetDPIScaleFactor(1.0);
+        dest.SetDateRange(wxDateTime{ 1, wxDateTime::Jan, 2021 },
+                          wxDateTime{ 31, wxDateTime::Dec, 2021 });
+        const auto builtRange = dest.GetRange();
+        dest.CopyUserSettings(numericSource, true);
+        CHECK(dest.GetRange() == builtRange);
+        CHECK(dest.GetPropertyTemplate(L"range.user-defined").empty());
+        }
+    }

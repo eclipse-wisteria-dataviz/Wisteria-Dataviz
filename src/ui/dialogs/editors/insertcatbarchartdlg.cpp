@@ -2480,6 +2480,11 @@ namespace Wisteria::UI
             L"image-stitch",
             (GetImageStitchDirection() == Orientation::Vertical) ? L"vertical" : L"horizontal");
 
+        if (oldGraph != nullptr)
+            {
+            plot->CopyBarBrackets(*oldGraph);
+            }
+
         return plot;
         }
     } // namespace Wisteria::UI

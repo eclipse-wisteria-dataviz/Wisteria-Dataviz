@@ -233,9 +233,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::SpcChart, Wisteria::Graphs::LinePlot
         {
         auto& brackets{ GetBottomXAxis().GetBrackets() };
         // only remove the brackets that this chart added, so user-defined ones are kept
-        const auto isStageBracket = [](const GraphItems::Axis::AxisBracket& bracket)
-        { return !bracket.GetLabel().GetPropertyTemplate(L"stage-bracket").empty(); };
-        std::erase_if(brackets, isStageBracket);
+        std::erase_if(brackets, [](const GraphItems::Axis::AxisBracket& bracket)
+                      { return bracket.IsDynamic(); });
 
         if (m_stageStarts.empty() || m_plottedValues.empty())
             {
@@ -260,12 +259,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::SpcChart, Wisteria::Graphs::LinePlot
                 wxPen(Colors::ColorBrewer::GetColor(Colors::Color::Black), 1),
                 BracketLineStyle::Lines);
             // marks the bracket as generated from the data, so that it isn't saved to a report
-            bracket.GetLabel().SetPropertyTemplate(L"stage-bracket", L"true");
+            bracket.SetDynamic(true);
             GetBottomXAxis().AddBracket(std::move(bracket));
             }
-
-        // the labels are rebuilt from the data, so they shouldn't be persisted anywhere
-        GetBottomXAxis().SetBracketsAreDynamic(true);
         }
 
     //----------------------------------------------------------------

@@ -96,6 +96,15 @@ namespace Wisteria::UI
             @param isDate @c true if the axis represents date values.*/
         void SetAxisIsDate(AxisType axisType, bool isDate);
 
+        /// @returns Whether an axis represents date values, or @c std::nullopt if unknown.
+        /// @param axisType The axis type.
+        [[nodiscard]]
+        std::optional<bool> IsAxisDate(const AxisType axisType) const
+            {
+            const auto pos = m_axisIsDate.find(axisType);
+            return (pos != m_axisIsDate.cend()) ? std::optional<bool>{ pos->second } : std::nullopt;
+            }
+
         /** @brief Resets all axes and data-dependent control values to their defaults.
             @details Clears saved axis state (brackets, custom ranges, date hints) and
                 resets the Range group to Auto. Call this when the variable selection
@@ -161,6 +170,10 @@ namespace Wisteria::UI
         void OnRemoveBracket();
         void OnAddBracketsFromDataset();
         void RefreshBracketList();
+        /// @returns The index into the current axis's brackets of the selected bracket.
+        /// @note The list only shows the brackets that the graph doesn't build itself.
+        [[nodiscard]]
+        std::optional<size_t> GetSelectedBracketIndex() const;
 
         /// @brief Start and end controls in the Add/Edit Bracket dialogs.
         struct BracketRangeControls

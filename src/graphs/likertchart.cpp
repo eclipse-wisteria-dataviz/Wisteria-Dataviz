@@ -2522,7 +2522,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
     //----------------------------------------------------------------
     void LikertChart::AddQuestionBrackets()
         {
-        GetLeftYAxis().ClearBrackets();
+        GetLeftYAxis().RemoveDynamicBrackets();
         for (const auto& bracket : m_questionBrackets)
             {
             const auto firstBar = std::ranges::find_if(
@@ -2544,10 +2544,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
 
             if (firstBar != GetBars().cend() && secondBar != GetBars().cend())
                 {
-                GetLeftYAxis().AddBracket(GraphItems::Axis::AxisBracket(
+                GraphItems::Axis::AxisBracket questionBracket(
                     firstBar->GetAxisPosition(), secondBar->GetAxisPosition(),
                     safe_divide(firstBar->GetAxisPosition() + secondBar->GetAxisPosition(), 2.0),
-                    bracket.m_title));
+                    bracket.m_title);
+                // the question brackets are saved with the chart, not the axis
+                questionBracket.SetDynamic(true);
+                GetLeftYAxis().AddBracket(std::move(questionBracket));
                 }
             }
         }
@@ -2860,7 +2863,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LikertChart, Wisteria::Graphs::BarCh
         // and consume a lot of real estate
         for (auto& bracket : GetLeftYAxis().GetBrackets())
             {
-            bracket.GetLabel().GetFont().MakeSmaller();
+            if (bracket.IsDynamic())
+                {
+                bracket.GetLabel().GetFont().MakeSmaller();
+                }
             }
         }
 

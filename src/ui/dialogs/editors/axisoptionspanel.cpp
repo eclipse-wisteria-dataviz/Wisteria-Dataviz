@@ -572,6 +572,8 @@ namespace Wisteria::UI
                     // keep the title text that the graph built from its data
                     // (e.g., the variable name) unless the user changed the text
                     const wxString builtText{ dest.GetTitle().GetText() };
+                    const wxString builtTextTemplate{ dest.GetTitle().GetPropertyTemplate(
+                        L"text") };
                     dest.GetTitle() = src.GetTitle();
                     if (edits.contains(AxisEdit::TitleText))
                         {
@@ -580,6 +582,7 @@ namespace Wisteria::UI
                     else
                         {
                         dest.GetTitle().SetText(builtText);
+                        dest.GetTitle().SetPropertyTemplate(L"text", builtTextTemplate);
                         }
                     }
                     break;
@@ -610,12 +613,14 @@ namespace Wisteria::UI
                     break;
                 case AxisEdit::Reverse:
                     dest.Reverse(src.IsReversed());
+                    dest.SetPropertyTemplate(L"reverse.user-defined", L"true");
                     break;
                 case AxisEdit::Tickmarks:
                     dest.SetTickMarkDisplay(src.GetTickMarkDisplay());
                     break;
                 case AxisEdit::LabelDisplay:
                     dest.SetLabelDisplay(src.GetLabelDisplay());
+                    dest.SetPropertyTemplate(L"label-display.user-defined", L"true");
                     break;
                 case AxisEdit::NumberDisplay:
                     dest.SetNumberDisplay(src.GetNumberDisplay());
@@ -629,12 +634,14 @@ namespace Wisteria::UI
                     break;
                 case AxisEdit::Precision:
                     dest.SetPrecision(src.GetPrecision());
+                    dest.SetPropertyTemplate(L"precision.user-defined", L"true");
                     break;
                 case AxisEdit::DoubleSidedLabels:
                     dest.SetDoubleSidedAxisLabels(src.HasDoubleSidedAxisLabels());
                     break;
                 case AxisEdit::OuterLabels:
                     dest.ShowOuterLabels(src.IsShowingOuterLabels());
+                    dest.SetPropertyTemplate(L"outer-labels.user-defined", L"true");
                     break;
                 case AxisEdit::StackLabels:
                     dest.StackLabels(src.IsStackingLabels());
@@ -665,21 +672,7 @@ namespace Wisteria::UI
                         }
                     break;
                 case AxisEdit::Brackets:
-                    dest.ClearBrackets();
-                    for (const auto& bracket : src.GetBrackets())
-                        {
-                        dest.AddBracket(bracket);
-                        }
-                    dest.SetBracketsAreDynamic(false);
-                    if (src.AreBracketsSimplified())
-                        {
-                        dest.SimplifyBrackets();
-                        }
-                    for (const auto* const tmplKey :
-                         { L"brackets.dataset", L"bracket.label", L"bracket.value" })
-                        {
-                        dest.SetPropertyTemplate(tmplKey, src.GetPropertyTemplate(tmplKey));
-                        }
+                    dest.CopyFixedBrackets(src);
                     break;
                     }
                 }
@@ -1207,11 +1200,47 @@ namespace Wisteria::UI
             {
             for (const auto& bracket : m_savedAxes.at(m_currentAxisType).GetBrackets())
                 {
+                // the graph manages these, so the user doesn't edit them
+                if (bracket.IsDynamic())
+                    {
+                    continue;
+                    }
                 items.Add(wxString::Format(L"%s @ %g–%g", bracket.GetLabel().GetText(),
                                            bracket.GetStartPosition(), bracket.GetEndPosition()));
                 }
             }
         m_bracketListBox->SetStrings(items);
+        }
+
+    //-------------------------------------------
+    std::optional<size_t> AxisOptionsPanel::GetSelectedBracketIndex() const
+        {
+        if (m_savedAxes.count(m_currentAxisType) == 0 || m_bracketListBox == nullptr)
+            {
+            return std::nullopt;
+            }
+        const long sel = m_bracketListBox->GetListCtrl()->GetNextItem(-1, wxLIST_NEXT_ALL,
+                                                                      wxLIST_STATE_SELECTED);
+        if (sel == wxNOT_FOUND)
+            {
+            return std::nullopt;
+            }
+        // map the list row to the bracket, skipping the ones the list doesn't show
+        const auto& brackets = m_savedAxes.at(m_currentAxisType).GetBrackets();
+        long row{ 0 };
+        for (size_t i = 0; i < brackets.size(); ++i)
+            {
+            if (brackets[i].IsDynamic())
+                {
+                continue;
+                }
+            if (row == sel)
+                {
+                return i;
+                }
+            ++row;
+            }
+        return std::nullopt;
         }
 
     //-------------------------------------------
@@ -1379,20 +1408,14 @@ namespace Wisteria::UI
     //-------------------------------------------
     void AxisOptionsPanel::OnEditBracket()
         {
-        if (m_savedAxes.count(m_currentAxisType) == 0 || m_bracketListBox == nullptr)
+        const auto sel = GetSelectedBracketIndex();
+        if (!sel.has_value())
             {
             return;
             }
         auto& axis = m_savedAxes.at(m_currentAxisType);
         auto& brackets = axis.GetBrackets();
-
-        const long sel = m_bracketListBox->GetListCtrl()->GetNextItem(-1, wxLIST_NEXT_ALL,
-                                                                      wxLIST_STATE_SELECTED);
-        if (sel == wxNOT_FOUND || std::cmp_greater_equal(sel, brackets.size()))
-            {
-            return;
-            }
-        auto& bracket = brackets[sel];
+        auto& bracket = brackets[sel.value()];
 
         wxDialog dlg(this, wxID_ANY, _(L"Edit Bracket"), wxDefaultPosition, wxDefaultSize,
                      wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
@@ -1474,9 +1497,10 @@ namespace Wisteria::UI
         const auto [startPos, endPos] = rangeControls.GetRange();
         const double labelPos = (startPos + endPos) / 2.0;
 
-        brackets[sel] = GraphItems::Axis::AxisBracket(
+        brackets[sel.value()] = GraphItems::Axis::AxisBracket(
             startPos, endPos, labelPos, labelCtrl->GetValue(),
             wxPen{ colorPicker->GetColour(), widthSpin->GetValue() }, bracketStyle);
+        axis.SetBracketsAreDynamic(false);
         MarkEdited(AxisEdit::Brackets);
         RefreshBracketList();
         }
@@ -1484,19 +1508,14 @@ namespace Wisteria::UI
     //-------------------------------------------
     void AxisOptionsPanel::OnRemoveBracket()
         {
-        if (m_savedAxes.count(m_currentAxisType) == 0 || m_bracketListBox == nullptr)
+        const auto sel = GetSelectedBracketIndex();
+        if (!sel.has_value())
             {
             return;
             }
         auto& brackets = m_savedAxes.at(m_currentAxisType).GetBrackets();
-
-        const long sel = m_bracketListBox->GetListCtrl()->GetNextItem(-1, wxLIST_NEXT_ALL,
-                                                                      wxLIST_STATE_SELECTED);
-        if (sel == wxNOT_FOUND || std::cmp_greater_equal(sel, brackets.size()))
-            {
-            return;
-            }
-        brackets.erase(brackets.begin() + sel);
+        brackets.erase(std::next(brackets.begin(), static_cast<std::ptrdiff_t>(sel.value())));
+        m_savedAxes.at(m_currentAxisType).SetBracketsAreDynamic(false);
         MarkEdited(AxisEdit::Brackets);
         RefreshBracketList();
         }

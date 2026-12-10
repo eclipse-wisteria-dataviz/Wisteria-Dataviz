@@ -12,20 +12,12 @@
 // checked for determinism and idempotence, and against documented structural
 // invariants, rather than against hand-picked magic numbers.
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_floating_point.hpp>
-
-#include <wx/wx.h>
-#include <wx/bmpbndl.h>
-#include <wx/dcmemory.h>
-#include <wx/dcgraph.h>
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/wfstream.h>
-#include <wx/txtstrm.h>
-
+#include "../../src/base/canvas.h"
+#include "../../src/graphs/barchart.h"
 #include <algorithm>
 #include <array>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <map>
 #include <memory>
 #include <optional>
@@ -33,9 +25,14 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/base/canvas.h"
-#include "../../src/graphs/barchart.h"
+#include <wx/bmpbndl.h>
+#include <wx/dcgraph.h>
+#include <wx/dcmemory.h>
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
+#include <wx/wx.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Graphs;
@@ -70,8 +67,8 @@ namespace
                    m_scalingInterval == that.m_scalingInterval &&
                    m_scalingPrecision == that.m_scalingPrecision &&
                    m_scalingReversed == that.m_scalingReversed &&
-                   m_barRangeStart == that.m_barRangeStart &&
-                   m_barRangeEnd == that.m_barRangeEnd && m_barInterval == that.m_barInterval &&
+                   m_barRangeStart == that.m_barRangeStart && m_barRangeEnd == that.m_barRangeEnd &&
+                   m_barInterval == that.m_barInterval &&
                    m_barAxisPointCount == that.m_barAxisPointCount &&
                    m_barCount == that.m_barCount && m_objectCount == that.m_objectCount;
             }
@@ -123,8 +120,7 @@ namespace
                 blocks.push_back(
                     BarChart::BarBlock{ BarChart::BarBlockInfo(blockLength).Brush(barColor) });
                 }
-            chart->AddBar(
-                BarChart::Bar(1.0, blocks, wxString{}, Label(L"Stacked"), spec.m_effect));
+            chart->AddBar(BarChart::Bar(1.0, blocks, wxString{}, Label(L"Stacked"), spec.m_effect));
             }
         else
             {
@@ -213,20 +209,15 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "vertical-solid-3bars", ChartSpec{} });
-        specs.push_back({ "horizontal-solid-3bars",
-                          ChartSpec{ .m_orientation = Orientation::Horizontal } });
         specs.push_back(
-            { "vertical-one-bar", ChartSpec{ .m_barLengths = { 42 } } });
-        specs.push_back({ "vertical-equal-bars",
-                          ChartSpec{ .m_barLengths = { 10, 10, 10, 10 } } });
-        specs.push_back({ "vertical-wide-range",
-                          ChartSpec{ .m_barLengths = { 5, 6, 4, 900 } } });
-        specs.push_back({ "vertical-spaces",
-                          ChartSpec{ .m_barLengths = { 7, 3, 9, 5 },
-                                     .m_spacesBetweenBars = true } });
-        specs.push_back({ "horizontal-stacked",
-                          ChartSpec{ .m_orientation = Orientation::Horizontal,
-                                     .m_stackedBlocks = { 12, 8, 20 } } });
+            { "horizontal-solid-3bars", ChartSpec{ .m_orientation = Orientation::Horizontal } });
+        specs.push_back({ "vertical-one-bar", ChartSpec{ .m_barLengths = { 42 } } });
+        specs.push_back({ "vertical-equal-bars", ChartSpec{ .m_barLengths = { 10, 10, 10, 10 } } });
+        specs.push_back({ "vertical-wide-range", ChartSpec{ .m_barLengths = { 5, 6, 4, 900 } } });
+        specs.push_back({ "vertical-spaces", ChartSpec{ .m_barLengths = { 7, 3, 9, 5 },
+                                                        .m_spacesBetweenBars = true } });
+        specs.push_back({ "horizontal-stacked", ChartSpec{ .m_orientation = Orientation::Horizontal,
+                                                           .m_stackedBlocks = { 12, 8, 20 } } });
         return specs;
         }
 
@@ -657,61 +648,59 @@ namespace
         // the four start-point branches (reversed scale x custom start position),
         // in both orientations
         specs.push_back({ "vert-plain", GeometrySpec{} });
-        specs.push_back(
-            { "horz-plain", GeometrySpec{ .m_orientation = Orientation::Horizontal } });
+        specs.push_back({ "horz-plain", GeometrySpec{ .m_orientation = Orientation::Horizontal } });
         specs.push_back({ "vert-reversed", GeometrySpec{ .m_reversedScale = true } });
-        specs.push_back({ "horz-reversed",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_reversedScale = true } });
+        specs.push_back({ "horz-reversed", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                         .m_reversedScale = true } });
         specs.push_back({ "vert-custom-start", GeometrySpec{ .m_customStart = 2.0 } });
-        specs.push_back({ "horz-custom-start",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_customStart = 2.0 } });
+        specs.push_back(
+            { "horz-custom-start",
+              GeometrySpec{ .m_orientation = Orientation::Horizontal, .m_customStart = 2.0 } });
         specs.push_back({ "vert-reversed-custom-start",
                           GeometrySpec{ .m_reversedScale = true, .m_customStart = 2.0 } });
-        specs.push_back({ "horz-reversed-custom-start",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_reversedScale = true, .m_customStart = 2.0 } });
+        specs.push_back(
+            { "horz-reversed-custom-start", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                          .m_reversedScale = true,
+                                                          .m_customStart = 2.0 } });
         // stacked blocks exercise the running axis offset and the first-block nudge
         specs.push_back({ "vert-stacked", GeometrySpec{ .m_stackedBlocks = { 12, 8, 20 } } });
-        specs.push_back({ "horz-stacked",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_stackedBlocks = { 12, 8, 20 } } });
-        specs.push_back({ "vert-stacked-reversed",
-                          GeometrySpec{ .m_reversedScale = true,
-                                        .m_stackedBlocks = { 12, 8, 20 } } });
-        specs.push_back({ "horz-stacked-reversed",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_reversedScale = true,
-                                        .m_stackedBlocks = { 12, 8, 20 } } });
+        specs.push_back({ "horz-stacked", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                        .m_stackedBlocks = { 12, 8, 20 } } });
+        specs.push_back(
+            { "vert-stacked-reversed",
+              GeometrySpec{ .m_reversedScale = true, .m_stackedBlocks = { 12, 8, 20 } } });
+        specs.push_back(
+            { "horz-stacked-reversed", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                     .m_reversedScale = true,
+                                                     .m_stackedBlocks = { 12, 8, 20 } } });
         // the arrow shapes deflate the block rectangle into a neck
         specs.push_back({ "vert-arrow", GeometrySpec{ .m_shape = BarChart::BarShape::Arrow } });
-        specs.push_back({ "horz-arrow",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_shape = BarChart::BarShape::Arrow } });
+        specs.push_back({ "horz-arrow", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                      .m_shape = BarChart::BarShape::Arrow } });
         specs.push_back(
             { "vert-reverse-arrow", GeometrySpec{ .m_shape = BarChart::BarShape::ReverseArrow } });
-        specs.push_back({ "horz-reverse-arrow",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_shape = BarChart::BarShape::ReverseArrow } });
+        specs.push_back(
+            { "horz-reverse-arrow", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                  .m_shape = BarChart::BarShape::ReverseArrow } });
         // custom widths take the other branch of the bar-width calculation
         specs.push_back({ "vert-custom-width", GeometrySpec{ .m_customWidth = 0.5 } });
-        specs.push_back({ "horz-custom-width",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_customWidth = 0.5 } });
+        specs.push_back(
+            { "horz-custom-width",
+              GeometrySpec{ .m_orientation = Orientation::Horizontal, .m_customWidth = 0.5 } });
         // the stipple-shape effect tiles icons across the block rectangle
-        specs.push_back({ "vert-stipple-shape", GeometrySpec{ .m_effect = BoxEffect::StippleShape } });
-        specs.push_back({ "horz-stipple-shape",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_effect = BoxEffect::StippleShape } });
+        specs.push_back(
+            { "vert-stipple-shape", GeometrySpec{ .m_effect = BoxEffect::StippleShape } });
+        specs.push_back(
+            { "horz-stipple-shape", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                  .m_effect = BoxEffect::StippleShape } });
         // icons whose drawing area is narrowed or shortened rather than square
-        specs.push_back({ "vert-stipple-woman",
-                          GeometrySpec{ .m_effect = BoxEffect::StippleShape,
-                                        .m_stippleShape = Icons::IconShape::Woman } });
-        specs.push_back({ "horz-stipple-woman",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_effect = BoxEffect::StippleShape,
-                                        .m_stippleShape = Icons::IconShape::Woman } });
+        specs.push_back(
+            { "vert-stipple-woman", GeometrySpec{ .m_effect = BoxEffect::StippleShape,
+                                                  .m_stippleShape = Icons::IconShape::Woman } });
+        specs.push_back(
+            { "horz-stipple-woman", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                  .m_effect = BoxEffect::StippleShape,
+                                                  .m_stippleShape = Icons::IconShape::Woman } });
         specs.push_back({ "vert-stipple-blackboard",
                           GeometrySpec{ .m_effect = BoxEffect::StippleShape,
                                         .m_stippleShape = Icons::IconShape::Blackboard } });
@@ -722,31 +711,31 @@ namespace
         // the image effects anchor an image at the block rectangle's top-left corner
         specs.push_back({ "vert-common-image", GeometrySpec{ .m_effect = BoxEffect::CommonImage,
                                                              .m_imageScheme = true } });
-        specs.push_back({ "horz-common-image",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_effect = BoxEffect::CommonImage,
-                                        .m_imageScheme = true } });
-        specs.push_back({ "vert-image",
-                          GeometrySpec{ .m_effect = BoxEffect::Image, .m_imageScheme = true } });
+        specs.push_back(
+            { "horz-common-image", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                 .m_effect = BoxEffect::CommonImage,
+                                                 .m_imageScheme = true } });
+        specs.push_back(
+            { "vert-image", GeometrySpec{ .m_effect = BoxEffect::Image, .m_imageScheme = true } });
         specs.push_back({ "horz-image", GeometrySpec{ .m_orientation = Orientation::Horizontal,
                                                       .m_effect = BoxEffect::Image,
                                                       .m_imageScheme = true } });
         specs.push_back({ "vert-stipple-image", GeometrySpec{ .m_effect = BoxEffect::StippleImage,
                                                               .m_stippleBrush = true } });
-        specs.push_back({ "horz-stipple-image",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_effect = BoxEffect::StippleImage,
-                                        .m_stippleBrush = true } });
+        specs.push_back(
+            { "horz-stipple-image", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                  .m_effect = BoxEffect::StippleImage,
+                                                  .m_stippleBrush = true } });
         // decals are placed from the (possibly deflated) block rectangle
         specs.push_back({ "vert-decal", GeometrySpec{ .m_decal = true } });
         specs.push_back({ "horz-decal", GeometrySpec{ .m_orientation = Orientation::Horizontal,
                                                       .m_decal = true } });
         specs.push_back({ "vert-arrow-decal",
                           GeometrySpec{ .m_shape = BarChart::BarShape::Arrow, .m_decal = true } });
-        specs.push_back({ "horz-arrow-decal",
-                          GeometrySpec{ .m_orientation = Orientation::Horizontal,
-                                        .m_shape = BarChart::BarShape::Arrow,
-                                        .m_decal = true } });
+        specs.push_back(
+            { "horz-arrow-decal", GeometrySpec{ .m_orientation = Orientation::Horizontal,
+                                                .m_shape = BarChart::BarShape::Arrow,
+                                                .m_decal = true } });
         return specs;
         }
     } // namespace
@@ -958,7 +947,7 @@ TEST_CASE("BarChart characterization dump", "[barchart][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }
@@ -985,15 +974,16 @@ TEST_CASE("BarChart block geometry is deterministic", "[barchart][render]")
     }
 
 // this is machine specific, only ran during bar drawing refactoring
-TEST_CASE("BarChart block geometry matches the recorded baseline", "[barchart][render][.devmachinegeocheck]")
+TEST_CASE("BarChart block geometry matches the recorded baseline",
+          "[barchart][render][.devmachinegeocheck]")
     {
     for (const auto& [name, spec] : GeometrySpecs())
         {
         SECTION(name)
             {
             auto* canvas = MakeCanvas();
-            const auto geometry =
-                GeometryToString(LayOutAndCaptureGeometry(canvas, BuildGeometryChart(canvas, spec)));
+            const auto geometry = GeometryToString(
+                LayOutAndCaptureGeometry(canvas, BuildGeometryChart(canvas, spec)));
             CHECK(geometry == ExpectedGeometry(name));
             }
         }
@@ -1036,7 +1026,122 @@ TEST_CASE("BarChart block geometry dump", "[barchart][render][.dump]")
         auto* canvas = MakeCanvas();
         const auto boxes = LayOutAndCaptureGeometry(canvas, BuildGeometryChart(canvas, spec));
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(GeometryToString(boxes)));
+                                       wxString::FromUTF8(GeometryToString(boxes)));
         }
     SUCCEED("wrote " << outPath.ToStdString());
+    }
+
+TEST_CASE("BarChart copies first-bar and last-bar brackets", "[barchart][axis]")
+    {
+    auto* canvas = MakeCanvas();
+
+    const auto buildChart = [canvas]()
+    {
+        auto chart = std::make_shared<BarChart>(canvas);
+        chart->SetBarOrientation(Orientation::Vertical);
+        for (const double axisPosition : { 1.0, 2.0 })
+            {
+            chart->AddBar(
+                BarChart::Bar(axisPosition,
+                              { BarChart::BarBlock{ BarChart::BarBlockInfo(10).Tag(L"A") },
+                                BarChart::BarBlock{ BarChart::BarBlockInfo(20).Tag(L"B") },
+                                BarChart::BarBlock{ BarChart::BarBlockInfo(30).Tag(L"C") } },
+                              wxString{}, Label{}, BoxEffect::Solid));
+            }
+        return chart;
+    };
+
+    auto oldChart = buildChart();
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[0].start-block", L"A");
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[0].end-block", L"B");
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[0].label", L"First");
+    // a block that the new chart doesn't have
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[1].start-block", L"Missing");
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[1].end-block", L"B");
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[1].label", L"Gone");
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[2].start-block-re", L"^C$");
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[2].end-block-re", L"^C$");
+    oldChart->SetPropertyTemplate(L"first-bar-brackets[2].label", L"Regex");
+    oldChart->SetPropertyTemplate(L"last-bar-brackets[0].start-block", L"B");
+    oldChart->SetPropertyTemplate(L"last-bar-brackets[0].end-block", L"C");
+    oldChart->SetPropertyTemplate(L"last-bar-brackets[0].label", L"Last");
+
+    SECTION("Brackets are added from the templates")
+        {
+        auto newChart = buildChart();
+            {
+            wxLogNull noLog;
+            newChart->CopyBarBrackets(*oldChart);
+            }
+
+        const double rangeStart{ newChart->GetScalingAxis().GetRange().first };
+        auto& firstBrackets = newChart->GetScalingAxis().GetBrackets();
+        REQUIRE(firstBrackets.size() == 2);
+        CHECK(firstBrackets[0].GetLabel().GetText() == L"First");
+        CHECK(firstBrackets[0].GetStartPosition() == rangeStart);
+        CHECK(firstBrackets[0].GetEndPosition() == rangeStart + 30);
+        CHECK(firstBrackets[1].GetLabel().GetText() == L"Regex");
+        CHECK(firstBrackets[1].GetStartPosition() == rangeStart + 30);
+        CHECK(firstBrackets[1].GetEndPosition() == rangeStart + 60);
+        // the chart owns these, so they aren't saved with the axis
+        CHECK(firstBrackets[0].IsDynamic());
+        CHECK(firstBrackets[1].IsDynamic());
+        CHECK_FALSE(newChart->GetScalingAxis().HasFixedBrackets());
+
+        auto& lastBrackets = newChart->GetOppositeScalingAxis().GetBrackets();
+        REQUIRE(lastBrackets.size() == 1);
+        CHECK(lastBrackets[0].GetLabel().GetText() == L"Last");
+        CHECK(lastBrackets[0].IsDynamic());
+        CHECK_FALSE(newChart->GetOppositeScalingAxis().HasFixedBrackets());
+        }
+
+    SECTION("Templates are renumbered without the skipped bracket")
+        {
+        auto newChart = buildChart();
+            {
+            wxLogNull noLog;
+            newChart->CopyBarBrackets(*oldChart);
+            }
+
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[0].start-block") == L"A");
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[0].end-block") == L"B");
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[0].label") == L"First");
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[1].start-block").empty());
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[1].start-block-re") == L"^C$");
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[1].end-block-re") == L"^C$");
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[1].label") == L"Regex");
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[2].start-block").empty());
+        CHECK(newChart->GetPropertyTemplate(L"first-bar-brackets[2].start-block-re").empty());
+        CHECK(newChart->GetPropertyTemplate(L"last-bar-brackets[0].start-block") == L"B");
+        CHECK(newChart->GetPropertyTemplate(L"last-bar-brackets[0].end-block") == L"C");
+        CHECK(newChart->GetPropertyTemplate(L"last-bar-brackets[0].label") == L"Last");
+        }
+
+    SECTION("Copying again gives the same brackets")
+        {
+        auto newChart = buildChart();
+        auto thirdChart = buildChart();
+            {
+            wxLogNull noLog;
+            newChart->CopyBarBrackets(*oldChart);
+            thirdChart->CopyBarBrackets(*newChart);
+            }
+
+        auto& firstBrackets = thirdChart->GetScalingAxis().GetBrackets();
+        REQUIRE(firstBrackets.size() == 2);
+        CHECK(firstBrackets[0].GetLabel().GetText() == L"First");
+        CHECK(firstBrackets[1].GetLabel().GetText() == L"Regex");
+        REQUIRE(thirdChart->GetOppositeScalingAxis().GetBrackets().size() == 1);
+        }
+
+    SECTION("A chart with no bracket templates adds nothing")
+        {
+        auto plainChart = buildChart();
+        auto newChart = buildChart();
+        newChart->CopyBarBrackets(*plainChart);
+        CHECK(newChart->GetScalingAxis().GetBrackets().empty());
+        CHECK(newChart->GetOppositeScalingAxis().GetBrackets().empty());
+        }
+
+    canvas->Destroy();
     }

@@ -633,6 +633,8 @@ namespace Wisteria::UI
                                       GetShowcasedBars()[i]);
             }
 
+        CarryForwardBarBrackets(oldGraph, *plot);
+
         return plot;
         }
     } // namespace Wisteria::UI

@@ -242,9 +242,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
 
         if (blocksStart.has_value() && blocksEnd.has_value())
             {
-            GetScalingAxis().AddBracket(Wisteria::GraphItems::Axis::AxisBracket(
+            Wisteria::GraphItems::Axis::AxisBracket bracket(
                 blocksStart.value(), blocksEnd.value(),
-                safe_divide(blocksStart.value() + blocksEnd.value(), 2.0), bracketLabel));
+                safe_divide(blocksStart.value() + blocksEnd.value(), 2.0), bracketLabel);
+            // first-bar brackets are saved with the chart, not the axis
+            bracket.SetDynamic(true);
+            GetScalingAxis().AddBracket(std::move(bracket));
             }
         else if (!blocksStart.has_value())
             {
@@ -320,9 +323,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
                 {
                 MirrorXAxis(true);
                 }
-            GetOppositeScalingAxis().AddBracket(Wisteria::GraphItems::Axis::AxisBracket(
+            Wisteria::GraphItems::Axis::AxisBracket bracket(
                 blocksStart.value(), blocksEnd.value(),
-                safe_divide(blocksStart.value() + blocksEnd.value(), 2.0), bracketLabel));
+                safe_divide(blocksStart.value() + blocksEnd.value(), 2.0), bracketLabel);
+            // last-bar brackets are saved with the chart, not the axis
+            bracket.SetDynamic(true);
+            GetOppositeScalingAxis().AddBracket(std::move(bracket));
             }
         else if (!blocksStart.has_value())
             {
@@ -373,6 +379,72 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
             }
 
         AddLastBarBracket(firstBlock->GetTag(), lastBlock->GetTag(), bracketLabel);
+        }
+
+    //-----------------------------------
+    void BarChart::CopyBarBrackets(const Graph2D& that)
+        {
+        const auto copyBrackets = [this, &that](const wxString& property, const bool firstBar)
+        {
+            size_t newIndex{ 0 };
+            for (size_t i = 0;; ++i)
+                {
+                const wxString oldPrefix{ wxString::Format(L"%s[%zu].", property, i) };
+                const wxString startBlock{ that.GetPropertyTemplate(oldPrefix + L"start-block") };
+                const wxString startBlockRe{ that.GetPropertyTemplate(oldPrefix +
+                                                                      L"start-block-re") };
+                const wxString endBlock{ that.GetPropertyTemplate(oldPrefix + L"end-block") };
+                const wxString endBlockRe{ that.GetPropertyTemplate(oldPrefix + L"end-block-re") };
+                const wxString label{ that.GetPropertyTemplate(oldPrefix + L"label") };
+                if (startBlock.empty() && startBlockRe.empty())
+                    {
+                    break;
+                    }
+                const bool isRegex{ !startBlockRe.empty() };
+                try
+                    {
+                    if (firstBar && isRegex)
+                        {
+                        AddFirstBarBracketRE(startBlockRe, endBlockRe, label);
+                        }
+                    else if (firstBar)
+                        {
+                        AddFirstBarBracket(startBlock, endBlock, label);
+                        }
+                    else if (isRegex)
+                        {
+                        AddLastBarBracketRE(startBlockRe, endBlockRe, label);
+                        }
+                    else
+                        {
+                        AddLastBarBracket(startBlock, endBlock, label);
+                        }
+                    }
+                // the bar blocks may not exist with this chart's data, so skip the bracket
+                catch (const std::exception& err)
+                    {
+                    wxLogWarning(L"%s", wxString::FromUTF8(err.what()));
+                    continue;
+                    }
+
+                const wxString newPrefix{ wxString::Format(L"%s[%zu].", property, newIndex) };
+                ++newIndex;
+                if (isRegex)
+                    {
+                    SetPropertyTemplate(newPrefix + L"start-block-re", startBlockRe);
+                    SetPropertyTemplate(newPrefix + L"end-block-re", endBlockRe);
+                    }
+                else
+                    {
+                    SetPropertyTemplate(newPrefix + L"start-block", startBlock);
+                    SetPropertyTemplate(newPrefix + L"end-block", endBlock);
+                    }
+                SetPropertyTemplate(newPrefix + L"label", label);
+                }
+        };
+
+        copyBrackets(L"first-bar-brackets", true);
+        copyBrackets(L"last-bar-brackets", false);
         }
 
     //-----------------------------------

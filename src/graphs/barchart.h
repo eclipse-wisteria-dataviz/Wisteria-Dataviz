@@ -1346,6 +1346,13 @@ namespace Wisteria::Graphs
             @throws std::runtime_error If a provided label isn't found, throws an exception.*/
         void AddLastBarBracketRE(const wxString& firstBarBlockPattern,
                                  const wxString& lastBarBlockPattern, const wxString& bracketLabel);
+        /** @brief Adds the first-bar and last-bar brackets stored in another graph's
+                property templates.
+            @details Brackets whose bar blocks are not found are skipped with a warning.
+            @param that The graph to copy the brackets from.
+            @note This should be called after all bars have been added and
+                bar orientation has been set.*/
+        void CopyBarBrackets(const Graph2D& that);
 
         /// @brief Forces the scaling axis to the length of the longest bar, resetting any custom
         ///     or calculated range.

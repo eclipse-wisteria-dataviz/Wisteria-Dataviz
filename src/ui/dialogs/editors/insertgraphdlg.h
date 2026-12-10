@@ -32,7 +32,7 @@
 namespace Wisteria::Graphs
     {
     class Graph2D;
-    }
+    } // namespace Wisteria::Graphs
 
 namespace Wisteria::UI
     {

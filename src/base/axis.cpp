@@ -916,6 +916,135 @@ namespace Wisteria::GraphItems
         }
 
     //-------------------------------------------
+    void Axis::CopyUserSettings(const Axis& that, const bool isDate)
+        {
+        const auto isUserDefined = [&that](const wxString& property)
+        { return that.GetPropertyTemplate(property + L".user-defined") == L"true"; };
+        const auto markUserDefined = [this](const wxString& property)
+        { SetPropertyTemplate(property + L".user-defined", L"true"); };
+
+        // styling, which graphs only set when they are constructed
+        m_axisLinePen = that.m_axisLinePen;
+        m_gridlinePen = that.m_gridlinePen;
+        m_capStyle = that.m_capStyle;
+        m_tickMarkDisplayType = that.m_tickMarkDisplayType;
+        m_numberLabelDisplay = that.m_numberLabelDisplay;
+        m_axisLabelAlignment = that.m_axisLabelAlignment;
+        m_doubleSidedAxisLabels = that.m_doubleSidedAxisLabels;
+        m_stackLabelsToFit = that.m_stackLabelsToFit;
+        SetAxisLabelOrientation(that.GetAxisLabelOrientation());
+        SetLabelLineLength(that.GetLabelLineLength());
+        GetFont() = that.GetFont();
+        SetFontColor(that.GetFontColor());
+        SetFontBackgroundColor(that.GetFontBackgroundColor());
+        GetHeader() = that.GetHeader();
+        GetFooter() = that.GetFooter();
+
+        // the title's styling, but its text only if the user wrote it
+        // (otherwise, keep the text built from the data, such as a variable name)
+        const wxString builtTitle{ GetTitle().GetText() };
+        const wxString builtTitleTemplate{ GetTitle().GetPropertyTemplate(L"text") };
+        GetTitle() = that.GetTitle();
+        if (isUserDefined(L"title"))
+            {
+            markUserDefined(L"title");
+            }
+        else
+            {
+            GetTitle().SetText(builtTitle);
+            GetTitle().SetPropertyTemplate(L"text", builtTitleTemplate);
+            }
+
+        // settings that graphs may also set from their data
+        if (isUserDefined(L"label-display"))
+            {
+            SetLabelDisplay(that.GetLabelDisplay());
+            markUserDefined(L"label-display");
+            }
+        if (isUserDefined(L"reverse"))
+            {
+            Reverse(that.IsReversed());
+            markUserDefined(L"reverse");
+            }
+        if (isUserDefined(L"precision"))
+            {
+            SetPrecision(that.GetPrecision());
+            markUserDefined(L"precision");
+            }
+        if (isUserDefined(L"outer-labels"))
+            {
+            ShowOuterLabels(that.IsShowingOuterLabels());
+            markUserDefined(L"outer-labels");
+            }
+        if (isUserDefined(L"show"))
+            {
+            Show(that.IsShown());
+            markUserDefined(L"show");
+            }
+        if (isUserDefined(L"range"))
+            {
+            if (isDate)
+                {
+                const auto [startDate, endDate] = that.GetRangeDates();
+                if (startDate.IsValid() && endDate.IsValid())
+                    {
+                    SetDateRange(startDate, endDate, that.GetDateDisplayInterval(),
+                                 FiscalYear::Education);
+                    markUserDefined(L"range");
+                    }
+                }
+            else
+                {
+                const auto [rangeStart, rangeEnd] = that.GetRange();
+                SetRange(rangeStart, rangeEnd, GetPrecision(), that.GetInterval(),
+                         that.GetDisplayInterval());
+                markUserDefined(L"range");
+                }
+            }
+
+        if (that.AreCustomLabelsUserOverride() && !that.GetCustomLabels().empty())
+            {
+            ClearCustomLabels();
+            for (const auto& [value, label] : that.GetCustomLabels())
+                {
+                SetCustomLabel(value, label);
+                }
+            SetCustomLabelsAreUserOverride(true);
+            }
+
+        if (that.HasFixedBrackets())
+            {
+            CopyFixedBrackets(that);
+            }
+        }
+
+    //-------------------------------------------
+    void Axis::CopyFixedBrackets(const Axis& that)
+        {
+        std::erase_if(m_brackets, [](const auto& bracket) { return !bracket.IsDynamic(); });
+        if (!that.AreBracketsDynamic())
+            {
+            for (const auto& bracket : that.GetBrackets())
+                {
+                if (!bracket.IsDynamic())
+                    {
+                    AddBracket(bracket);
+                    }
+                }
+            }
+        SetBracketsAreDynamic(false);
+        if (that.AreBracketsSimplified())
+            {
+            SimplifyBrackets();
+            }
+        for (const auto* const templateKey :
+             { L"brackets.dataset", L"bracket.label", L"bracket.value" })
+            {
+            SetPropertyTemplate(templateKey, that.GetPropertyTemplate(templateKey));
+            }
+        }
+
+    //-------------------------------------------
     void Axis::CalcTickMarkPositions()
         {
         if (IsVertical())
@@ -3135,7 +3264,8 @@ namespace Wisteria::GraphItems
                          L"Date interval should be set via SetRange() if adding FY brackets!");
             if (m_firstDay.IsValid() && m_lastDay.IsValid())
                 {
-                ClearBrackets();
+                // these are rebuilt from the date range, so keep only the user's brackets
+                RemoveDynamicBrackets();
                 // FY is the next calendar year
                 int fy{ m_firstDay.GetYear() + 1 };
                 const auto [rangeStart, rangeEnd] = GetRange();
@@ -3153,25 +3283,35 @@ namespace Wisteria::GraphItems
                     return;
                     }
 
+                const auto addQuarterBracket = [this](Axis::AxisBracket bracket)
+                {
+                    bracket.SetDynamic(true);
+                    AddBracket(std::move(bracket));
+                };
+
                 int64_t currentStart{ 0 };
                 while (currentStart <= rangeEnd)
                     {
                     const wxString fyLabel{ std::to_wstring(fy).substr(2, 2) };
-                    AddBracket(Axis::AxisBracket(currentStart, (currentStart + q1Length) - 1,
-                                                 currentStart + (q1Length * math_constants::half),
-                                                 wxString::Format(_(L"Q1FY%s"), fyLabel)));
+                    addQuarterBracket(
+                        Axis::AxisBracket(currentStart, (currentStart + q1Length) - 1,
+                                          currentStart + (q1Length * math_constants::half),
+                                          wxString::Format(_(L"Q1FY%s"), fyLabel)));
                     currentStart += q1Length;
-                    AddBracket(Axis::AxisBracket(currentStart, (currentStart + q2Length) - 1,
-                                                 currentStart + (q2Length * math_constants::half),
-                                                 wxString::Format(_(L"Q2FY%s"), fyLabel)));
+                    addQuarterBracket(
+                        Axis::AxisBracket(currentStart, (currentStart + q2Length) - 1,
+                                          currentStart + (q2Length * math_constants::half),
+                                          wxString::Format(_(L"Q2FY%s"), fyLabel)));
                     currentStart += q2Length;
-                    AddBracket(Axis::AxisBracket(currentStart, (currentStart + q3Length) - 1,
-                                                 currentStart + (q3Length * math_constants::half),
-                                                 wxString::Format(_(L"Q3FY%s"), fyLabel)));
+                    addQuarterBracket(
+                        Axis::AxisBracket(currentStart, (currentStart + q3Length) - 1,
+                                          currentStart + (q3Length * math_constants::half),
+                                          wxString::Format(_(L"Q3FY%s"), fyLabel)));
                     currentStart += q3Length;
-                    AddBracket(Axis::AxisBracket(currentStart, (currentStart + q4Length) - 1,
-                                                 currentStart + (q4Length * math_constants::half),
-                                                 wxString::Format(_(L"Q4FY%s"), fyLabel)));
+                    addQuarterBracket(
+                        Axis::AxisBracket(currentStart, (currentStart + q4Length) - 1,
+                                          currentStart + (q4Length * math_constants::half),
+                                          wxString::Format(_(L"Q4FY%s"), fyLabel)));
                     currentStart += q4Length;
                     ++fy;
                     }

@@ -1382,6 +1382,7 @@ namespace Wisteria
         if (foundLabelDisplay.has_value())
             {
             axis.SetLabelDisplay(foundLabelDisplay.value());
+            axis.SetPropertyTemplate(L"label-display.user-defined", L"true");
             }
 
         const auto numDisplay = ReportEnumConvert::ConvertNumberDisplay(
@@ -1448,7 +1449,17 @@ namespace Wisteria
                 }
             }
 
-        axis.SetPrecision(axisNode->GetProperty(_DT(L"precision"))->AsDouble(0));
+        if (axisNode->HasProperty(_DT(L"precision")))
+            {
+            axis.SetPrecision(axisNode->GetProperty(_DT(L"precision"))->AsDouble(0));
+            axis.SetPropertyTemplate(L"precision.user-defined", L"true");
+            }
+
+        if (axisNode->HasProperty(L"reverse"))
+            {
+            axis.Reverse(axisNode->GetProperty(L"reverse")->AsBool());
+            axis.SetPropertyTemplate(L"reverse.user-defined", L"true");
+            }
 
         // custom labels
         const auto customLabelsNode = axisNode->GetProperty(L"custom-labels");
@@ -1593,7 +1604,15 @@ namespace Wisteria
 
         // show options
         axis.Show(axisNode->GetProperty(L"show")->AsBool(true));
+        if (axisNode->HasProperty(L"show"))
+            {
+            axis.SetPropertyTemplate(L"show.user-defined", L"true");
+            }
         axis.ShowOuterLabels(axisNode->GetProperty(L"show-outer-labels")->AsBool(true));
+        if (axisNode->HasProperty(L"show-outer-labels"))
+            {
+            axis.SetPropertyTemplate(L"outer-labels.user-defined", L"true");
+            }
         }
 
     //---------------------------------------------------

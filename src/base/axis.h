@@ -16,6 +16,7 @@
 #include "label.h"
 #include "polygon.h"
 #include "shapes.h"
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <vector>
@@ -489,6 +490,18 @@ namespace Wisteria::GraphItems
                         m_bracketLineStyle == BracketLineStyle::ReverseArrow);
                 }
 
+            /** @brief Marks whether the bracket's graph builds it from its data.
+                @param dynamic @c true if the graph rebuilds the bracket,
+                    so it shouldn't be persisted.*/
+            void SetDynamic(const bool dynamic) noexcept { m_dynamic = dynamic; }
+
+            /// @returns @c true if the bracket's graph builds it from its data.
+            [[nodiscard]]
+            bool IsDynamic() const noexcept
+                {
+                return m_dynamic;
+                }
+
             /// @}
 
             /// @private
@@ -552,6 +565,7 @@ namespace Wisteria::GraphItems
             wxPen m_linePen{ Colors::ColorBrewer::GetColor(Colors::Color::Black), 2 };
             AxisLabelAlignment m_axisLabelAlignment{ AxisLabelAlignment::AlignWithAxisLine };
             BracketLineStyle m_bracketLineStyle{ BracketLineStyle::CurlyBraces };
+            bool m_dynamic{ false };
             bool m_ghost{ false };
             uint8_t m_ghostOpacity{ Wisteria::Settings::GHOST_OPACITY };
             };
@@ -1579,6 +1593,17 @@ namespace Wisteria::GraphItems
             @param that The other axis to copy settings from.*/
         void CopySettings(const Axis& that);
 
+        /** @brief Copies the settings a user customized from another axis into this one,
+                leaving the content that a graph builds from its data.
+            @details Styling (pens, fonts, title style, etc.) is always copied.
+                Settings that graphs also set from their data (range, title text, custom labels,
+                brackets, label display, reversal, precision, outer labels, and visibility)
+                are only copied if @p that marks them as user-defined.
+            @param that The other axis to copy settings from.
+            @param isDate @c true if this axis shows dates.\n
+                A user-defined range is only copied if it is the same type.*/
+        void CopyUserSettings(const Axis& that, bool isDate);
+
         /// @brief If colors in the axes are the same as @p bkColor, then set them
         ///     to black or white, contrasting against @p bkColor.
         /// @param bkColor The background color to contrast against.
@@ -1722,6 +1747,27 @@ namespace Wisteria::GraphItems
             {
             return m_bracketsAreDynamic;
             }
+
+        /// @returns @c true if the axis has brackets that should be persisted
+        ///     (i.e., ones that aren't rebuilt from the data).
+        [[nodiscard]]
+        bool HasFixedBrackets() const
+            {
+            return !AreBracketsDynamic() && std::ranges::any_of(m_brackets, [](const auto& bracket)
+                                                                { return !bracket.IsDynamic(); });
+            }
+
+        /// @brief Removes the brackets that the graph builds from its data,
+        ///     keeping the ones that the user added.
+        void RemoveDynamicBrackets()
+            {
+            std::erase_if(m_brackets, [](const auto& bracket) { return bracket.IsDynamic(); });
+            }
+
+        /** @brief Replaces this axis's fixed brackets with the fixed brackets from another axis.
+            @details Brackets that this axis's graph built from its data are kept.
+            @param that The other axis to copy the brackets from.*/
+        void CopyFixedBrackets(const Axis& that);
 
         /** @brief Sets all axis brackets to be translucent.
             @param ghost @c true to make the brackets translucent.

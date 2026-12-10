@@ -1011,7 +1011,8 @@ TEST_CASE("RunChart labels stages with brackets", "[runchart][render][stages]")
     const auto dataset = MakeStageDataset({ 1, 2, 3, 7, 8, 9 }, { 0, 0, 0, 1, 1, 1 });
     chart->SetData(dataset, L"value", std::nullopt, L"stage");
     CHECK(chart->GetBottomXAxis().GetBrackets().size() == 2);
-    CHECK(chart->GetBottomXAxis().AreBracketsDynamic());
+    CHECK(chart->GetBottomXAxis().GetBrackets().front().IsDynamic());
+    CHECK_FALSE(chart->GetBottomXAxis().HasFixedBrackets());
 
     // the brackets are rebuilt, not added to
     chart->SetData(dataset, L"value", std::nullopt, L"stage");
@@ -1019,6 +1020,32 @@ TEST_CASE("RunChart labels stages with brackets", "[runchart][render][stages]")
 
     chart->SetData(dataset, L"value", std::nullopt);
     CHECK(chart->GetBottomXAxis().GetBrackets().empty());
+    }
+
+TEST_CASE("RunChart keeps user brackets alongside stage brackets", "[runchart][render][stages]")
+    {
+    auto* canvas = MakeCanvas();
+    auto chart = MakeRunChart(canvas);
+    const auto dataset = MakeStageDataset({ 1, 2, 3, 7, 8, 9 }, { 0, 0, 0, 1, 1, 1 });
+    chart->SetData(dataset, L"value", std::nullopt, L"stage");
+    chart->GetBottomXAxis().AddBracket(GraphItems::Axis::AxisBracket(2, 4, 3, L"Mine"));
+    chart->GetBottomXAxis().SetBracketsAreDynamic(false);
+
+    // rebuilding the stages keeps the user's bracket
+    chart->SetData(dataset, L"value", std::nullopt, L"stage");
+    CHECK(chart->GetBottomXAxis().GetBrackets().size() == 3);
+    CHECK(chart->GetBottomXAxis().HasFixedBrackets());
+
+    // copying to a newly built chart keeps its stage brackets and the user's bracket
+    auto newChart = MakeRunChart(canvas);
+    newChart->SetData(dataset, L"value", std::nullopt, L"stage");
+    newChart->GetBottomXAxis().CopyUserSettings(chart->GetBottomXAxis(), false);
+    const auto& brackets = newChart->GetBottomXAxis().GetBrackets();
+    REQUIRE(brackets.size() == 3);
+    CHECK(std::ranges::count_if(brackets,
+                                [](const auto& bracket) { return bracket.IsDynamic(); }) == 2);
+    CHECK(std::ranges::any_of(brackets, [](const auto& bracket)
+                              { return bracket.GetLabel().GetText() == L"Mine"; }));
     }
 
 TEST_CASE("RunChart draws a divider and median for each stage", "[runchart][render][stages]")

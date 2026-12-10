@@ -187,14 +187,17 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BulletChart, Wisteria::Graphs::BarCh
     //----------------------------------------------------------------
     void BulletChart::RebuildRangeBrackets()
         {
-        GetScalingAxis().ClearBrackets();
+        GetScalingAxis().RemoveDynamicBrackets();
         if (IsShowingRangeLabels() && !m_ranges.empty())
             {
             double previousEnd{ GetScalingAxis().GetRange().first };
             for (const auto& range : m_ranges)
                 {
-                GetScalingAxis().AddBracket(Wisteria::GraphItems::Axis::AxisBracket(
-                    previousEnd, range.m_end, (previousEnd + range.m_end) / 2.0, range.m_label));
+                Wisteria::GraphItems::Axis::AxisBracket bracket(
+                    previousEnd, range.m_end, (previousEnd + range.m_end) / 2.0, range.m_label);
+                // the ranges are saved with the chart, not the axis
+                bracket.SetDynamic(true);
+                GetScalingAxis().AddBracket(std::move(bracket));
                 previousEnd = range.m_end;
                 }
             }
