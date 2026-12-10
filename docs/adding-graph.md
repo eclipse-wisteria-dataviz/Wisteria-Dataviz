@@ -209,7 +209,7 @@ If adding a new ribbon category, also:
   - Add a branch in `OnGraphDropdown()` that pops up the category's menu.
 - In `res/menus/project-menubar.xrc`, add a `wxMenu` for the category under `project_graphs_menu`.
 
-The menu bar's labels are extracted for translation into `src/xrc_menu_strings.cpp` by `cmake/XrcStrings.cmake`, so re-run *CMake* after changing them.
+The menu bar's labels are extracted for translation into `src/menu_strings.cpp` by `cmake/MenuStrings.cmake`, so re-run *CMake* after changing them.
 
 In `res/tellme.xml`, add an `item` for the menu ID to the graphs in the "Actions" category.
 Give it the graph's icon, a name starting with "Insert", a short description, and search phrases (e.g., other names for the graph and what it is used for).

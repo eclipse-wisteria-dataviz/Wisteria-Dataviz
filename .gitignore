@@ -26,7 +26,7 @@
 /docs/syntax-manual/site_libs
 /src/app/sbom.h
 /resource.h
-/src/xrc_menu_strings.cpp
+/src/menu_strings.cpp
 /docs/wisteria-dataviz-manual/_quarto.yml
 /docs/wisteria-dataviz-manual/images/non-generated/cover.png
 /docs/_variables.yml

@@ -397,6 +397,9 @@
             <object class="wxMenuItem" name="ID_RELEASE_NOTES">
                 <label>Release Notes</label>
             </object>
+            <object class="wxMenu" name="ID_EXAMPLE_DATASETS">
+                <label>Example Datasets</label>
+            </object>
             <object class="separator"/>
             <object class="wxMenuItem" name="wxID_ABOUT">
                 <label>About Wisteria Dataviz</label>

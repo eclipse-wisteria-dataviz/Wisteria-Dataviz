@@ -28,11 +28,14 @@
 #include <cstdio>
 #include <functional>
 #include <iterator>
+#include <memory>
 #include <utility>
 #include <wx/clipbrd.h>
 #include <wx/cmdline.h>
+#include <wx/control.h>
 #include <wx/dataobj.h>
 #include <wx/datetime.h>
+#include <wx/dir.h>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/imagjpeg.h>
@@ -113,6 +116,7 @@ const std::vector<std::pair<const wchar_t*, wxWindowID>>& WisteriaApp::GetComman
         { L"ID_LOG_TAB_VERBOSE", ID_LOG_TAB_VERBOSE },
         { L"ID_HELP_MANUAL", ID_HELP_MANUAL },
         { L"ID_RELEASE_NOTES", ID_RELEASE_NOTES },
+        { L"ID_EXAMPLE_DATASETS", ID_EXAMPLE_DATASETS },
 
         // project frames
         { L"ID_SAVE_PROJECT", ID_SAVE_PROJECT },
@@ -255,6 +259,12 @@ wxMenuBar* WisteriaApp::CreateMenuBar(const wxString& name)
     if (wxMenu* const appleMenu = menuBar->OSXGetAppleMenu(); appleMenu != nullptr)
         {
         appleMenu->Bind(wxEVT_MENU, &WisteriaApp::OnQuitMenu, this, wxApp::s_macExitMenuItemId);
+        }
+
+    if (const wxMenuItem* const examplesItem = menuBar->FindItem(ID_EXAMPLE_DATASETS);
+        examplesItem != nullptr && examplesItem->GetSubMenu() != nullptr)
+        {
+        FillExampleDatasetsMenu(*examplesItem->GetSubMenu());
         }
 
     return menuBar;
@@ -788,6 +798,8 @@ void WisteriaApp::LoadInterface()
     GetDocManager()->Bind(wxEVT_MENU, &WisteriaApp::OnOpenProjectOrDataset, this, wxID_OPEN);
     GetMainFrame()->Bind(wxEVT_RIBBONBUTTONBAR_DROPDOWN_CLICKED, &WisteriaApp::OnOpenDropdown, this,
                          wxID_OPEN);
+    GetMainFrame()->Bind(wxEVT_RIBBONBUTTONBAR_DROPDOWN_CLICKED,
+                         &WisteriaApp::OnExampleDatasetsDropdown, this, ID_EXAMPLE_DATASETS);
 
     wxIcon appIcon;
     const auto appSvg = GetResourceManager().GetSVG(L"images/wisteria.svg");
@@ -1132,6 +1144,90 @@ void WisteriaApp::OnOpenDropdown(wxCommandEvent& event)
         }
 
     dropdownEvent.PopupMenu(&mruMenu);
+    }
+
+//-------------------------------------------
+void WisteriaApp::OnExampleDatasetsDropdown(wxCommandEvent& event)
+    {
+    auto& dropdownEvent = dynamic_cast<wxRibbonButtonBarEvent&>(event);
+
+    wxMenu examplesMenu;
+    FillExampleDatasetsMenu(examplesMenu);
+    dropdownEvent.PopupMenu(&examplesMenu);
+    }
+
+//-------------------------------------------
+void WisteriaApp::FillExampleDatasetsMenu(wxMenu& menu)
+    {
+    const wxString datasetsFolder{ FindResourceDirectory(_DT(L"datasets")) };
+    if (wxFileName::DirExists(datasetsFolder))
+        {
+        AddExampleDatasetsToMenu(menu, datasetsFolder);
+        }
+    else
+        {
+        wxLogWarning(L"Unable to find example datasets folder: %s", datasetsFolder);
+        }
+
+    if (menu.GetMenuItemCount() == 0)
+        {
+        menu.Append(wxID_ANY, _(L"No Example Datasets Found"))->Enable(false);
+        }
+    }
+
+//-------------------------------------------
+void WisteriaApp::AddExampleDatasetsToMenu(wxMenu& menu, const wxString& folder)
+    {
+    const wxDir dir{ folder };
+    if (!dir.IsOpened())
+        {
+        return;
+        }
+
+    const auto readEntries = [&dir](const int flags)
+    {
+        wxArrayString entries;
+        wxString entry;
+        bool found{ dir.GetFirst(&entry, wxString{}, flags) };
+        while (found)
+            {
+            entries.Add(entry);
+            found = dir.GetNext(&entry);
+            }
+        entries.Sort([](const wxString& first, const wxString& second)
+                     { return first.CmpNoCase(second); });
+        return entries;
+    };
+
+    // subfolders become submenus, listed before the folder's own datasets
+    for (const auto& subFolder : readEntries(wxDIR_DIRS))
+        {
+        auto subMenu = std::make_unique<wxMenu>();
+        AddExampleDatasetsToMenu(*subMenu, folder + wxFileName::GetPathSeparator() + subFolder);
+        if (subMenu->GetMenuItemCount() == 0)
+            {
+            continue;
+            }
+        wxString label{ subFolder };
+        label.Replace(L"_", L" ");
+        label.Capitalize();
+        menu.AppendSubMenu(subMenu.release(), wxControl::EscapeMnemonics(wxGetTranslation(label)));
+        }
+
+    for (const auto& file : readEntries(wxDIR_FILES))
+        {
+        const wxFileName filePath{ folder, file };
+        if (!Wisteria::Data::Dataset::IsSupportedFileExtension(filePath.GetExt()))
+            {
+            continue;
+            }
+        const wxString fullPath{ filePath.GetFullPath() };
+        const auto* item =
+            menu.Append(wxID_ANY, wxControl::EscapeMnemonics(filePath.GetName()), fullPath);
+        menu.Bind(
+            wxEVT_MENU, [this, fullPath]([[maybe_unused]] wxCommandEvent&)
+            { StartProjectFromDataset(fullPath); }, item->GetId());
+        }
     }
 
 //-------------------------------------------
@@ -1918,9 +2014,13 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                              _(L"Read the manual."));
     helpButtonBar->AddButton(ID_RELEASE_NOTES, _(L"Release Notes"),
                              ReadSvgIcon(L"images/paper-notes.svg"), _(L"Read the release notes."));
+    helpButtonBar->AddDropdownButton(ID_EXAMPLE_DATASETS, _(L"Example Datasets"),
+                                     ReadSvgIcon(L"images/examples.svg"),
+                                     _(L"Start a project from an example dataset."));
     helpButtonBar->SetKeyTip(wxID_HELP, _DT(L"EH"));
     helpButtonBar->SetKeyTip(ID_HELP_MANUAL, _DT(L"MA"));
     helpButtonBar->SetKeyTip(ID_RELEASE_NOTES, _DT(L"RN"));
+    helpButtonBar->SetKeyTip(ID_EXAMPLE_DATASETS, _DT(L"X"));
 
     auto* aboutPanel = new wxRibbonPanel(helpPage, wxID_ANY, _(L"About"));
     aboutPanel->SetKeyTip(_DT(L"O"));

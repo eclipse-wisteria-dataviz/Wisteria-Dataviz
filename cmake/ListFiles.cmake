@@ -12,7 +12,7 @@ listctrlsortdlg[.]cpp|filelistdlg[.]cpp|functionbrowserdlg[.]cpp|getdirdlg[.]cpp
 gridexportdlg[.]cpp|datasetimportdlg[.]cpp|archivedlg[.]cpp|edittextdlg[.]cpp|excelpreviewdlg[.]cpp|sidebar[.]cpp|\
 sidebarbook[.]cpp|downloadfile[.]cpp|formattedtextctrl[.]cpp|gtktextview-helper[.]cpp|\
 demo[.]cpp|main[.]cpp|src/app/|src/lua-scripting/|utfcpp/tests/|utfcpp/samples/|utfcpp/extern|wxpdfdoc/|\
-xrc_menu_strings[.]cpp)")
+menu_strings[.]cpp)")
 
 # Exclusion filter for GUI testing library (less restrictive, includes more UI components)
 set(WISTERIA_GUI_LIB_EXCLUDE_FILTER "(testmainc|formattedtextctrl[.]cpp|gtktextview-helper[.]cpp|\
@@ -20,7 +20,7 @@ codeeditor[.]cpp|functionbrowserdlg[.]cpp|dialogs/editors/insert[^/]*[.]cpp|obje
 axisoptionspanel[.]cpp|accessibilityoptionspanel[.]cpp|dataguidectrl[.]cpp|benchmark[.]cpp|\
 dialogs/insert[^/]*[.]cpp|demo[.]cpp|main[.]cpp|src/app/|src/lua-scripting/|\
 utfcpp/tests/|utfcpp/samples/|utfcpp/extern|pdfreportprintout[.]cpp|projectsettingsdlg[.]cpp|optionsdlg[.]cpp|wxpdfdoc/|\
-xrc_menu_strings[.]cpp)")
+menu_strings[.]cpp)")
 
 # Exclusion filter for main application (in addition to other filters)
 set(WISTERIA_APP_EXCLUDE_FILTER "(testmainc|formattedtextctrl[.]cpp|gtktextview-helper[.]cpp|\
@@ -29,7 +29,7 @@ htmltablewinprintout[.]cpp|htmltablewin[.]cpp|archivedlg[.]cpp|htmltablepanel[.]
 idhelpers[.]cpp|filelistdlg[.]cpp|getdirdlg[.]cpp|\
 (cpp|doc|docx|html|markdown|ods|odt|postscript|rtf|odt_odp)_extract_text[.]cpp|\
 pdfreader[.]cpp|pdf_|benchmark[.]cpp|\
-utfcpp/tests/|utfcpp/samples/|utfcpp/extern|wxpdfdoc/|xrc_menu_strings[.]cpp)")
+utfcpp/tests/|utfcpp/samples/|utfcpp/extern|wxpdfdoc/|menu_strings[.]cpp)")
 
 # Use the directory containing this file to find the project root
 # (works correctly whether included from main CMakeLists.txt or test CMakeLists.txt)
@@ -37,7 +37,7 @@ get_filename_component(FILE_SRC_PATH "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 
 message(STATUS "Generating file lists for build system.")
 
-include("${CMAKE_CURRENT_LIST_DIR}/XrcStrings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/MenuStrings.cmake")
 
 # Generate main library source file list
 block()
@@ -182,5 +182,6 @@ block()
     update_file_if_needed("${FILE_MANIFEST_PATH}" "${FILE_CONTENT}")
 endblock()
 
-# Extract translatable strings from XRC files for gettext
-generate_xrc_strings("${FILE_SRC_PATH}/res/menus" "${FILE_SRC_PATH}/src/xrc_menu_strings.cpp")
+# Extract translatable menu strings from XRC files and dataset folder names for gettext
+generate_menu_strings("${FILE_SRC_PATH}/res/menus" "${FILE_SRC_PATH}/src/menu_strings.cpp"
+                      "${FILE_SRC_PATH}/datasets")

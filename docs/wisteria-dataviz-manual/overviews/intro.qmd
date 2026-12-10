@@ -55,6 +55,12 @@ Datasets can be reviewed in the program, and transformed in these ways (see @sec
 
 A project can also store calculated constants, which can be reused throughout the project.
 
+## Example Datasets {-}
+
+*{{< var PROGRAM_NAME >}}* includes example datasets that can be used to try out its features.
+To open one, click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select a dataset.
+The datasets are grouped into submenus by topic (e.g., economics, historical, and institutional research).
+
 ## Exporting & Printing {-}
 
 A project can be exported as an HTML dashboard, PDF, *PowerPoint* presentation, *OpenDocument* presentation, or SVG file (see @sec-exporting).

@@ -56,6 +56,7 @@ images/duplicate-files.svg
 images/edit.svg
 images/electronic-help.svg
 images/equals.svg
+images/examples.svg
 images/file-open.svg
 images/file-save.svg
 images/filter.svg

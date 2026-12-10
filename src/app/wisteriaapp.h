@@ -305,7 +305,20 @@ class WisteriaApp final : public Wisteria::UI::BaseApp
     /// @param event The dropdown event.
     void OnOpenDropdown(wxCommandEvent& event);
 
+    /// @brief Handler for the Example Datasets button's dropdown.
+    ///     Pops up a menu of the example datasets.
+    /// @param event The dropdown event.
+    void OnExampleDatasetsDropdown(wxCommandEvent& event);
+
+    /// @brief Fills a menu with the example datasets, mirroring the
+    ///     datasets folder's subfolders as submenus.
+    /// @param menu The menu to fill.
+    void FillExampleDatasetsMenu(wxMenu& menu);
+
   private:
+    // adds the datasets (and subfolders, as submenus) of a folder to a menu
+    void AddExampleDatasetsToMenu(wxMenu& menu, const wxString& folder);
+
     bool OnInit() override;
     int OnExit() override;
     void OnInitCmdLine(wxCmdLineParser& parser) override;
@@ -608,6 +621,7 @@ constexpr wxWindowID ID_SCRIPT_WINDOW{ wxID_HIGHEST + 276 };
 // Help tab ribbon buttons
 constexpr wxWindowID ID_HELP_MANUAL{ wxID_HIGHEST + 277 };
 constexpr wxWindowID ID_RELEASE_NOTES{ wxID_HIGHEST + 278 };
+constexpr wxWindowID ID_EXAMPLE_DATASETS{ wxID_HIGHEST + 282 };
 
 // focuses the Tell Me search box
 constexpr wxWindowID ID_TELL_ME{ wxID_HIGHEST + 279 };

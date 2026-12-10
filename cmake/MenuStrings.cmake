@@ -14,14 +14,16 @@ function(update_file_if_needed FILE_MANIFEST_PATH FILE_CONTENT)
     endif()
 endfunction()
 
-# Extract translatable strings from XRC files for gettext
-function(generate_xrc_strings XRC_DIR OUTPUT_FILE)
+# Extract translatable menu strings from XRC files for gettext.
+# An optional third argument is a folder whose subfolder names are menu labels
+# (e.g., the example datasets). They are formatted as the program shows them.
+function(generate_menu_strings XRC_DIR OUTPUT_FILE)
     set(TRANSLATABLE_TAGS label help title tooltip longhelp)
 
-    set(OUTPUT_CONTENT "// Auto-generated from XRC files for gettext extraction\n")
+    set(OUTPUT_CONTENT "// Auto-generated from menu labels for gettext extraction\n")
     string(APPEND OUTPUT_CONTENT "// DO NOT EDIT - regenerate by running CMake\n\n")
     string(APPEND OUTPUT_CONTENT "#include <wx/intl.h>\n\n")
-    string(APPEND OUTPUT_CONTENT "void _xrc_menu_strings()\n")
+    string(APPEND OUTPUT_CONTENT "void _menu_strings()\n")
     string(APPEND OUTPUT_CONTENT "    {\n")
 
     file(GLOB XRC_FILES "${XRC_DIR}/*.xrc")
@@ -54,6 +56,33 @@ function(generate_xrc_strings XRC_DIR OUTPUT_FILE)
             endforeach()
         endforeach()
     endforeach()
+
+    if(ARGC GREATER 2 AND IS_DIRECTORY "${ARGV2}")
+        get_filename_component(FOLDER_MENU_DIR_NAME "${ARGV2}" NAME)
+        string(APPEND OUTPUT_CONTENT "    // ${FOLDER_MENU_DIR_NAME} folders\n")
+        file(GLOB_RECURSE FOLDER_MENU_PATHS LIST_DIRECTORIES true "${ARGV2}/*")
+        set(FOLDER_MENU_LABELS "")
+        foreach(FOLDER_MENU_PATH ${FOLDER_MENU_PATHS})
+            if(NOT IS_DIRECTORY "${FOLDER_MENU_PATH}")
+                continue()
+            endif()
+            get_filename_component(TEXT "${FOLDER_MENU_PATH}" NAME)
+            # Same formatting as WisteriaApp::AddExampleDatasetsToMenu():
+            # underscores become spaces and the first letter is capitalized
+            string(REPLACE "_" " " TEXT "${TEXT}")
+            string(SUBSTRING "${TEXT}" 0 1 FIRST_CHAR)
+            string(SUBSTRING "${TEXT}" 1 -1 REST_OF_TEXT)
+            string(TOUPPER "${FIRST_CHAR}" FIRST_CHAR)
+            list(APPEND FOLDER_MENU_LABELS "${FIRST_CHAR}${REST_OF_TEXT}")
+        endforeach()
+        list(REMOVE_DUPLICATES FOLDER_MENU_LABELS)
+        list(SORT FOLDER_MENU_LABELS CASE INSENSITIVE)
+        foreach(TEXT ${FOLDER_MENU_LABELS})
+            string(REPLACE "\\" "\\\\" TEXT "${TEXT}")
+            string(REPLACE "\"" "\\\"" TEXT "${TEXT}")
+            string(APPEND OUTPUT_CONTENT "    _(\"${TEXT}\");\n")
+        endforeach()
+    endif()
 
     string(APPEND OUTPUT_CONTENT "    }\n")
 

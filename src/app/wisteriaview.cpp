@@ -745,6 +745,9 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, showReleaseNotes, ID_RELEASE_NOTES);
     m_frame->Bind(wxEVT_MENU, showReleaseNotes, ID_RELEASE_NOTES);
 
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_DROPDOWN_CLICKED, &WisteriaApp::OnExampleDatasetsDropdown,
+                  &wxGetApp(), ID_EXAMPLE_DATASETS);
+
     // bind DELETE key to delete selected item
     m_frame->Bind(wxEVT_CHAR_HOOK,
                   [this](wxKeyEvent& evt)
