@@ -318,6 +318,50 @@ TEST_CASE("XmlFormat::GetDouble returns default when tag missing", "[xml][getdou
     CHECK_THAT(v, WithinAbs(9.9, kEps));
     }
 
+// ------------------------ Fractional font sizes ------------------------
+
+TEST_CASE("XmlFormat::FormatFontAttributes writes fractional point size", "[xml][font]")
+    {
+    wxFont font{ wxFontInfo{}.FaceName(L"Arial") };
+    font.SetFractionalPointSize(10.5);
+    CHECK(XmlFormat::FormatFontAttributes(font).starts_with(LR"( font-point-size="10.5")"));
+    }
+
+TEST_CASE("XmlFormat::GetFont reads fractional point size", "[xml][font]")
+    {
+    const wxString xml =
+        LR"(<data font-point-size="10.5" font-style="90" font-weight="400" font-underline="0" font-face-name="Arial">)";
+    const wxFont retFont = XmlFormat::GetFont(Beg(xml), End(xml), L"data");
+    CHECK_THAT(retFont.GetFractionalPointSize(), WithinAbs(10.5, kEps));
+    }
+
+TEST_CASE("XmlFormat::GetFont round trips fractional point size", "[xml][font]")
+    {
+    wxFont font{ wxFontInfo{}.FaceName(L"Arial") };
+    font.SetFractionalPointSize(9.25);
+    const wxString xml = L"<data" + XmlFormat::FormatFontAttributes(font) + L">";
+    const wxFont retFont = XmlFormat::GetFont(Beg(xml), End(xml), L"data");
+    CHECK_THAT(retFont.GetFractionalPointSize(), WithinAbs(9.25, kEps));
+    }
+
+TEST_CASE("XmlFormat::GetFont reads whole point size", "[xml][font]")
+    {
+    const wxString xml =
+        LR"(<data font-point-size="12" font-style="90" font-weight="400" font-underline="0" font-face-name="Arial">)";
+    const wxFont retFont = XmlFormat::GetFont(Beg(xml), End(xml), L"data");
+    CHECK_THAT(retFont.GetFractionalPointSize(), WithinAbs(12.0, kEps));
+    }
+
+TEST_CASE("XmlFormat::GetFont falls back to default for invalid point size", "[xml][font]")
+    {
+    const wxString xml =
+        LR"(<data font-point-size="abc" font-style="90" font-weight="400" font-underline="0" font-face-name="Arial">)";
+    const wxFont retFont = XmlFormat::GetFont(Beg(xml), End(xml), L"data");
+    CHECK_THAT(retFont.GetFractionalPointSize(),
+               WithinAbs(wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetFractionalPointSize(),
+                         kEps));
+    }
+
 // ------------------------ GetAttributeString ------------------------
 
 TEST_CASE("XmlFormat::GetAttributeString extracts quoted attribute value", "[xml][getattr][string]")

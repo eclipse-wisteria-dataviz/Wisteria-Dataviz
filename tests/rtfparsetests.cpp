@@ -464,6 +464,14 @@ TEST_CASE("RTF Parser", "[rtf import]")
         CHECK(color.green == 251);
         CHECK(color.blue == 152);
         }
+    SECTION("Fractional font size")
+        {
+        rtf_extract_text filter_rtf_html(rtf_extract_text::rtf_extraction_type::rtf_to_html);
+        const char* rtf = "{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}}"
+                          "\\pard\\f0\\fs21 text}";
+        [[maybe_unused]] auto blah = filter_rtf_html(rtf, std::strlen(rtf));
+        CHECK_THAT(filter_rtf_html.get_font_size(), Catch::Matchers::WithinAbs(10.5, 1e-9));
+        }
     SECTION("Css")
         {
         rtf_extract_text filter_rtf;

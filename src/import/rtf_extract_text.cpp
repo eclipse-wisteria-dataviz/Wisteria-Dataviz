@@ -1073,7 +1073,7 @@ namespace lily_of_the_valley
         // set the documents font to the current font (for RTF->HTML conversion)
         if (fParam && std::strcmp(szKeyword, "fs") == 0)
             {
-            m_font_size = param / 2 /*RTF font size is in half points*/;
+            m_font_size = param / 2.0 /*RTF font size is in half points*/;
             }
         // this command causes a paragraph to be indented or bulleted
         else if (std::strcmp(szKeyword, "pntext") == 0)

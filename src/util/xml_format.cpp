@@ -8,6 +8,8 @@
 
 #include "xml_format.h"
 #include "wx/fontenum.h"
+#include <cmath>
+#include <iterator>
 #include <wx/xlocale.h>
 
 //------------------------------------------------
@@ -65,7 +67,7 @@ wxString XmlFormat::FormatFontAttributes(const wxFont& font)
     attributeText.append(L" ")
         .append(FONT_POINT_SIZE_TAG.data())
         .append(L"=\"")
-        .append(std::to_wstring(font.GetPointSize()))
+        .append(wxString::FromCDouble(font.GetFractionalPointSize()))
         .append(L"\"");
     attributeText.append(L" ")
         .append(FONT_STYLE_TAG.data())
@@ -237,12 +239,20 @@ wxFont XmlFormat::GetFont(const wchar_t* sectionStart, const wchar_t* sectionEnd
         wxString attribute{ FONT_POINT_SIZE_TAG };
         attribute += L"=\"";
         const wchar_t* pos = std::wcsstr(currentPos, attribute);
-        if (pos != nullptr)
+        if (pos != nullptr && std::next(pos, attribute.length()) < sectionEnd)
             {
             pos += attribute.length();
-            const auto pointSize = static_cast<int>(std::wcstol(pos, nullptr, 10));
+            const std::wstring_view valueView{ pos, static_cast<size_t>(
+                                                        std::distance(pos, sectionEnd)) };
+            const auto numberEnd{ valueView.find_first_not_of(L"0123456789.") };
+            double pointSize{ 0 };
+            if (numberEnd == std::wstring_view::npos ||
+                !wxString{ valueView.substr(0, numberEnd) }.ToCDouble(&pointSize))
+                {
+                pointSize = 0;
+                }
             font.SetFractionalPointSize(
-                (pointSize > 0) ?
+                (std::isfinite(pointSize) && pointSize > 0) ?
                     pointSize :
                     wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetFractionalPointSize());
             }

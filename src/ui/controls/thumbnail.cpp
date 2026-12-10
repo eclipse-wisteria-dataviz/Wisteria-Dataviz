@@ -376,9 +376,9 @@ namespace Wisteria::UI
                 }
             // add a little "click to close" label at the bottom of the full image
             wxMemoryDC memDC{ canvasBmp };
-            memDC.SetFont(wxFont{ wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetPointSize(),
-                                  wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL,
-                                  false, L"Times New Roman" });
+            memDC.SetFont(wxFont{ wxFontInfo{
+                wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetFractionalPointSize() }
+                                      .FaceName(L"Times New Roman") });
             memDC.SetTextForeground(Colors::ColorBrewer::GetColor(Colors::Color::Blue));
             memDC.SetPen(Colors::ColorBrewer::GetColor(Colors::Color::Black));
             memDC.SetBrush(wxBrush{ wxColour{ L"#FFFFDD" } });

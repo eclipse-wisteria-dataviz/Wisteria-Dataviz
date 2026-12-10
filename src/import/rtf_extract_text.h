@@ -399,7 +399,7 @@ namespace lily_of_the_valley
 
         /** @returns The default font size from the RTF's font information.*/
         [[nodiscard]]
-        int get_font_size() const noexcept
+        double get_font_size() const noexcept
             {
             return m_font_size;
             }
@@ -618,7 +618,7 @@ namespace lily_of_the_valley
         long m_lParam{ 0 };
         const char* m_rtf_text{ nullptr };
         size_t m_paragraphCount{ 0 };
-        int m_font_size{ 12 };
+        double m_font_size{ 12 };
         const rtf_symbol_table* m_keyword_command_table{ nullptr };
         SEP m_sep;
         para_prop m_pap;

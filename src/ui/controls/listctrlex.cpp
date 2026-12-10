@@ -2943,9 +2943,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::UI::ListCtrlEx, wxListView)
             outputText = wxString::Format(L"<style>%s</style>", tableCss);
             }
 
-        const wxString tableStart =
-            wxString::Format(L"\n<table style='font-family:%s; font-size:%dpt;'>",
-                             listFont.GetFaceName(), listFont.GetPointSize());
+        const wxString tableStart = wxString::Format(
+            L"\n<table style='font-family:%s; font-size:%spt;'>", listFont.GetFaceName(),
+            wxString::FromCDouble(listFont.GetFractionalPointSize()));
         const wxString tableEnd = L"\n</table>";
 
         lily_of_the_valley::html_encode_text encode;

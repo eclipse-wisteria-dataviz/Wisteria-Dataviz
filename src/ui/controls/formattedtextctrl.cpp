@@ -977,9 +977,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::UI::FormattedTextCtrl, wxTextCtrl)
             "\n<meta http-equiv='content-type' content='text/html; charset=UTF-8' />"
             "\n<title>%s</title>"
             "\n<style type='text/css'>\n<!--\n%s\n-->\n</style>\n</head>"
-            "\n<body>\n<p style='font-family: %s; font-size: %dpt; color: rgb(%u, %u, %u)'>",
+            "\n<body>\n<p style='font-family: %s; font-size: %spt; color: rgb(%u, %u, %u)'>",
             GetTitleName(), filterRtf.get_style_section().c_str(), fontString,
-            filterRtf.get_font_size(), filterRtf.get_font_color().red,
+            wxString::FromCDouble(filterRtf.get_font_size()), filterRtf.get_font_color().red,
             filterRtf.get_font_color().green, filterRtf.get_font_color().blue);
 
         // step over any leading line breaks

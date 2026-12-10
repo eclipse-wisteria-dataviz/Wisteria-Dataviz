@@ -241,9 +241,9 @@ namespace Wisteria::UI
         wxLogMessage(L"RegEx Library: %s", wxRegEx::GetLibraryVersionInfo().GetVersionString());
         wxLogMessage(L"Wisteria-Dataviz: %s", Wisteria::GetLibraryVersionInfo().GetVersionString());
 
-        wxLogMessage(L"Default System Font: %s, %d pt.",
+        wxLogMessage(L"Default System Font: %s, %g pt.",
                      wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetFaceName(),
-                     wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetPointSize());
+                     wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetFractionalPointSize());
         wxLogMessage(L"Screen Size: %d wide, %d tall", wxSystemSettings::GetMetric(wxSYS_SCREEN_X),
                      wxSystemSettings::GetMetric(wxSYS_SCREEN_Y));
         wxLogMessage(L"Display DPI: %d x %d", wxDisplay{}.GetPPI().x, wxDisplay{}.GetPPI().y);
@@ -300,7 +300,9 @@ namespace Wisteria::UI
                                          const wxString& copyrightPrefix /*= wxString{}*/)
         {
         wxASSERT_MSG(bitmap.IsOk(), L"Invalid base image for splashscreen");
-        const int ftSize = wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetPointSize();
+        const double ftSize{
+            wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT).GetFractionalPointSize()
+        };
         const auto backscreenHeight = bitmap.GetLogicalHeight() * math_constants::fifth;
 
         const wxString theFontName{ Wisteria::GraphItems::Label::GetFirstAvailableFont(
@@ -312,16 +314,17 @@ namespace Wisteria::UI
         wxGCDC gcdc(memDC);
 
         // prepare font for drawing the app name
-        GraphItems::Label appLabel(
-            GraphItems::GraphItemInfo{ appName }
-                .Pen(wxNullPen)
-                .Font(wxFont(ftSize, wxFONTFAMILY_DECORATIVE, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD,
-                             false, theFontName))
-                .FontColor(wxColour{ 255, 255, 255 })
-                .DPIScaling(1.0)
-                .Anchoring(Anchoring::TopLeftCorner)
-                .AnchorPoint({ 0, 0 })
-                .Padding(4, 0, 4, 4));
+        GraphItems::Label appLabel(GraphItems::GraphItemInfo{ appName }
+                                       .Pen(wxNullPen)
+                                       .Font(wxFont{ wxFontInfo{ ftSize }
+                                                         .Family(wxFONTFAMILY_DECORATIVE)
+                                                         .Bold()
+                                                         .FaceName(theFontName) })
+                                       .FontColor(wxColour{ 255, 255, 255 })
+                                       .DPIScaling(1.0)
+                                       .Anchoring(Anchoring::TopLeftCorner)
+                                       .AnchorPoint({ 0, 0 })
+                                       .Padding(4, 0, 4, 4));
         auto boundingBox = appLabel.GetBoundingBox(gcdc);
         const auto fontUpscaling =
             safe_divide<double>(backscreenHeight, boundingBox.GetHeight()) * math_constants::half;
@@ -383,8 +386,7 @@ namespace Wisteria::UI
                                                             buildDate.GetYear(), vendorName,
                                                             _(L"All rights reserved.")) }
                     .Pen(wxNullPen)
-                    .Font(wxFont(ftSize, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL,
-                                 wxFONTWEIGHT_NORMAL, false, theFontName))
+                    .Font(wxFont{ wxFontInfo{ ftSize }.FaceName(theFontName) })
                     .FontColor(wxColour{ 255, 255, 255 })
                     .Padding(4, 4, 4, 4)
                     .DPIScaling(1.0)
