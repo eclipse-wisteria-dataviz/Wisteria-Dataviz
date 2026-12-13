@@ -315,6 +315,11 @@ class WisteriaApp final : public Wisteria::UI::BaseApp
     /// @param menu The menu to fill.
     void FillExampleDatasetsMenu(wxMenu& menu);
 
+    /// @returns The names of the application's command IDs (as used in the
+    ///     menu bar resources and the Tell Me XML), and their IDs.
+    [[nodiscard]]
+    static const std::vector<std::pair<const wchar_t*, wxWindowID>>& GetCommandIdNames();
+
   private:
     // adds the datasets (and subfolders, as submenus) of a folder to a menu
     void AddExampleDatasetsToMenu(wxMenu& menu, const wxString& folder);
@@ -332,11 +337,6 @@ class WisteriaApp final : public Wisteria::UI::BaseApp
     void LoadRibbonDeveloperPage(wxRibbonBar* ribbon);
     // binds the Developer tab's commands to the main frame
     void BindScriptCommands();
-
-    /// @returns The names of the application's command IDs (as used in the
-    ///     menu bar resources and the Tell Me XML), and their IDs.
-    [[nodiscard]]
-    static const std::vector<std::pair<const wchar_t*, wxWindowID>>& GetCommandIdNames();
 
     /// @brief Connects Tell Me's features to the application's commands
     ///     and loads the feature file.

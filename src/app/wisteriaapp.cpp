@@ -21,6 +21,7 @@
 #include "../wxSimpleJSON/src/cJSON/cJSON.h"
 #include "../wxpdfdoc/include/wx/pdfdoc_version.h"
 #include "sbom.h"
+#include "wisteria_lua_interpreter.h"
 #include "wisteriadoc.h"
 #include "wisteriaview.h"
 #include <algorithm>
@@ -325,7 +326,7 @@ bool WisteriaApp::OnInit()
         }
     GetAppSettings()->LoadSettingsFile(appSettingFolderPath + L"Settings.xml");
 
-    SetLuaRunner(std::make_unique<Wisteria::UI::LuaInterpreter>());
+    SetLuaRunner(std::make_unique<WisteriaLuaInterpreter>());
     GetLuaRunner()->Initialize();
 
     Wisteria::Settings::SetReportEditingEnabled(true);
@@ -705,8 +706,10 @@ void WisteriaApp::LoadInterface()
                                                 wxSizerFlags{ 1 }.Expand());
 
     // create the embedded script workbench (hidden until the Developer tab is activated)
-    GetMainFrameEx()->m_scriptWorkbench =
-        new Wisteria::UI::ScriptWorkbenchPanel(GetMainFrame()->GetPanel());
+    GetMainFrameEx()->m_scriptWorkbench = new Wisteria::UI::ScriptWorkbenchPanel(
+        GetMainFrame()->GetPanel(), wxID_ANY, L"wisteria",
+        L"-- " + wxString::Format(_(L"Imports %s specific enumerations"), GetAppDisplayName()) +
+            L"\ndofile(Application.GetLuaConstantsPath())\n\n");
     GetMainFrameEx()->GetScriptWorkbench()->Hide();
     GetMainFrame()->GetPanel()->GetSizer()->Add(GetMainFrameEx()->GetScriptWorkbench(),
                                                 wxSizerFlags{ 1 }.Expand());
