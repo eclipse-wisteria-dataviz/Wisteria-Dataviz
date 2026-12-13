@@ -33,6 +33,19 @@ class Screenshot
                                const wxWindowID startIdToHighlight = wxID_ANY,
                                const wxWindowID endIdToHighlight = wxID_ANY,
                                const wxWindowID cutoffId = wxID_ANY);
+    /** @brief Saves a screenshot of a window.
+        @param filePath The path to save the screenshot to.
+        @param windowToCapture The window to capture.
+        @param startIdToHighlight The (optional) start control to draw a red line around.
+        @param endIdToHighlight The (optional) end control to draw a red line around.
+        @param cutoffId An (optional) ID it cutoff vertically at.
+            (This will be the last control at the bottom of the screenshot, or top one
+             if above @p startIdToHighlight.)
+        @returns @c true if image is saved successfully.*/
+    static bool SaveScreenshotOfWindow(const wxString& filePath, wxWindow* windowToCapture,
+                                       const wxWindowID startIdToHighlight = wxID_ANY,
+                                       const wxWindowID endIdToHighlight = wxID_ANY,
+                                       const wxWindowID cutoffId = wxID_ANY);
     /** @brief Saves a screenshot of the active window, and an annotation written
             over provided control(s).
         @param filePath The path to save the screenshot to.

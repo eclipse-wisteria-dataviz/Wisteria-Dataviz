@@ -1254,6 +1254,16 @@ bool Screenshot::SaveScreenshot(const wxString& filePath,
         {
         windowToCapture = wxTopLevelWindows.GetLast()->GetData();
         }
+    return SaveScreenshotOfWindow(filePath, windowToCapture, startIdToHighlight, endIdToHighlight,
+                                  cutoffId);
+    }
+
+//---------------------------------------------------
+bool Screenshot::SaveScreenshotOfWindow(const wxString& filePath, wxWindow* windowToCapture,
+                                        const wxWindowID startIdToHighlight /*= wxID_ANY*/,
+                                        const wxWindowID endIdToHighlight /*= wxID_ANY*/,
+                                        const wxWindowID cutoffId /*= wxID_ANY*/)
+    {
     if (windowToCapture == nullptr)
         {
         return false;
@@ -1470,8 +1480,14 @@ void Screenshot::PrepareWindowForScreenshot(wxWindow* windowToCapture)
     {
     windowToCapture->Refresh(true);
     windowToCapture->UpdateWindowUI(wxUPDATE_UI_RECURSE);
-    wxTheApp->Yield();
-    ::wxSleep(2);
+    // keep processing events while waiting, so that the window can finish repainting
+    constexpr int WAIT_STEPS{ 20 };
+    constexpr unsigned long WAIT_STEP_MILLISECONDS{ 100 };
+    for (int i = 0; i < WAIT_STEPS; ++i)
+        {
+        wxTheApp->Yield(true);
+        wxMilliSleep(WAIT_STEP_MILLISECONDS);
+        }
     }
 
 //---------------------------------------------------
