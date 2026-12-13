@@ -10,6 +10,8 @@ SET(APP_WISTERIA_SRC
     src/analyses/frequencies.cpp
     src/app/analysisresultswindow.cpp
     src/app/appsettings.cpp
+    src/app/lua_application.cpp
+    src/app/wisteria_lua_interpreter.cpp
     src/app/wisteriaapp.cpp
     src/app/wisteriadoc.cpp
     src/app/wisteriaview.cpp

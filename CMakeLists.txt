@@ -678,6 +678,11 @@ stage_directory(${WISTERIA_APP} "datasets" "datasets" CLEAN)
 # Tell Me entries
 stage_file(${WISTERIA_APP} "res/tellme.xml")
 
+# Lua constants and the script editor's API files
+stage_file(${WISTERIA_APP} "res/scripting/wisteria-constants.lua")
+stage_file(${WISTERIA_APP} "res/scripting/wisteria-libraries.api")
+stage_file(${WISTERIA_APP} "res/scripting/wisteria-enums.api")
+
 # Menu bar resources (used on macOS)
 if(APPLE)
     stage_file(${WISTERIA_APP} "res/menus/main-menubar.xrc" "menus")
