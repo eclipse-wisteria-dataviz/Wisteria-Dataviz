@@ -4461,6 +4461,87 @@ void WisteriaView::SelectPage(Wisteria::Canvas* canvas)
     }
 
 //-------------------------------------------
+size_t WisteriaView::GetSubItemFolderIndex(const SidebarSection section) noexcept
+    {
+    switch (section)
+        {
+    case SidebarSection::Datasets:
+        return DATA_FOLDER_INDEX;
+    case SidebarSection::Analyses:
+        return ANALYSIS_FOLDER_INDEX;
+    case SidebarSection::Graphs:
+        [[fallthrough]];
+    default:
+        return GRAPHS_FOLDER_INDEX;
+        }
+    }
+
+//-------------------------------------------
+size_t WisteriaView::GetSidebarItemCount(const SidebarSection section) const
+    {
+    if (m_sideBar == nullptr)
+        {
+        return 0;
+        }
+    if (section == SidebarSection::Pages)
+        {
+        return (m_sideBar->GetFolderCount() > FIRST_PAGE_FOLDER_INDEX) ?
+                   m_sideBar->GetFolderCount() - FIRST_PAGE_FOLDER_INDEX :
+                   0;
+        }
+    const size_t folderIndex{ GetSubItemFolderIndex(section) };
+    return (folderIndex < m_sideBar->GetFolderCount()) ?
+               m_sideBar->GetFolder(folderIndex).GetSubItemCount() :
+               0;
+    }
+
+//-------------------------------------------
+std::optional<size_t> WisteriaView::FindSidebarItem(const SidebarSection section,
+                                                    const wxString& label) const
+    {
+    const size_t itemCount{ GetSidebarItemCount(section) };
+    for (size_t i = 0; i < itemCount; ++i)
+        {
+        const wxString itemLabel{
+            (section == SidebarSection::Pages) ?
+                m_sideBar->GetFolderText(FIRST_PAGE_FOLDER_INDEX + i) :
+                m_sideBar->GetFolder(GetSubItemFolderIndex(section)).GetSubItemLabel(i)
+        };
+        if (itemLabel.CmpNoCase(label) == 0)
+            {
+            return i;
+            }
+        }
+    return std::nullopt;
+    }
+
+//-------------------------------------------
+bool WisteriaView::SelectSidebarItem(const SidebarSection section, const size_t index)
+    {
+    if (index >= GetSidebarItemCount(section))
+        {
+        return false;
+        }
+    if (section == SidebarSection::Pages)
+        {
+        if (index >= m_pages.size())
+            {
+            return false;
+            }
+        SelectPage(m_pages[index]);
+        return true;
+        }
+    return m_sideBar->SelectSubItem(GetSubItemFolderIndex(section), index, true, true);
+    }
+
+//-------------------------------------------
+bool WisteriaView::SelectConstants()
+    {
+    return m_sideBar != nullptr && m_sideBar->GetFolderCount() > CONSTANTS_FOLDER_INDEX &&
+           m_sideBar->SelectFolder(CONSTANTS_FOLDER_INDEX, true, true);
+    }
+
+//-------------------------------------------
 void WisteriaView::StagedGraphCanvas::Finalize(Wisteria::Canvas* destination)
     {
     if (destination == m_canvas)

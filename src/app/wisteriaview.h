@@ -49,6 +49,37 @@ class WisteriaView final : public wxView
     WisteriaView(const WisteriaView&) = delete;
     WisteriaView& operator=(const WisteriaView&) = delete;
 
+    /// @brief The sidebar sections that hold lists of items.
+    enum class SidebarSection
+        {
+        Datasets,
+        Analyses,
+        Graphs,
+        Pages
+        };
+
+    /// @returns The number of items in a sidebar section.
+    /// @param section The section.
+    [[nodiscard]]
+    size_t GetSidebarItemCount(SidebarSection section) const;
+
+    /// @brief Finds an item in a sidebar section by its label (case insensitively).
+    /// @param section The section to search.
+    /// @param label The label to look for.
+    /// @returns The item's index in the section, or @c std::nullopt if not found.
+    [[nodiscard]]
+    std::optional<size_t> FindSidebarItem(SidebarSection section, const wxString& label) const;
+
+    /// @brief Selects an item in a sidebar section and shows its window.
+    /// @param section The section.
+    /// @param index The item's index in the section.
+    /// @returns @c true if the item was selected.
+    bool SelectSidebarItem(SidebarSection section, size_t index);
+
+    /// @brief Selects the Constants item in the sidebar and shows its grid.
+    /// @returns @c true if the item was selected.
+    bool SelectConstants();
+
     /// @brief Shows or hides the sidebar.
     /// @param show @c true to show the sidebar, @c false to hide it.
     void ShowSideBar(bool show = true);
@@ -1081,7 +1112,14 @@ class WisteriaView final : public wxView
     constexpr static size_t GRAPHS_ICON_INDEX{ 7 };
     constexpr static size_t ANALYSIS_ICON_INDEX{ 8 };
 
+    /// @returns The sidebar folder holding a section's subitems.
+    /// @param section The section (other than pages, which are folders themselves).
+    [[nodiscard]]
+    static size_t GetSubItemFolderIndex(SidebarSection section) noexcept;
+
     // sidebar folders: Data, Constants, Analysis, Graphs, then one folder per page
+    constexpr static size_t DATA_FOLDER_INDEX{ 0 };
+    constexpr static size_t CONSTANTS_FOLDER_INDEX{ 1 };
     constexpr static size_t ANALYSIS_FOLDER_INDEX{ 2 };
     constexpr static size_t GRAPHS_FOLDER_INDEX{ 3 };
     constexpr static size_t FIRST_PAGE_FOLDER_INDEX{ 4 };
