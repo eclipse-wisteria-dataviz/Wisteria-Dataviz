@@ -206,6 +206,13 @@ class WisteriaView final : public wxView
                           const std::vector<Wisteria::Canvas*>& pages, const wxString& filePath,
                           const wxString& fallbackTitle);
 
+    /// @returns The sidebar.
+    [[nodiscard]]
+    Wisteria::UI::SideBar* GetSideBar() noexcept
+        {
+        return m_sideBar;
+        }
+
   private:
     /// @brief Asks which pages to include in an export, and saves the choice to the project.
     /// @param format The export format.
@@ -214,12 +221,6 @@ class WisteriaView final : public wxView
     [[nodiscard]]
     bool SelectPagesToExport(const Wisteria::ReportBuilder::ExportFormat format,
                              const wxString& caption);
-
-    [[nodiscard]]
-    Wisteria::UI::SideBar* GetSideBar() noexcept
-        {
-        return m_sideBar;
-        }
 
     [[nodiscard]]
     wxSplitterWindow* GetSplitter() noexcept
