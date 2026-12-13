@@ -1,0 +1,12 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Placement Scores and Grading Scales {#sec-placement-scores}
+
+## Scores Against Scales {#sec-placement-scales}
+
+## Labels and Groups {#sec-placement-labels-groups}

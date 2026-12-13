@@ -1,0 +1,59 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Introduction {#sec-intro}
+
+Institutional research offices are tasked with answering questions such as:
+
+- Which courses cover each program outcome?
+- How many students reach thirty credit hours by the end of their first year?
+- How does the institution compare with its peers?
+
+This book shows how to answer these questions with *{{< var PROGRAM_NAME >}}*.
+Each chapter walks through a common task, from preparing the data to presenting the results.
+
+## Who This Book Is For {#sec-intro-audience}
+
+This book is written for institutional research analysts.
+It is also useful for assessment coordinators, program review committees, enrollment managers, and anyone else who reports on students, programs, or institutions.
+
+No programming is required.
+Some chapters work with results from statistical software (e.g., regression coefficients), but the book does not teach the statistics themselves.
+
+## How This Book Is Organized {#sec-intro-organization}
+
+The book is divided into these parts:
+
+Getting Started
+:   Importing and preparing institutional data (@sec-preparing-data).
+
+Academic Program Review
+:   Curriculum maps (@sec-curriculum-mapping), placement scores and grading scales (@sec-placement-scores), and combining these onto a program review page (@sec-program-review-page).
+
+Enrollment
+:   Cross-tabulating where students come from and where they go, such as feeder high schools and changes of major (@sec-matriculation).
+
+Student Success
+:   Credit-hour milestones and completion (@sec-credit-hour-completion), students' sense of belonging over time (@sec-student-experience), and presenting retention models (@sec-retention-regression).
+
+Surveys
+:   Reporting student survey results (@sec-student-surveys).
+
+Peer Comparisons
+:   Comparing institutions across several measures at once (@sec-peer-comparisons).
+
+The chapters can be read in any order.
+Each one explains how to prepare the data, which options to use, and how to read the graph.
+
+## Sample Datasets {#sec-intro-datasets}
+
+The examples in this book use sample datasets that are included with *{{< var PROGRAM_NAME >}}*.
+To open one, click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select a dataset from the **Institutional research** submenu.
+The same files are in the `datasets/institutional_research` folder where the program is installed.
+
+All of the sample datasets are fictional.
+The names of students, schools, and institutions in them are made up.

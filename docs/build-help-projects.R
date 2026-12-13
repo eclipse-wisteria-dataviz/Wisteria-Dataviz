@@ -46,6 +46,7 @@ if (nzchar(docsLanguage) && docsLanguage != "en") {
   message(str_glue("🏗️ Building translated subfolder '{docsLanguage}' → {docFolder}"))
 }
 manualFolder <- glue("{docFolder}/wisteria-dataviz-manual")
+irFolder <- glue("{docFolder}/institutional-research-manual")
 
 source(glue("{scriptFolder}/wisteria-dataviz-manual/R/cover-art.R"))
 source(glue("{scriptFolder}/wisteria-dataviz-manual/R/appdown.r"))
@@ -61,6 +62,12 @@ thumbnailWidth <- "256"
 # delete previous builds
 unlink(glue("{manualFolder}/docs-manual"), recursive=T)
 unlink(glue("{docFolder}/release-notes/docs"), recursive=T)
+unlink(glue("{irFolder}/docs"), recursive=T)
+
+# shared files that the Institutional Research manual borrows from the user manual during its build
+irSharedFolders <- c("latex", "fonts", "_extensions")
+irSharedFiles <- c("R/appdown.r", "LegrandOrangeBook.cls", "modern-language-association.csl",
+                   "cites.bib")
 
 # delete intermediate files from the PDF build
 clearFolders <- function()
@@ -82,6 +89,14 @@ clearFolders <- function()
   unlink(glue("{manualFolder}/ding.mp3"))
 
   unlink(glue("{docFolder}/release-notes/fonts"), recursive=T)
+
+  unlink(Sys.glob(glue("{irFolder}/wisteria-dataviz-institutional-research.*")))
+  unlink(glue("{irFolder}/index.ptc"))
+  unlink(glue("{irFolder}/ding.mp3"))
+  unlink(glue("{irFolder}/_variables.yml"))
+  unlink(glue("{irFolder}/{irSharedFolders}"), recursive=T)
+  unlink(glue("{irFolder}/{irSharedFiles}"))
+  unlink(glue("{irFolder}/R"), recursive=T)
   }
 
 clearFolders()
@@ -133,6 +148,45 @@ image_write(thumbNail, glue("{manualFolder}/docs-manual/wisteria-dataviz-manual-
 quarto::quarto_render(output_format="html", as_job=F, profile="online")
 
 unlink(glue("{manualFolder}/_variables.yml"))
+
+# Institutional Research Manual
+###############################
+
+# This book borrows the user manual's LaTeX, fonts, extensions, and bibliography during the build.
+if (!nzchar(docsLanguage) || docsLanguage == "en")
+  {
+  for (sharedFolder in irSharedFolders)
+    {
+    dir_copy(glue("{manualFolder}/{sharedFolder}"),
+             glue("{irFolder}/{sharedFolder}"),
+             TRUE)
+    }
+  dir_create(glue("{irFolder}/R"))
+  for (sharedFile in irSharedFiles)
+    {
+    file_copy(glue("{manualFolder}/{sharedFile}"),
+              glue("{irFolder}/{sharedFile}"),
+              TRUE)
+    }
+  file_copy(glue("{docFolder}/_variables.yml"),
+            glue("{irFolder}/_variables.yml"),
+            TRUE)
+
+  createPolaroidCover(glue("{irFolder}/images/non-generated/cover-placeholder-1.png"),
+                      glue("{irFolder}/images/non-generated/cover-placeholder-2.png"),
+                      glue("{irFolder}/images/non-generated/cover-placeholder-3.png"),
+                      glue("{irFolder}/images/non-generated/cover.png"),
+                      c("[Caption 1]", "[Caption 2]", "[Caption 3]"))
+
+  setwd(irFolder)
+  quarto::quarto_render(output_format="pdf", as_job=F)
+  thumbNail <- image_convert(image_read_pdf(
+                               glue("{irFolder}/docs/wisteria-dataviz-institutional-research.pdf"), 1),
+                             format="png") %>%
+    image_scale(thumbnailWidth)
+  image_write(thumbNail,
+              glue("{irFolder}/docs/wisteria-dataviz-institutional-research-thumb.png"))
+  }
 
 # final cleanup
 clearFolders()

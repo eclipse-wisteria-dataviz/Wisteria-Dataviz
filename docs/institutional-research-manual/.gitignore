@@ -1,0 +1,15 @@
+/.quarto/
+/docs/
+# Shared files copied from the user manual during the build
+/_extensions/
+/fonts/
+/latex/
+/R/
+/LegrandOrangeBook.cls
+/modern-language-association.csl
+/cites.bib
+/_variables.yml
+/images/non-generated/cover.png
+# LaTeX intermediates
+/wisteria-dataviz-institutional-research.*
+/index.ptc

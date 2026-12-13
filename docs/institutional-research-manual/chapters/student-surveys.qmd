@@ -1,0 +1,16 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Student Surveys {#sec-student-surveys}
+
+## Data Layout {#sec-surveys-data}
+
+## Scale Types {#sec-surveys-scales}
+
+## Sections and Respondent Groups {#sec-surveys-groups}
+
+## Counts and Percentages {#sec-surveys-reporting}

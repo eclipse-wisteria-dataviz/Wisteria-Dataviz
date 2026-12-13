@@ -1,0 +1,16 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Comparing Institutions with Chernoff Faces {#sec-peer-comparisons}
+
+## Choosing Peers and Variables {#sec-peers-variables}
+
+## Assigning Features {#sec-peers-features}
+
+## Making Scales Point the Same Way {#sec-peers-direction}
+
+## Reading the Faces {#sec-peers-reading}

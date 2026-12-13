@@ -1,0 +1,14 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Explaining Retention with Regression Results {#sec-retention-regression}
+
+## Bringing in Regression Output {#sec-regression-output}
+
+## Helpers and Obstacles {#sec-regression-roadmap}
+
+## Comparing Models {#sec-regression-comparing}

@@ -1,0 +1,114 @@
+project:
+  type: book
+  output-dir: "docs"
+toc: true
+toc-depth: 2
+links-as-notes: true
+linestretch: 1.15
+bibliography: cites.bib
+biblio-title: References
+biblio-style: mla
+biblatexoptions: maxbibnames=4
+link-citations: true
+csl: modern-language-association.csl
+number-sections: true
+metadata:
+  pdf-cover: "images/non-generated/cover.png"
+  pdf-cover-font-color: "255, 255, 255"
+  pdf-cover-author-color: "61, 60, 59"
+  pdf-cover-background-color: "250, 244, 230"
+  pdf-logo: "images/non-generated/cover-logo.png"
+  authorbio: >-
+    \textsc{${PROGRAM_AUTHOR}} is a director of institutional research in higher education.
+    Before entering academia, he spent eighteen years working in the statistical software industry, primarily in localization engineering.
+  trademark: "${PROGRAM_LONGNAME}"
+  publisher: ${PUBLISHER}
+  publisher-cities:
+    - Brussels
+    - Ottawa
+    - Darmstadt
+  # Legrand Orange Book uses this and implicitly adds "images/" to the path
+  chapter-image: "non-generated/banner.jpg"
+  theme-color: "44, 28, 216"
+  page-side-decoration-color: "240, 108, 2"
+  watermark: ""
+crossref:
+  chapters: true
+  sec-prefix: sec.
+  tbl-prefix: tbl.
+  fig-prefix: fig.
+filters:
+  - include-code-files
+  - fontawesome
+  - elevator
+  - fancy-text
+book:
+  title: "${Wisteria_DESCRIPTION} for Institutional Research"
+  subtitle: "Program Review, Student Success, and Peer Comparisons"
+  description: "${PROGRAM_COMMENTS}"
+  author: ${PROGRAM_AUTHOR}
+  date: today
+  date-format: "YYYY"
+  output-file: "wisteria-dataviz-institutional-research"
+  language: en
+  search: false
+  chapters:
+    - index.qmd
+    - part: "Getting Started"
+      chapters:
+      - chapters/intro.qmd
+      - chapters/preparing-data.qmd
+    - part: "Academic Program Review"
+      chapters:
+      - chapters/curriculum-mapping.qmd
+      - chapters/placement-scores.qmd
+      - chapters/program-review-page.qmd
+    - part: "Enrollment"
+      chapters:
+      - chapters/matriculation.qmd
+    - part: "Student Success"
+      chapters:
+      - chapters/credit-hour-completion.qmd
+      - chapters/student-experience.qmd
+      - chapters/retention-regression.qmd
+    - part: "Surveys"
+      chapters:
+      - chapters/student-surveys.qmd
+    - part: "Peer Comparisons"
+      chapters:
+      - chapters/peer-comparisons.qmd
+    - references.qmd
+format:
+  pdf:
+    documentclass: LegrandOrangeBook
+    template: latex/default.tex
+    include-in-header: latex/preamble.tex
+    csquotes: true
+    latex-engine: xelatex
+    keep-tex: true
+    citation-package: biblatex
+    cite-method: biblatex
+    lot: true
+    lof: true
+    code-block-bg: false
+    CJKmainfont: NotoSerifJP
+    CJKoptions:
+      - Path=./fonts/NotoSerifJP/
+      - Extension=.ttf
+      - UprightFont=*-VariableFontwght
+    mainfont: Inter
+    mainfontoptions:
+      - Path=./fonts/Inter/
+      - Extension=.ttf
+      - UprightFont=Inter-VariableFontopszwghtt
+      - ItalicFont=Inter-ItalicVariableFontopszwght
+      - BoldFont=Inter-18pt-Bold
+      - BoldItalicFont=Inter-18pt-BoldItalic
+    monofont: Inconsolata
+    monofontoptions:
+      - Path=./fonts/Inconsolata/
+      - Extension=.ttf
+      - UprightFont=Inconsolata-VariableFontwdthwght
+      - ItalicFont=Inconsolata-VariableFontwdthwght
+    linkcolor: black
+    citecolor: black

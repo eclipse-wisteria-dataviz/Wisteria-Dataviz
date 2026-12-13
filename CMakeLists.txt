@@ -165,7 +165,7 @@ endif()
 add_custom_target(manuals
             COMMAND "${R_SCRIPT}" "${CMAKE_SOURCE_DIR}/docs/build-help-projects.R"
             WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/docs"
-            COMMENT "Generating user manual with Quarto"
+            COMMENT "Generating manuals and release notes with Quarto"
             VERBATIM)
 
 # Add wxWidgets to the build
@@ -238,6 +238,8 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/docs/_variables.yml.in"
                "${CMAKE_CURRENT_SOURCE_DIR}/docs/_variables.yml")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/docs/wisteria-dataviz-manual/_quarto.yml.in"
                "${CMAKE_CURRENT_SOURCE_DIR}/docs/wisteria-dataviz-manual/_quarto.yml")
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/docs/institutional-research-manual/_quarto.yml.in"
+               "${CMAKE_CURRENT_SOURCE_DIR}/docs/institutional-research-manual/_quarto.yml")
 set(WISTERIA_RC_BINARY_NAME "WisteriaDV.exe")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/resource.h.in"
                "${CMAKE_CURRENT_SOURCE_DIR}/resource.h"
@@ -687,7 +689,8 @@ endif()
 set(HELP_MANUAL_DIR "docs/wisteria-dataviz-manual/docs-manual")
 set(HELP_ONLINE_DIR "docs/wisteria-dataviz-manual/docs-online")
 set(HELP_RELEASE_NOTES_DIR "docs/release-notes/docs")
-foreach(HELP_DIR IN ITEMS HELP_MANUAL_DIR HELP_ONLINE_DIR HELP_RELEASE_NOTES_DIR)
+set(HELP_IR_DIR "docs/institutional-research-manual/docs")
+foreach(HELP_DIR IN ITEMS HELP_MANUAL_DIR HELP_ONLINE_DIR HELP_RELEASE_NOTES_DIR HELP_IR_DIR)
     if(NOT IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${${HELP_DIR}}")
         message(WARNING "Help folder '${${HELP_DIR}}' not found. It will not be staged.")
     endif()
@@ -702,6 +705,9 @@ if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${HELP_ONLINE_DIR}")
 endif()
 if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${HELP_RELEASE_NOTES_DIR}")
     stage_directory(${WISTERIA_APP} "${HELP_RELEASE_NOTES_DIR}" "wisteria-dataviz-manual")
+endif()
+if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${HELP_IR_DIR}")
+    stage_directory(${WISTERIA_APP} "${HELP_IR_DIR}" "wisteria-dataviz-manual")
 endif()
 
 stage_translations(${WISTERIA_APP} es)

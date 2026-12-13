@@ -1,0 +1,14 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Building a Program Review Page {#sec-program-review-page}
+
+## Laying Out the Page {#sec-review-layout}
+
+## Titles, Captions, and Notes {#sec-review-annotations}
+
+## Exporting and Printing {#sec-review-exporting}

@@ -1,0 +1,25 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('R/appdown.r')
+```
+
+# Preface {#sec-preface .unnumbered}
+
+This book shows how to use *{{< var PROGRAM_NAME >}}* for common institutional research tasks.
+
+Institutional research offices are asked for various reports from both internal and external stakeholders.
+Program reviews need curriculum maps and award counts.
+Enrollment managers want to know which high schools send students and which majors they leave.
+Student success committees track credit-hour momentum, retention, and completion.
+Leadership wants to see how the institution compares with its peers.
+
+Each chapter takes one of these tasks and walks through it with a sample dataset.
+It covers how to shape the data, which graph to use, and how to read the result.
+The goal is to create insightful reports that can be shared with deans, committees, and public stakeholders.
+
+::: {.notesection data-latex=""}
+The sample datasets in this book are fictional.
+When working with real student records, follow your institution's data governance policies and FERPA guidelines.
+:::

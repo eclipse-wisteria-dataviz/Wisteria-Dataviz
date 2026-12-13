@@ -1,0 +1,18 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Credit-Hour Milestones and Completion {#sec-credit-hour-completion}
+
+## Setting Up a Cohort {#sec-completion-cohort}
+
+## Credit-Hour Thresholds {#sec-completion-thresholds}
+
+## Reading the Plot {#sec-completion-reading}
+
+## Limiting the Period Range {#sec-completion-period-range}
+
+## Comparing Cohorts {#sec-completion-comparing}

@@ -1,0 +1,16 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Preparing Institutional Data {#sec-preparing-data}
+
+## Importing SIS and IPEDS Extracts {#sec-importing-extracts}
+
+## Long and Wide Data {#sec-long-wide-data}
+
+## Recoding Categorical Values {#sec-recoding-values}
+
+## Protecting Student Privacy {#sec-student-privacy}

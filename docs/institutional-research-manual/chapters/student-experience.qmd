@@ -1,0 +1,14 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# The Student Experience Over Time {#sec-student-experience}
+
+## Sense of Belonging {#sec-experience-belonging}
+
+## The W-Curve Pattern {#sec-experience-wcurve}
+
+## Showcasing Students {#sec-experience-showcasing}
