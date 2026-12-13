@@ -136,6 +136,16 @@ namespace Wisteria::UI
                 return m_subItems.at(index).m_id;
                 }
 
+            /// @returns The label of a child item at the given index.
+            /// @param index The index of the subitem.
+            [[nodiscard]]
+            const wxString& GetSubItemLabel(const size_t index) const
+                {
+                wxASSERT_MSG(index < m_subItems.size(),
+                             L"Invalid index in call to GetSubItemLabel()!");
+                return m_subItems.at(index).m_label;
+                }
+
             /// @returns @c true if the selected item in the sidebar is
             ///     one of this folder's children.
             /// @warning Folders store the selected subitem even when it isn't active.
