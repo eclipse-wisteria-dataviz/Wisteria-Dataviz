@@ -8,6 +8,7 @@
 
 #include "crosstabulation.h"
 #include "../data/crosstab.h"
+#include "../math/statistics.h"
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -155,7 +156,145 @@ namespace Wisteria::Analyses
             resultTable.m_totalRows.insert(crossTab.GetRowCount());
             }
 
-        return { std::move(resultTable) };
+        std::vector<AnalysisResultTable> resultTables;
+        resultTables.push_back(std::move(resultTable));
+        if (m_includeTests)
+            {
+            resultTables.push_back(BuildTestsTable(crossTab, warnings));
+            }
+        return resultTables;
+        }
+
+    //-------------------------------------------
+    AnalysisResultTable CrossTabulation::BuildTestsTable(const Data::CrossTabulation& crossTab,
+                                                         std::vector<wxString>& warnings) const
+        {
+        // the Missing row and column are left out, and so are rows and columns with no counts
+        std::vector<size_t> testRows;
+        for (size_t row = 0; row < crossTab.GetRowCount(); ++row)
+            {
+            size_t rowTotal{ 0 };
+            for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)
+                {
+                if (!crossTab.IsColumnMissing(col))
+                    {
+                    rowTotal += crossTab.GetCount(row, col);
+                    }
+                }
+            if (!crossTab.IsRowMissing(row) && rowTotal > 0)
+                {
+                testRows.push_back(row);
+                }
+            }
+        std::vector<size_t> testColumns;
+        for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)
+            {
+            size_t columnTotal{ 0 };
+            for (size_t row = 0; row < crossTab.GetRowCount(); ++row)
+                {
+                if (!crossTab.IsRowMissing(row))
+                    {
+                    columnTotal += crossTab.GetCount(row, col);
+                    }
+                }
+            if (!crossTab.IsColumnMissing(col) && columnTotal > 0)
+                {
+                testColumns.push_back(col);
+                }
+            }
+
+        std::vector<std::vector<double>> counts;
+        double observationCount{ 0 };
+        for (const auto row : testRows)
+            {
+            std::vector<double> rowCounts;
+            rowCounts.reserve(testColumns.size());
+            for (const auto col : testColumns)
+                {
+                rowCounts.push_back(static_cast<double>(crossTab.GetCount(row, col)));
+                observationCount += rowCounts.back();
+                }
+            counts.push_back(std::move(rowCounts));
+            }
+
+        constexpr auto NAN_VALUE = std::numeric_limits<double>::quiet_NaN();
+        double pearson{ NAN_VALUE };
+        double gSquare{ NAN_VALUE };
+        double degreesOfFreedom{ NAN_VALUE };
+        double cramersV{ NAN_VALUE };
+        if (testRows.size() < 2 || testColumns.size() < 2)
+            {
+            warnings.push_back(wxString::Format(
+                // TRANSLATORS: %s is an analysis name
+                _(L"The '%s' analysis skipped the chi-square tests because they need at least "
+                  "two rows and two columns with observations (excluding missing values)."),
+                GetName()));
+            }
+        else
+            {
+            degreesOfFreedom =
+                static_cast<double>((testRows.size() - 1) * (testColumns.size() - 1));
+            pearson = statistics::pearson_chi_square(counts);
+            gSquare = statistics::likelihood_ratio_chi_square(counts);
+            cramersV = statistics::cramers_v(pearson, observationCount, testRows.size(),
+                                             testColumns.size());
+
+            // the tests are less accurate if over 20% of the expected counts are below 5
+            constexpr double MIN_EXPECTED_COUNT{ 5 };
+            constexpr double MAX_LOW_EXPECTED_PERCENT{ 20 };
+            size_t lowExpectedCount{ 0 };
+            for (const auto& expectedRow : statistics::expected_counts(counts))
+                {
+                lowExpectedCount += static_cast<size_t>(
+                    std::ranges::count_if(expectedRow, [](const double expected)
+                                          { return expected < MIN_EXPECTED_COUNT; }));
+                }
+            const double lowExpectedPercent{ safe_divide<double>(
+                static_cast<double>(lowExpectedCount) * 100,
+                static_cast<double>(testRows.size() * testColumns.size())) };
+            if (lowExpectedPercent > MAX_LOW_EXPECTED_PERCENT)
+                {
+                warnings.push_back(wxString::Format(
+                    // TRANSLATORS: %s is an analysis name, and %.0f%% is a percentage
+                    _(L"In the '%s' analysis, %.0f%% of the expected counts are below 5, "
+                      "so the chi-square p-values may not be accurate."),
+                    GetName(), lowExpectedPercent));
+                }
+            }
+
+        auto results = std::make_shared<Data::Dataset>();
+        results->AddCategoricalColumn(
+            _(L"Statistic"),
+            Data::ColumnWithStringTable::StringTableType{
+                { static_cast<Data::GroupIdType>(TestRow::Pearson), _(L"Pearson Chi-Square") },
+                { static_cast<Data::GroupIdType>(TestRow::LikelihoodRatio),
+                  _(L"Likelihood Ratio") },
+                { static_cast<Data::GroupIdType>(TestRow::CramersV), _(L"Cramér's V") },
+                // TRANSLATORS: the number of observations used in the tests
+                { static_cast<Data::GroupIdType>(TestRow::ValidCases), _(L"N of Valid Cases") } });
+        results->AddContinuousColumn(_(L"Value"));
+        // TRANSLATORS: abbreviation for "degrees of freedom"
+        results->AddContinuousColumn(_(L"df"));
+        results->AddContinuousColumn(_(L"p-value"));
+
+        const auto addTestRow = [&results](const TestRow testRow, std::vector<double> values)
+        {
+            results->AddRow(Data::RowInfo{}
+                                .Categoricals({ static_cast<Data::GroupIdType>(testRow) })
+                                .Continuous(std::move(values)));
+        };
+        addTestRow(TestRow::Pearson, { pearson, degreesOfFreedom,
+                                       statistics::chi_square_p_value(pearson, degreesOfFreedom) });
+        addTestRow(TestRow::LikelihoodRatio,
+                   { gSquare, degreesOfFreedom,
+                     statistics::chi_square_p_value(gSquare, degreesOfFreedom) });
+        addTestRow(TestRow::CramersV, { cramersV, NAN_VALUE, NAN_VALUE });
+        addTestRow(TestRow::ValidCases, { observationCount, NAN_VALUE, NAN_VALUE });
+
+        constexpr int TESTS_PRECISION{ 4 };
+        return AnalysisResultTable{
+            _(L"Chi-Square Tests"), results, {}, {}, TESTS_PRECISION, {}, {}
+        };
         }
 
     //-------------------------------------------
@@ -208,6 +347,7 @@ namespace Wisteria::Analyses
         node->Add(L"min-row-total", static_cast<double>(m_minRowTotal));
         node->Add(L"min-column-total", static_cast<double>(m_minColumnTotal));
         node->Add(L"numeric-precision", static_cast<double>(m_numericPrecision));
+        node->Add(L"tests", m_includeTests);
         }
 
     //-------------------------------------------
@@ -240,5 +380,6 @@ namespace Wisteria::Analyses
             std::clamp(node->GetProperty(L"numeric-precision")
                            ->AsDouble(Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION),
                        0.0, static_cast<double>(Data::CrossTabulation::MAX_NUMERIC_PRECISION)));
+        m_includeTests = node->GetProperty(L"tests")->AsBool(false);
         }
     } // namespace Wisteria::Analyses

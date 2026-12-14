@@ -10,6 +10,7 @@
 #include "../../src/reporting/reportbuilder.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -385,6 +386,187 @@ TEST_CASE("CrossTabulation: weights", "[analyses][cross-tabulation]")
         }
     }
 
+/* Expected values for the chi-square tests and their warnings are from this R code:
+
+library(DescTools)
+
+# prints what the Chi-Square Tests table shows
+report <- function(t) {
+  pearson <- suppressWarnings(chisq.test(t, correct = FALSE))
+  gTest <- GTest(t, correct = "none")
+  print(addmargins(t))
+  cat(sprintf("expected counts below 5: %.0f%%\n", 100 * mean(pearson$expected < 5)))
+  cat(sprintf("Pearson:  %.17g  df %d  p %.17g\n",
+              pearson$statistic, pearson$parameter, pearson$p.value))
+  cat(sprintf("G2:       %.17g  df %d  p %.17g\n",
+              gTest$statistic, gTest$parameter, gTest$p.value))
+  cat(sprintf("V:        %.17g\n", CramerV(t)))
+  cat(sprintf("N:        %d\n\n", sum(t)))
+}
+
+# the tests leave out missing values and empty rows and columns
+testTable <- function(t) {
+  t[rowSums(t) > 0, colSums(t) > 0, drop = FALSE]
+}
+
+# "CrossTabulation: chi-square tests"
+sections <- data.frame(
+  modality = c("Face-to-Face", "Face-to-Face", "Hybrid", "Hybrid", "Online", "Online",
+               NA, "Online", "Online"),
+  result = c("Fail", "Pass", "Fail", "Pass", "Fail", "Pass",
+             "Pass", NA, "Incomplete"),
+  students = c(34, 186, 21, 77, 58, 123, 5, 3, 0))
+cat("== chi-square tests (with the missing values) ==\n")
+print(addmargins(xtabs(students ~ modality + result, data = sections, addNA = TRUE)))
+cat("\n== chi-square tests (what is tested) ==\n")
+report(testTable(xtabs(students ~ modality + result, data = sections)))
+
+# "CrossTabulation: chi-square test warnings"
+hs <- c(rep("Central", 3), rep("St. Agnes", 3), rep("West", 2))
+college <- c("State U", "State U", "Ivy College",
+             rep("Ivy College", 3), "Tech", "State U")
+students <- table(hs, college)
+cat("== low expected counts ==\n")
+report(students)
+
+cat("== fewer than two columns (minimum column total of 4) ==\n")
+kept <- testTable(students[, colSums(students) >= 4, drop = FALSE])
+print(kept)
+cat(sprintf("rows %d, columns %d, N %d\n", nrow(kept), ncol(kept), sum(kept)))
+*/
+TEST_CASE("CrossTabulation: chi-square tests", "[analyses][cross-tabulation]")
+    {
+    // modality by result, with a column with how many students each row represents
+    const Data::ColumnWithStringTable::StringTableType MODALITIES{
+        { 0, L"Face-to-Face" }, { 1, L"Hybrid" }, { 2, L"Online" }, { 9, L"" }
+    };
+    const Data::ColumnWithStringTable::StringTableType RESULTS{
+        { 0, L"Fail" }, { 1, L"Pass" }, { 2, L"Incomplete" }, { 9, L"" }
+    };
+    Data::Dataset dataset;
+    dataset.AddContinuousColumn(L"students");
+    dataset.AddCategoricalColumn(L"modality", MODALITIES);
+    dataset.AddCategoricalColumn(L"result", RESULTS);
+    const std::vector<std::pair<std::pair<Data::GroupIdType, Data::GroupIdType>, double>> rows{
+        { { 0, 0 }, 34 },
+        { { 0, 1 }, 186 },
+        { { 1, 0 }, 21 },
+        { { 1, 1 }, 77 },
+        { { 2, 0 }, 58 },
+        { { 2, 1 }, 123 },
+        // a Missing row and column, and an empty Incomplete column,
+        // which the tests leave out
+        { { 9, 1 }, 5 },
+        { { 2, 9 }, 3 },
+        { { 2, 2 }, 0 }
+    };
+    for (const auto& [combination, students] : rows)
+        {
+        dataset.AddRow(Data::RowInfo{}
+                           .Continuous({ students })
+                           .Categoricals({ combination.first, combination.second }));
+        }
+
+    CrossTabulation analysis;
+    analysis.SetName(L"Pass Rates");
+    analysis.SetSourceDatasetName(L"Sections");
+    analysis.SetRowColumn(L"modality");
+    analysis.SetColumnColumn(L"result");
+    analysis.SetWeightColumn(L"students");
+    std::vector<wxString> warnings;
+
+    SECTION("No tests table by default")
+        {
+        const auto results = analysis.Run(dataset, warnings);
+        CHECK(results.size() == 1);
+        }
+
+    SECTION("Tests match R")
+        {
+        analysis.m_includeTests = true;
+        const auto results = analysis.Run(dataset, warnings);
+        CHECK(warnings.empty());
+        REQUIRE(results.size() == 2);
+        CHECK(results[1].m_name == L"Chi-Square Tests");
+        const auto& table = *results[1].m_data;
+        REQUIRE(table.GetRowCount() == 4);
+        CHECK(GetRowLabel(table, L"Statistic", 0) == L"Pearson Chi-Square");
+        CHECK(GetRowLabel(table, L"Statistic", 1) == L"Likelihood Ratio");
+        CHECK(GetRowLabel(table, L"Statistic", 2) == L"Cramér's V");
+        CHECK(GetRowLabel(table, L"Statistic", 3) == L"N of Valid Cases");
+
+        // Pearson
+        CHECK_THAT(GetValue(table, L"Value", 0), WithinAbs(15.704579824442229, 1e-9));
+        CHECK_THAT(GetValue(table, L"df", 0), WithinAbs(2, 1e-9));
+        CHECK_THAT(GetValue(table, L"p-value", 0), WithinAbs(0.00038886049154870185, 1e-12));
+        // G2
+        CHECK_THAT(GetValue(table, L"Value", 1), WithinAbs(15.574112061537392, 1e-9));
+        CHECK_THAT(GetValue(table, L"df", 1), WithinAbs(2, 1e-9));
+        CHECK_THAT(GetValue(table, L"p-value", 1), WithinAbs(0.00041507304931887035, 1e-12));
+        // V, which has no df or p-value
+        CHECK_THAT(GetValue(table, L"Value", 2), WithinAbs(0.17740378760499353, 1e-9));
+        CHECK(std::isnan(GetValue(table, L"df", 2)));
+        CHECK(std::isnan(GetValue(table, L"p-value", 2)));
+        // N, without the missing values
+        CHECK_THAT(GetValue(table, L"Value", 3), WithinAbs(499, 1e-9));
+        CHECK(std::isnan(GetValue(table, L"df", 3)));
+        CHECK(std::isnan(GetValue(table, L"p-value", 3)));
+
+        // the cross tabulation still shows the missing values
+        const auto& crossTab = *results[0].m_data;
+        CHECK(GetRowLabel(crossTab, L"modality", 3) == L"Missing");
+        CHECK(GetContinuousColumnNames(crossTab).size() == 5);
+        }
+    }
+
+TEST_CASE("CrossTabulation: chi-square test warnings", "[analyses][cross-tabulation]")
+    {
+    const auto dataset = MakeDataset();
+    auto analysis = MakeAnalysis();
+    analysis.SetName(L"Colleges");
+    analysis.m_includeTests = true;
+    std::vector<wxString> warnings;
+
+    SECTION("Low expected counts")
+        {
+        // 8 students in 9 cells, so every expected count is below 5
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(results.size() == 2);
+        REQUIRE(warnings.size() == 1);
+        CHECK(warnings.front().Contains(L"Colleges"));
+        CHECK(warnings.front().Contains(L"100%"));
+        // the tests still run
+        const auto& table = *results[1].m_data;
+        // Pearson
+        CHECK_THAT(GetValue(table, L"Value", 0), WithinAbs(7.5555555555555554, 1e-9));
+        CHECK_THAT(GetValue(table, L"df", 0), WithinAbs(4, 1e-9));
+        CHECK_THAT(GetValue(table, L"p-value", 0), WithinAbs(0.10928433235369703, 1e-10));
+        // G2
+        CHECK_THAT(GetValue(table, L"Value", 1), WithinAbs(8.9973623139009327, 1e-9));
+        CHECK_THAT(GetValue(table, L"p-value", 1), WithinAbs(0.061165444388075141, 1e-10));
+        // V
+        CHECK_THAT(GetValue(table, L"Value", 2), WithinAbs(0.68718427093627676, 1e-9));
+        // N
+        CHECK_THAT(GetValue(table, L"Value", 3), WithinAbs(8, 1e-9));
+        }
+
+    SECTION("Fewer than two columns")
+        {
+        // only Ivy College (4 students) is kept
+        analysis.m_minColumnTotal = 4;
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(results.size() == 2);
+        REQUIRE(warnings.size() == 1);
+        CHECK(warnings.front().Contains(L"Colleges"));
+        CHECK(warnings.front().Contains(L"two rows and two columns"));
+        const auto& table = *results[1].m_data;
+        CHECK(std::isnan(GetValue(table, L"Value", 0)));
+        CHECK(std::isnan(GetValue(table, L"p-value", 0)));
+        CHECK(std::isnan(GetValue(table, L"Value", 2)));
+        CHECK_THAT(GetValue(table, L"Value", 3), WithinAbs(4, 1e-9));
+        }
+    }
+
 TEST_CASE("CrossTabulation: errors", "[analyses][cross-tabulation]")
     {
     const auto dataset = MakeDataset();
@@ -449,6 +631,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(analysis.m_showTotals);
         CHECK(analysis.m_minRowTotal == 0);
         CHECK(analysis.m_minColumnTotal == 0);
+        CHECK_FALSE(analysis.m_includeTests);
         }
 
     SECTION("Options are saved and loaded")
@@ -459,6 +642,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         analysis.m_minRowTotal = 5;
         analysis.m_minColumnTotal = 2;
         analysis.SetWeightColumn(L"year");
+        analysis.m_includeTests = true;
 
         auto node = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
         analysis.SaveOptions(node);
@@ -472,6 +656,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK_FALSE(loaded.m_showTotals);
         CHECK(loaded.m_minRowTotal == 5);
         CHECK(loaded.m_minColumnTotal == 2);
+        CHECK(loaded.m_includeTests);
         }
 
     SECTION("Missing and unknown options load as the defaults")
@@ -486,6 +671,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(loaded.m_showTotals);
         CHECK(loaded.m_minRowTotal == 0);
         CHECK(loaded.m_minColumnTotal == 0);
+        CHECK_FALSE(loaded.m_includeTests);
         }
 
     SECTION("A clone keeps the GUID and options")
@@ -558,4 +744,82 @@ TEST_CASE("ReportBuilder loads cross tabulations", "[reportbuilder][analyses][cr
     CHECK_THAT(GetValue(table, L"Tech", 0), WithinAbs(33.333333, 1e-6));
     CHECK_THAT(GetValue(table, L"Tech", 1), WithinAbs(100, 1e-9));
     CHECK_THAT(GetValue(table, L"Total", 2), WithinAbs(5, 1e-9));
+    }
+
+TEST_CASE("ReportBuilder page tables show chi-square tests",
+          "[reportbuilder][analyses][cross-tabulation]")
+    {
+    wxLogNull noLog;
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-crosstab-tests-test.csv" };
+    const wxString configPath{ tempDir + L"wisteria-crosstab-tests-test.json" };
+
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"School,College\nCentral,State U\nCentral,State U\nCentral,Tech\n"
+                      "West,Tech\nWest,Tech\n");
+        }
+        {
+        wxFile configFile{ configPath, wxFile::write };
+        REQUIRE(configFile.IsOpened());
+        configFile.Write(LR"({
+  "name": "Cross tab tests test",
+  "datasets": [
+    {
+      "name": "Students",
+      "path": "wisteria-crosstab-tests-test.csv",
+      "categorical-columns": [ { "name": "School" }, { "name": "College" } ]
+    }
+  ],
+  "analyses": [
+    {
+      "type": "cross-tabulation",
+      "name": "Colleges by school",
+      "dataset": "Students",
+      "variables": { "row": "School", "column": "College" },
+      "tests": true
+    }
+  ],
+  "pages": [
+    {
+      "rows": [
+        {
+          "items": [
+            {
+              "type": "table",
+              "dataset": "Colleges by school - Chi-Square Tests",
+              "variables": "{{Everything()}}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+})");
+        }
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfigurationFile(configPath, wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    wxRemoveFile(configPath);
+
+    REQUIRE(pages.size() == 1);
+    auto* table = dynamic_cast<Graphs::Table*>(pages.front()->GetFixedObject(0, 0).get());
+    REQUIRE(table != nullptr);
+    // the header row, then Pearson, Likelihood Ratio, Cramér's V, and N
+    REQUIRE(table->GetRowCount() == 5);
+    // Statistic, Value, df, and p-value
+    REQUIRE(table->GetColumnCount() == 4);
+
+    //            State U  Tech
+    //   Central        2     1
+    //   West           0     2
+    // Pearson is 20/9, shown with 4 decimal places
+    CHECK(table->GetCell(1, 1).GetDisplayValue() == L"2.2222");
+    // whole numbers have no decimal places
+    CHECK(table->GetCell(1, 2).GetDisplayValue() == L"1");
+    CHECK(table->GetCell(4, 1).GetDisplayValue() == L"5");
+    // Cramér's V has no df
+    CHECK(table->GetCell(3, 2).GetDisplayValue().empty());
     }

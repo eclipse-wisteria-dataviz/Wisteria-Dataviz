@@ -2630,8 +2630,17 @@ namespace Wisteria
             }
 
         // A table's percentages are fractions (from 0 to 1), so the values are converted.
+        // The other values use the precision only if they aren't whole numbers,
+        // so that counts don't show trailing zeros.
         // The first row (or column, if transposed) is the column names.
         constexpr double PERCENT_TO_FRACTION{ 100.0 };
+        const std::optional<uint8_t> precision{
+            result.m_precision.has_value() ?
+                std::optional<uint8_t>{ static_cast<uint8_t>(
+                    std::clamp(result.m_precision.value(), 0,
+                               Data::CrossTabulation::MAX_NUMERIC_PRECISION)) } :
+                std::nullopt
+        };
         for (size_t col = 0; col < columns.size(); ++col)
             {
             const auto continuousCol = result.m_data->GetContinuousColumn(columns[col]);
@@ -2641,18 +2650,21 @@ namespace Wisteria
                 }
             for (size_t row = 0; row < result.m_data->GetRowCount(); ++row)
                 {
-                if (!result.IsPercentage(row, columns[col]))
-                    {
-                    continue;
-                    }
                 auto& cell = transpose ? table.GetCell(col, row + 1) : table.GetCell(row + 1, col);
-                cell.SetValue(continuousCol->GetValue(row) / PERCENT_TO_FRACTION);
-                cell.SetFormat(TableCellFormat::Percent);
-                if (result.m_precision.has_value())
+                const double value{ continuousCol->GetValue(row) };
+                if (result.IsPercentage(row, columns[col]))
                     {
-                    cell.SetPrecision(static_cast<uint8_t>(
-                        std::clamp(result.m_precision.value(), 0,
-                                   Data::CrossTabulation::MAX_NUMERIC_PRECISION)));
+                    cell.SetValue(value / PERCENT_TO_FRACTION);
+                    cell.SetFormat(TableCellFormat::Percent);
+                    if (precision.has_value())
+                        {
+                        cell.SetPrecision(precision.value());
+                        }
+                    }
+                else if (precision.has_value() && std::isfinite(value) &&
+                         value != std::round(value))
+                    {
+                    cell.SetPrecision(precision.value());
                     }
                 }
             }

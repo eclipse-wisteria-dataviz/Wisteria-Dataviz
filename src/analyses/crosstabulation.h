@@ -114,8 +114,27 @@ namespace Wisteria::Analyses
         size_t m_minColumnTotal{ 0 };
         /// @brief How many decimal places the percentages in the cells are shown with.
         int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
+        /// @brief Whether to add a second table with chi-square tests of independence.
+        /// @details The tests leave out missing values and rows or columns with no observations.
+        bool m_includeTests{ false };
 
       private:
+        /// @brief The rows of the chi-square tests table, in order.
+        enum class TestRow : Data::GroupIdType
+            {
+            Pearson,
+            LikelihoodRatio,
+            CramersV,
+            ValidCases
+            };
+
+        /// @returns The chi-square tests of a cross tabulation's counts.
+        /// @param crossTab The tallied cross tabulation.
+        /// @param[out] warnings Problems with the tests.
+        [[nodiscard]]
+        AnalysisResultTable BuildTestsTable(const Data::CrossTabulation& crossTab,
+                                            std::vector<wxString>& warnings) const;
+
         /// @returns The project file string for a cell value type.
         [[nodiscard]]
         static wxString CellValuesToString(CrossTabValue value);
