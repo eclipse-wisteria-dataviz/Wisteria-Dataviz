@@ -64,11 +64,10 @@ if (!nzchar(docsLanguage) || docsLanguage == "en")
   writeEnumEditorFile(enums, normalizePath(glue("{scriptingFolder}/wisteria-enums.api"), mustWork=FALSE))
   }
 
-createPolaroidCover(glue("{manualFolder}/images/non-generated/cover-placeholder-1.png"),
-                    glue("{manualFolder}/images/non-generated/cover-placeholder-2.png"),
-                    glue("{manualFolder}/images/non-generated/cover-placeholder-3.png"),
-                    glue("{manualFolder}/images/non-generated/cover.png"),
-                    c("[Caption 1]", "[Caption 2]", "[Caption 3]"))
+createTapedCover(glue("{manualFolder}/images/non-generated/cover-placeholder-1.png"),
+                 glue("{manualFolder}/images/non-generated/cover-placeholder-2.png"),
+                 glue("{manualFolder}/images/non-generated/cover-placeholder-3.png"),
+                 glue("{manualFolder}/images/non-generated/cover.png"))
 
 thumbnailWidth <- "256"
 
@@ -185,11 +184,10 @@ if (!nzchar(docsLanguage) || docsLanguage == "en")
             glue("{irFolder}/_variables.yml"),
             TRUE)
 
-  createPolaroidCover(glue("{irFolder}/images/non-generated/cover-placeholder-1.png"),
-                      glue("{irFolder}/images/non-generated/cover-placeholder-2.png"),
-                      glue("{irFolder}/images/non-generated/cover-placeholder-3.png"),
-                      glue("{irFolder}/images/non-generated/cover.png"),
-                      c("[Caption 1]", "[Caption 2]", "[Caption 3]"))
+  createTapedCover(glue("{irFolder}/images/non-generated/cover-placeholder-1.png"),
+                   glue("{irFolder}/images/non-generated/cover-placeholder-2.png"),
+                   glue("{irFolder}/images/non-generated/cover-placeholder-3.png"),
+                   glue("{irFolder}/images/non-generated/cover.png"))
 
   setwd(irFolder)
   quarto::quarto_render(output_format="pdf", as_job=F)
