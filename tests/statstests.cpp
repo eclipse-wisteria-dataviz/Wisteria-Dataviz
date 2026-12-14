@@ -1474,6 +1474,221 @@ TEST_CASE("chi_square_p_value boundaries and invalid inputs", "[stats][chisquare
     CHECK(std::isnan(chi_square_p_value(1.0, std::numeric_limits<double>::quiet_NaN())));
     }
 
+// ---------------- contingency table tests ----------------
+/*
+library(DescTools)
+
+report <- function(label, tab) {
+    pearson <- suppressWarnings(chisq.test(tab, correct = FALSE))
+    gTest <- GTest(tab, correct = "none")
+    cat("====", label, "====\n")
+    print(pearson$expected, digits = 17)
+    print(sprintf("pearson = %.17g", pearson$statistic))
+    print(sprintf("df      = %d", as.integer(pearson$parameter)))
+    print(sprintf("p       = %.17g", pearson$p.value))
+    print(sprintf("G2      = %.17g", gTest$statistic))
+    print(sprintf("G2 p    = %.17g", gTest$p.value))
+    print(sprintf("V       = %.17g", CramerV(tab)))
+}
+
+report("pass rates", matrix(c(34, 186, 21, 77, 58, 123), nrow = 3, byrow = TRUE))
+report("2x2", matrix(c(10, 20, 30, 40), nrow = 2, byrow = TRUE))
+report("sparse", matrix(c(1, 0, 3, 2, 4, 1), nrow = 2, byrow = TRUE))
+report("independent", matrix(c(2, 4, 3, 6), nrow = 2, byrow = TRUE))
+report("complete association", matrix(c(5, 0, 0, 7), nrow = 2, byrow = TRUE))
+*/
+
+// each test case below is one "====" block of the R output, with its values in the same order
+
+TEST_CASE("contingency table: pass rates", "[stats][contingency]")
+    {
+    // Face-to-Face, Hybrid, Online (rows) by Fail, Pass (columns)
+    const std::vector<std::vector<double>> table{ { 34, 186 }, { 21, 77 }, { 58, 123 } };
+
+    // expected
+    const auto expected = expected_counts(table);
+    REQUIRE(expected.size() == 3);
+    REQUIRE(expected[0].size() == 2);
+    CHECK_THAT(expected[0][0], WithinRel(49.819639278557112, 1e-12));
+    CHECK_THAT(expected[0][1], WithinRel(170.180360721442895, 1e-12));
+    CHECK_THAT(expected[1][0], WithinRel(22.192384769539078, 1e-12));
+    CHECK_THAT(expected[1][1], WithinRel(75.807615230460925, 1e-12));
+    CHECK_THAT(expected[2][0], WithinRel(40.987975951903806, 1e-12));
+    CHECK_THAT(expected[2][1], WithinRel(140.012024048096180, 1e-12));
+
+    // Pearson
+    const double pearson{ pearson_chi_square(table) };
+    CHECK_THAT(pearson, WithinRel(15.704579824442229, 1e-12));
+    // df = 2, p
+    CHECK_THAT(chi_square_p_value(pearson, 2), WithinRel(0.00038886049154870185, 1e-10));
+    // G2
+    const double gSquare{ likelihood_ratio_chi_square(table) };
+    CHECK_THAT(gSquare, WithinRel(15.574112061537392, 1e-12));
+    // G2 p
+    CHECK_THAT(chi_square_p_value(gSquare, 2), WithinRel(0.00041507304931887035, 1e-10));
+    // V (N = 499)
+    CHECK_THAT(cramers_v(pearson, 499, 3, 2), WithinRel(0.17740378760499353, 1e-12));
+    }
+
+TEST_CASE("contingency table: 2x2", "[stats][contingency]")
+    {
+    const std::vector<std::vector<double>> table{ { 10, 20 }, { 30, 40 } };
+
+    // expected
+    const auto expected = expected_counts(table);
+    REQUIRE(expected.size() == 2);
+    REQUIRE(expected[0].size() == 2);
+    CHECK_THAT(expected[0][0], WithinRel(12.0, 1e-12));
+    CHECK_THAT(expected[0][1], WithinRel(18.0, 1e-12));
+    CHECK_THAT(expected[1][0], WithinRel(28.0, 1e-12));
+    CHECK_THAT(expected[1][1], WithinRel(42.0, 1e-12));
+
+    // Pearson
+    const double pearson{ pearson_chi_square(table) };
+    CHECK_THAT(pearson, WithinRel(0.79365079365079361, 1e-12));
+    // df = 1, p
+    CHECK_THAT(chi_square_p_value(pearson, 1), WithinRel(0.3729984836134872, 1e-10));
+    // G2
+    const double gSquare{ likelihood_ratio_chi_square(table) };
+    CHECK_THAT(gSquare, WithinRel(0.80434864609648349, 1e-12));
+    // G2 p
+    CHECK_THAT(chi_square_p_value(gSquare, 1), WithinRel(0.36979636792989634, 1e-10));
+    // V (N = 100)
+    CHECK_THAT(cramers_v(pearson, 100, 2, 2), WithinRel(0.089087080637474794, 1e-12));
+    }
+
+TEST_CASE("contingency table: sparse", "[stats][contingency]")
+    {
+    // an empty cell, which adds nothing to G2
+    const std::vector<std::vector<double>> table{ { 1, 0, 3 }, { 2, 4, 1 } };
+
+    // expected
+    const auto expected = expected_counts(table);
+    REQUIRE(expected.size() == 2);
+    REQUIRE(expected[0].size() == 3);
+    CHECK_THAT(expected[0][0], WithinRel(1.0909090909090908, 1e-12));
+    CHECK_THAT(expected[0][1], WithinRel(1.4545454545454546, 1e-12));
+    CHECK_THAT(expected[0][2], WithinRel(1.4545454545454546, 1e-12));
+    CHECK_THAT(expected[1][0], WithinRel(1.9090909090909092, 1e-12));
+    CHECK_THAT(expected[1][1], WithinRel(2.5454545454545454, 1e-12));
+    CHECK_THAT(expected[1][2], WithinRel(2.5454545454545454, 1e-12));
+
+    // Ppearson
+    const double pearson{ pearson_chi_square(table) };
+    CHECK_THAT(pearson, WithinRel(4.8779761904761907, 1e-12));
+    // df = 2, p
+    CHECK_THAT(chi_square_p_value(pearson, 2), WithinRel(0.087249094581914252, 1e-10));
+    // G2
+    const double gSquare{ likelihood_ratio_chi_square(table) };
+    CHECK_THAT(gSquare, WithinRel(6.102832859111297, 1e-12));
+    // G2 p
+    CHECK_THAT(chi_square_p_value(gSquare, 2), WithinRel(0.047291891295945465, 1e-10));
+    // V (N = 11)
+    CHECK_THAT(cramers_v(pearson, 11, 2, 3), WithinRel(0.66592220337842845, 1e-12));
+    }
+
+TEST_CASE("contingency table: independent", "[stats][contingency]")
+    {
+    // rows in the same proportions, so no association
+    const std::vector<std::vector<double>> table{ { 2, 4 }, { 3, 6 } };
+
+    // expected (the same as the table)
+    const auto expected = expected_counts(table);
+    REQUIRE(expected.size() == 2);
+    REQUIRE(expected[0].size() == 2);
+    CHECK_THAT(expected[0][0], WithinRel(2.0, 1e-12));
+    CHECK_THAT(expected[0][1], WithinRel(4.0, 1e-12));
+    CHECK_THAT(expected[1][0], WithinRel(3.0, 1e-12));
+    CHECK_THAT(expected[1][1], WithinRel(6.0, 1e-12));
+
+    // Pearson
+    const double pearson{ pearson_chi_square(table) };
+    CHECK_THAT(pearson, WithinAbs(0.0, 1e-12));
+    // df = 1, p
+    CHECK_THAT(chi_square_p_value(pearson, 1), WithinRel(1.0, 1e-10));
+    // G2 (never below zero)
+    const double gSquare{ likelihood_ratio_chi_square(table) };
+    CHECK(gSquare >= 0.0);
+    CHECK_THAT(gSquare, WithinAbs(0.0, 1e-12));
+    // G2 p
+    CHECK_THAT(chi_square_p_value(gSquare, 1), WithinRel(1.0, 1e-10));
+    // V (N = 15)
+    CHECK_THAT(cramers_v(pearson, 15, 2, 2), WithinAbs(0.0, 1e-12));
+    }
+
+TEST_CASE("contingency table: complete association", "[stats][contingency]")
+    {
+    // each row is all in one column
+    const std::vector<std::vector<double>> table{ { 5, 0 }, { 0, 7 } };
+
+    // expected
+    const auto expected = expected_counts(table);
+    REQUIRE(expected.size() == 2);
+    REQUIRE(expected[0].size() == 2);
+    CHECK_THAT(expected[0][0], WithinRel(2.0833333333333335, 1e-12));
+    CHECK_THAT(expected[0][1], WithinRel(2.9166666666666665, 1e-12));
+    CHECK_THAT(expected[1][0], WithinRel(2.9166666666666665, 1e-12));
+    CHECK_THAT(expected[1][1], WithinRel(4.0833333333333330, 1e-12));
+
+    // Pearson (12 except for rounding)
+    const double pearson{ pearson_chi_square(table) };
+    CHECK_THAT(pearson, WithinRel(11.999999999999998, 1e-12));
+    // df = 1, p
+    CHECK_THAT(chi_square_p_value(pearson, 1), WithinRel(0.0005320055051392502, 1e-10));
+    // G2 (the empty cells add nothing)
+    const double gSquare{ likelihood_ratio_chi_square(table) };
+    CHECK_THAT(gSquare, WithinRel(16.300638383796617, 1e-12));
+    // G2 p
+    CHECK_THAT(chi_square_p_value(gSquare, 1), WithinRel(5.4045740885855231e-05, 1e-10));
+    // V (N = 12)
+    CHECK_THAT(cramers_v(pearson, 12, 2, 2), WithinRel(1.0, 1e-12));
+    }
+
+TEST_CASE("expected_counts invalid tables", "[stats][contingency]")
+    {
+    constexpr double QUIET_NAN{ std::numeric_limits<double>::quiet_NaN() };
+    constexpr double INF{ std::numeric_limits<double>::infinity() };
+    // fewer than two rows or columns
+    CHECK(expected_counts({}).empty());
+    CHECK(expected_counts({ { 1, 2 } }).empty());
+    CHECK(expected_counts({ { 1 }, { 2 } }).empty());
+    // ragged
+    CHECK(expected_counts({ { 1, 2 }, { 3 } }).empty());
+    CHECK(expected_counts({ { 1, 2 }, { 3, 4, 5 } }).empty());
+    // negative or non-finite counts
+    CHECK(expected_counts({ { 1, -2 }, { 3, 4 } }).empty());
+    CHECK(expected_counts({ { 1, QUIET_NAN }, { 3, 4 } }).empty());
+    CHECK(expected_counts({ { 1, INF }, { 3, 4 } }).empty());
+    // a row or column of zeros
+    CHECK(expected_counts({ { 0, 0 }, { 3, 4 } }).empty());
+    CHECK(expected_counts({ { 0, 2 }, { 0, 4 } }).empty());
+    CHECK(expected_counts({ { 0, 0 }, { 0, 0 } }).empty());
+    }
+
+TEST_CASE("chi-square statistics of invalid tables", "[stats][contingency]")
+    {
+    CHECK(std::isnan(pearson_chi_square({ { 1, 2 } })));
+    CHECK(std::isnan(pearson_chi_square({ { 1, 2 }, { 3 } })));
+    CHECK(std::isnan(pearson_chi_square({ { 0, 0 }, { 3, 4 } })));
+    CHECK(std::isnan(likelihood_ratio_chi_square({ { 1, 2 } })));
+    CHECK(std::isnan(likelihood_ratio_chi_square({ { 1, -2 }, { 3, 4 } })));
+    CHECK(std::isnan(likelihood_ratio_chi_square({ { 0, 2 }, { 0, 4 } })));
+    }
+
+TEST_CASE("cramers_v invalid inputs", "[stats][contingency]")
+    {
+    constexpr double QUIET_NAN{ std::numeric_limits<double>::quiet_NaN() };
+    constexpr double INF{ std::numeric_limits<double>::infinity() };
+    CHECK(std::isnan(cramers_v(-1.0, 10, 2, 2)));
+    CHECK(std::isnan(cramers_v(QUIET_NAN, 10, 2, 2)));
+    CHECK(std::isnan(cramers_v(INF, 10, 2, 2)));
+    CHECK(std::isnan(cramers_v(1.0, 0, 2, 2)));
+    CHECK(std::isnan(cramers_v(1.0, -5, 2, 2)));
+    CHECK(std::isnan(cramers_v(1.0, INF, 2, 2)));
+    CHECK(std::isnan(cramers_v(1.0, 10, 1, 2)));
+    CHECK(std::isnan(cramers_v(1.0, 10, 2, 1)));
+    }
+
 // ---------------- t_distribution_quantile tests ----------------
 // Reference: Standard t-distribution tables and R's qt() function
 // R verification: qt(0.975, 10) = 2.228139, qt(0.95, 10) = 1.812461

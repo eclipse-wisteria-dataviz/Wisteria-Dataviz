@@ -870,6 +870,155 @@ namespace statistics
         return regularized_upper_incomplete_gamma(df * 0.5, chiSquare * 0.5);
         }
 
+    /** @brief Calculates the expected counts of a contingency table if its rows and
+            columns are independent.
+        @param table The observed counts, indexed by row and then column.
+        @returns Each cell's row total times its column total, divided by the grand total.\n
+            Empty if the table has:
+            - fewer than two rows or columns
+            - rows of different lengths
+            - negative or non-finite counts
+            - or a row or column of zeros
+        @par Citations:
+            Agresti, Alan. *Categorical Data Analysis*. 3rd ed., Wiley, 2013.*/
+    [[nodiscard]]
+    inline std::vector<std::vector<double>>
+    expected_counts(const std::vector<std::vector<double>>& table)
+        {
+        if (table.size() < 2 || table.front().size() < 2)
+            {
+            return {};
+            }
+        const size_t columnCount{ table.front().size() };
+        std::vector<double> rowTotals(table.size(), 0.0);
+        std::vector<double> columnTotals(columnCount, 0.0);
+        double grandTotal{ 0 };
+        for (size_t row = 0; row < table.size(); ++row)
+            {
+            if (table[row].size() != columnCount)
+                {
+                return {};
+                }
+            for (size_t col = 0; col < columnCount; ++col)
+                {
+                const double count{ table[row][col] };
+                if (!std::isfinite(count) || count < 0)
+                    {
+                    return {};
+                    }
+                rowTotals[row] += count;
+                columnTotals[col] += count;
+                grandTotal += count;
+                }
+            }
+        const auto isEmpty = [](const double total) { return total <= 0; };
+        if (!std::isfinite(grandTotal) || std::ranges::any_of(rowTotals, isEmpty) ||
+            std::ranges::any_of(columnTotals, isEmpty))
+            {
+            return {};
+            }
+
+        std::vector<std::vector<double>> expected(table.size(),
+                                                  std::vector<double>(columnCount, 0.0));
+        for (size_t row = 0; row < table.size(); ++row)
+            {
+            for (size_t col = 0; col < columnCount; ++col)
+                {
+                expected[row][col] =
+                    safe_divide<double>(rowTotals[row] * columnTotals[col], grandTotal);
+                }
+            }
+        return expected;
+        }
+
+    /** @brief Calculates Pearson's chi-square statistic of a contingency table.
+        @param table The observed counts, indexed by row and then column.
+        @returns The sum of (observed - expected)² / expected over the cells, or NaN if
+            the table is invalid (see expected_counts()).\n
+            The degrees of freedom are (rows - 1) × (columns - 1).
+        @par Citations:
+            Agresti, Alan. *Categorical Data Analysis*. 3rd ed., Wiley, 2013.*/
+    [[nodiscard]]
+    inline double pearson_chi_square(const std::vector<std::vector<double>>& table)
+        {
+        const auto expected = expected_counts(table);
+        if (expected.empty())
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        double chiSquare{ 0 };
+        for (size_t row = 0; row < table.size(); ++row)
+            {
+            for (size_t col = 0; col < table[row].size(); ++col)
+                {
+                const double difference{ table[row][col] - expected[row][col] };
+                chiSquare += safe_divide<double>(difference * difference, expected[row][col]);
+                }
+            }
+        return chiSquare;
+        }
+
+    /** @brief Calculates the likelihood-ratio chi-square statistic (G²) of a contingency table.
+        @param table The observed counts, indexed by row and then column.
+        @returns 2 × the sum of observed × ln(observed / expected) over the cells
+            (empty cells add nothing), or NaN if the table is invalid
+            (see expected_counts()).\n
+            The degrees of freedom are (rows - 1) × (columns - 1).
+        @par Citations:
+            Agresti, Alan. *Categorical Data Analysis*. 3rd ed., Wiley, 2013.*/
+    [[nodiscard]]
+    inline double likelihood_ratio_chi_square(const std::vector<std::vector<double>>& table)
+        {
+        const auto expected = expected_counts(table);
+        if (expected.empty())
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        double gSquare{ 0 };
+        for (size_t row = 0; row < table.size(); ++row)
+            {
+            for (size_t col = 0; col < table[row].size(); ++col)
+                {
+                const double observed{ table[row][col] };
+                if (observed > 0)
+                    {
+                    gSquare +=
+                        observed * std::log(safe_divide<double>(observed, expected[row][col]));
+                    }
+                }
+            }
+        // rounding can leave a table with no association slightly below zero
+        return std::max(0.0, 2 * gSquare);
+        }
+
+    /** @brief Calculates Cramér's V, the strength of association in a contingency table.
+        @param chiSquare Pearson's chi-square statistic of the table.
+        @param observationCount The number of observations (the table's grand total).
+        @param rowCount The number of rows in the table.
+        @param columnCount The number of columns in the table.
+        @returns The square root of chi-square / (N × (min(rows, columns) - 1)),
+            from 0 (no association) to 1 (complete association).\n
+            NaN if:
+            - @p chiSquare is negative or not finite
+            - @p observationCount is not positive or not finite
+            - or there are fewer than two rows or columns
+        @par Citations:
+            Cramér, Harald. *Mathematical Methods of Statistics*.
+            Princeton University Press, 1946.*/
+    [[nodiscard]]
+    inline double cramers_v(const double chiSquare, const double observationCount,
+                            const size_t rowCount, const size_t columnCount)
+        {
+        if (!std::isfinite(chiSquare) || chiSquare < 0 || !std::isfinite(observationCount) ||
+            observationCount <= 0 || rowCount < 2 || columnCount < 2)
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        const auto smallerDimension{ static_cast<double>(std::min(rowCount, columnCount)) };
+        return std::min(1.0, std::sqrt(safe_divide<double>(chiSquare, observationCount *
+                                                                          (smallerDimension - 1))));
+        }
+
     /** @brief Calculates the quantile (inverse CDF) for a t-distribution.
         @details Uses Newton-Raphson iteration to find the t-value corresponding
             to a given probability. This is useful for computing critical values
