@@ -616,16 +616,21 @@ namespace statistics
         @param shape1 First shape parameter.
         @param shape2 Second shape parameter.
         @returns The regularized value (normalized to the range [0, 1]).\n
-            If @p shape1 or @c b are negative, returns NaN.
-        @note @p shape1 and @c b should be non-negative.
+            If @p shape1 or @p shape2 is not positive, any argument is NaN or infinite,
+            or the calculation does not converge, returns NaN.
         @par Citations:
-            Press, William H., et al. *Numerical Recipes: The Art of Scientific Computing*. 3rd ed.,
-            Cambridge University Press, 2007, sec. 6.4.*/
+            Abramowitz, Milton, and Irene A. Stegun.
+            *Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables*.
+            9th printing, Dover Publications, 1965, formula 26.5.8.
+
+            Lentz, William J.
+            "Generating Bessel Functions in Mie Scattering Calculations Using Continued Fractions."
+            *Applied Optics*, vol. 15, no. 3, 1976, pp. 668-71.*/
     [[nodiscard]]
     inline double regularized_incomplete_beta(double x, double shape1, double shape2)
         {
-        if (!std::isfinite(x) || !std::isfinite(shape1) || !std::isfinite(shape2) || shape1 < 0 ||
-            shape2 < 0)
+        if (!std::isfinite(x) || !std::isfinite(shape1) || !std::isfinite(shape2) || shape1 <= 0 ||
+            shape2 <= 0)
             {
             return std::numeric_limits<double>::quiet_NaN();
             }
@@ -653,71 +658,67 @@ namespace statistics
                                     std::lgamma(shape2);
         const double betaCoeff = std::exp(logBetaCoeff);
 
-        // Lentz's continued fraction algorithm
-        // (Lentz, William J.
-        //  "Generating Generalized Continued Fractions of Radicals by Newton's Iterative Method."
-        //  Applied Optics, vol. 15, no. 3, 1976, pp. 668-71.)
-        constexpr double tiny{ 1e-30 };
-        constexpr double eps{ 1e-14 };
-        constexpr size_t maxIter{ 200 };
+        constexpr double TINY{ 1e-30 };
+        constexpr double EPS{ 1e-15 };
+        constexpr double MIN_ITER{ 1'000 };
+        constexpr double MAX_ITER{ 10'000'000 };
 
-        double fractionStepNumerator{ 1.0 };
-        double fractionStepDenominator =
-            1.0 - safe_divide<double>((shape1 + shape2) * x, shape1 + 1.0);
-        if (std::abs(fractionStepDenominator) < tiny)
+        // near the symmetry switch, the terms needed grow with sqrt(max(a, b))
+        const auto maxIterations{ static_cast<size_t>(
+            std::clamp(20 * std::sqrt(std::max(shape1, shape2)), MIN_ITER, MAX_ITER)) };
+
+        // numerators of 1/(1 + d_1/(1 + d_2/(1 + ...))), with a leading numerator of 1
+        const auto fractionNumerator = [shape1, shape2, x](const size_t term)
+        {
+            if (term == 0)
+                {
+                return 1.0;
+                }
+            const auto half{ static_cast<double>(term / 2) };
+            if (term % 2 == 0)
+                {
+                // d_{2m}
+                return safe_divide<double>(half * (shape2 - half) * x,
+                                           (shape1 + 2.0 * half - 1.0) * (shape1 + 2.0 * half));
+                }
+            // d_{2m+1}
+            return safe_divide<double>(-(shape1 + half) * (shape1 + shape2 + half) * x,
+                                       (shape1 + 2.0 * half) * (shape1 + 2.0 * half + 1.0));
+        };
+
+        // modified Lentz's method
+        double result{ TINY };
+        double lentzC{ result };
+        double lentzD{ 0.0 };
+        bool hasConverged{ false };
+        for (size_t term = 0; term < maxIterations; ++term)
             {
-            fractionStepDenominator = tiny;
-            }
-        fractionStepDenominator = safe_divide<double>(1.0, fractionStepDenominator);
-        double result{ fractionStepDenominator };
-
-        for (size_t m = 1; m <= maxIter; ++m)
-            {
-            // even step: d_{2m}
-            const auto mDouble = static_cast<double>(m);
-            auto numerator =
-                safe_divide<double>(mDouble * (shape2 - mDouble) * x,
-                                    (shape1 + 2.0 * mDouble - 1.0) * (shape1 + 2.0 * mDouble));
-
-            fractionStepDenominator = 1.0 + numerator * fractionStepDenominator;
-            if (std::abs(fractionStepDenominator) < tiny)
+            const double numerator{ fractionNumerator(term) };
+            lentzD = 1.0 + numerator * lentzD;
+            if (std::abs(lentzD) < TINY)
                 {
-                fractionStepDenominator = tiny;
+                lentzD = TINY;
                 }
-            fractionStepNumerator = 1.0 + safe_divide<double>(numerator, fractionStepNumerator);
-            if (std::abs(fractionStepNumerator) < tiny)
+            lentzC = 1.0 + safe_divide<double>(numerator, lentzC);
+            if (std::abs(lentzC) < TINY)
                 {
-                fractionStepNumerator = tiny;
+                lentzC = TINY;
                 }
-            fractionStepDenominator = safe_divide<double>(1.0, fractionStepDenominator);
-            result *= fractionStepDenominator * fractionStepNumerator;
-
-            // odd step: d_{2m+1}
-            numerator =
-                safe_divide<double>(-(shape1 + mDouble) * (shape1 + shape2 + mDouble) * x,
-                                    (shape1 + 2.0 * mDouble) * (shape1 + 2.0 * mDouble + 1.0));
-
-            fractionStepDenominator = 1.0 + numerator * fractionStepDenominator;
-            if (std::abs(fractionStepDenominator) < tiny)
-                {
-                fractionStepDenominator = tiny;
-                }
-            fractionStepNumerator = 1.0 + safe_divide<double>(numerator, fractionStepNumerator);
-            if (std::abs(fractionStepNumerator) < tiny)
-                {
-                fractionStepNumerator = tiny;
-                }
-            fractionStepDenominator = safe_divide<double>(1.0, fractionStepDenominator);
-            const double delta = fractionStepDenominator * fractionStepNumerator;
+            lentzD = safe_divide<double>(1.0, lentzD);
+            const double delta{ lentzC * lentzD };
             result *= delta;
-
-            if (std::abs(delta - 1.0) < eps)
+            if (std::abs(delta - 1.0) < EPS)
                 {
+                hasConverged = true;
                 break;
                 }
             }
 
-        const auto value = safe_divide<double>(betaCoeff * result, shape1);
+        if (!hasConverged)
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        const double value{ std::clamp(safe_divide<double>(betaCoeff * result, shape1), 0.0, 1.0) };
         return symmetry ? 1.0 - value : value;
         }
 
@@ -727,7 +728,8 @@ namespace statistics
             P(T <= t) = 1 - 0.5 * I_{df/(df+t^2)}(df/2, 0.5) for t > 0.
         @param t The t-statistic.
         @param df The degrees of freedom (must be positive).
-        @returns The two-tailed p-value, or NaN if df <= 0.
+        @returns The two-tailed p-value, or NaN if @p df is not positive,
+            either argument is NaN or infinite, or the calculation does not converge.
         @par Citations:
             Abramowitz, Milton, and Irene A. Stegun.
             *Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables*.
@@ -748,13 +750,134 @@ namespace statistics
         return 2.0 * oneTailed;
         }
 
+    /** @brief Computes the regularized upper incomplete gamma function Q(a, x).
+        @param shape The shape parameter (a), which must be positive.
+        @param value The evaluation point (x), which must be non-negative.
+        @returns The regularized value (in the range [0, 1]).\n
+            If @p shape is not positive or is infinite, @p value is negative, either is NaN,
+            or the calculation does not converge, returns NaN.
+        @par Citations:
+            Abramowitz, Milton, and Irene A. Stegun.
+            *Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables*.
+            9th printing, Dover Publications, 1965, formulas 6.5.29 and 6.5.31.
+
+            Lentz, William J.
+            "Generating Bessel Functions in Mie Scattering Calculations Using Continued Fractions."
+            *Applied Optics*, vol. 15, no. 3, 1976, pp. 668-71.*/
+    [[nodiscard]]
+    inline double regularized_upper_incomplete_gamma(const double shape, const double value)
+        {
+        if (!std::isfinite(shape) || std::isnan(value) || shape <= 0 || value < 0)
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        if (value == 0.0)
+            {
+            return 1.0;
+            }
+        if (!std::isfinite(value))
+            {
+            return 0.0;
+            }
+
+        constexpr double TINY{ 1e-300 };
+        constexpr double EPS{ 1e-15 };
+        constexpr double MIN_ITER{ 1'000 };
+        constexpr double MAX_ITER{ 10'000'000 };
+
+        // near x = a, both methods need about 8 * sqrt(a) iterations to converge
+        const auto maxIterations{ static_cast<size_t>(
+            std::clamp(20 * std::sqrt(shape), MIN_ITER, MAX_ITER)) };
+
+        if (value < shape + 1.0)
+            {
+            // P(a, x) = x^a * e^-x / Gamma(a + 1) * sum(x^n / ((a + 1)(a + 2)...(a + n))),
+            // then Q = 1 - P
+            const double logSeriesCoeff{ shape * std::log(value) - value -
+                                         std::lgamma(shape + 1.0) };
+            double term{ 1.0 };
+            double sum{ 1.0 };
+            bool hasConverged{ false };
+            for (size_t i = 1; i <= maxIterations; ++i)
+                {
+                term *= safe_divide<double>(value, shape + static_cast<double>(i));
+                sum += term;
+                if (std::abs(term) < std::abs(sum) * EPS)
+                    {
+                    hasConverged = true;
+                    break;
+                    }
+                }
+            return hasConverged ? std::clamp(1.0 - (sum * std::exp(logSeriesCoeff)), 0.0, 1.0) :
+                                  std::numeric_limits<double>::quiet_NaN();
+            }
+
+        // ln(x^a * e^-x / Gamma(a))
+        const double logCoeff{ shape * std::log(value) - value - std::lgamma(shape) };
+
+        // continued fraction for Q(a, x), using Lentz's algorithm
+        double fractionB{ value + 1.0 - shape };
+        double fractionC{ 1.0 / TINY };
+        double fractionD{ safe_divide<double>(1.0, fractionB) };
+        double result{ fractionD };
+        bool hasConverged{ false };
+        for (size_t i = 1; i <= maxIterations; ++i)
+            {
+            const auto iDouble{ static_cast<double>(i) };
+            const double fractionA{ -iDouble * (iDouble - shape) };
+            fractionB += 2.0;
+            fractionD = fractionA * fractionD + fractionB;
+            if (std::abs(fractionD) < TINY)
+                {
+                fractionD = TINY;
+                }
+            fractionC = fractionB + safe_divide<double>(fractionA, fractionC);
+            if (std::abs(fractionC) < TINY)
+                {
+                fractionC = TINY;
+                }
+            fractionD = safe_divide<double>(1.0, fractionD);
+            const double delta{ fractionD * fractionC };
+            result *= delta;
+            if (std::abs(delta - 1.0) < EPS)
+                {
+                hasConverged = true;
+                break;
+                }
+            }
+        return hasConverged ? std::clamp(std::exp(logCoeff) * result, 0.0, 1.0) :
+                              std::numeric_limits<double>::quiet_NaN();
+        }
+
+    /** @brief Calculates the p-value (upper tail) of a chi-square statistic.
+        @details Uses the relationship between the chi-square distribution and the
+            regularized upper incomplete gamma function: P(X >= x) = Q(df/2, x/2).
+        @param chiSquare The chi-square statistic.
+        @param df The degrees of freedom (must be positive).
+        @returns The p-value, or NaN if @p df is not positive or is not finite,
+            @p chiSquare is negative or NaN, or the calculation does not converge.
+        @par Citations:
+            Abramowitz, Milton, and Irene A. Stegun.
+            *Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables*.
+            9th printing, Dover Publications, 1965.*/
+    [[nodiscard]]
+    inline double chi_square_p_value(const double chiSquare, const double df)
+        {
+        if (!std::isfinite(df) || df <= 0.0 || std::isnan(chiSquare) || chiSquare < 0.0)
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        return regularized_upper_incomplete_gamma(df * 0.5, chiSquare * 0.5);
+        }
+
     /** @brief Calculates the quantile (inverse CDF) for a t-distribution.
         @details Uses Newton-Raphson iteration to find the t-value corresponding
             to a given probability. This is useful for computing critical values
             for confidence intervals.
         @param p The probability (0 < p < 1), typically 0.975 for a 95% two-tailed CI.
         @param df The degrees of freedom (must be positive).
-        @returns The t-value such that P(T <= t) = p, or NaN if inputs are invalid.
+        @returns The t-value such that P(T <= t) = p, or NaN if inputs are invalid
+            or the p-value calculation does not converge.
         @par Citations:
             Abramowitz, Milton, and Irene A. Stegun.
             *Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables*.

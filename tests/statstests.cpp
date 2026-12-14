@@ -1168,6 +1168,97 @@ TEST_CASE("regularized_incomplete_beta bad shapes", "[stats][beta]")
     {
     CHECK(std::isnan(regularized_incomplete_beta(0.5, -1, 100.0)));
     CHECK(std::isnan(regularized_incomplete_beta(0.5, 1, -0.5)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, 0.0, 2.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, 2.0, 0.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, 0.0, 0.0)));
+    }
+
+TEST_CASE("regularized_incomplete_beta non-finite inputs", "[stats][beta]")
+    {
+    constexpr double QUIET_NAN{ std::numeric_limits<double>::quiet_NaN() };
+    constexpr double INF{ std::numeric_limits<double>::infinity() };
+    CHECK(std::isnan(regularized_incomplete_beta(QUIET_NAN, 2.0, 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(INF, 2.0, 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(-INF, 2.0, 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, QUIET_NAN, 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, 2.0, QUIET_NAN)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, INF, 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, 2.0, INF)));
+    }
+
+TEST_CASE("regularized_incomplete_beta closed forms", "[stats][beta]")
+    {
+    // integer shapes: I_x(a, b) = P(Binomial(a + b - 1, x) >= a)
+    // 4x^3 - 3x^4 (uses the symmetry swap)
+    CHECK_THAT(regularized_incomplete_beta(0.7, 3.0, 2.0), WithinRel(0.6517, 1e-12));
+    // 1 - 0.7^6 - 6(0.3)(0.7)^5 (no symmetry swap)
+    CHECK_THAT(regularized_incomplete_beta(0.3, 2.0, 5.0), WithinRel(0.579825, 1e-12));
+
+    // fractional shapes
+    // I_x(1, b) = 1 - (1 - x)^b
+    CHECK_THAT(regularized_incomplete_beta(0.4, 1.0, 3.5), WithinRel(0.8326871194438397, 1e-12));
+    // I_x(a, 1) = x^a
+    CHECK_THAT(regularized_incomplete_beta(0.6, 2.5, 1.0), WithinRel(0.278854800926934, 1e-12));
+    // I_x(0.5, 0.5) = (2/pi) * asin(sqrt(x))
+    CHECK_THAT(regularized_incomplete_beta(0.3, 0.5, 0.5), WithinRel(0.36901011956554536, 1e-12));
+    CHECK_THAT(regularized_incomplete_beta(0.9, 0.5, 0.5), WithinRel(0.7951672353008666, 1e-12));
+    }
+
+TEST_CASE("regularized_incomplete_beta around the symmetry switch", "[stats][beta]")
+    {
+    // the switch for I_x(2, 3) is at x = (a + 1) / (a + b + 2) = 3/7 = 0.428571...
+    // 6x^2(1 - x)^2 + 4x^3(1 - x) + x^4
+    CHECK_THAT(regularized_incomplete_beta(0.428, 2.0, 3.0), WithinRel(0.572551117568, 1e-12));
+    CHECK_THAT(regularized_incomplete_beta(0.43, 2.0, 3.0), WithinRel(0.57590803, 1e-12));
+    }
+
+TEST_CASE("regularized_incomplete_beta large integer shapes", "[stats][beta]")
+    {
+    // exact binomial tail sums
+    // the tolerance allows for cancellation in the log-gamma terms
+    CHECK_THAT(regularized_incomplete_beta(0.49, 500.0, 500.0),
+               WithinRel(0.26357560835658546869, 1e-11));
+    CHECK_THAT(regularized_incomplete_beta(0.3, 200.0, 400.0),
+               WithinRel(0.03974014158348619835, 1e-11));
+    CHECK_THAT(regularized_incomplete_beta(0.49, 5'000.0, 5'000.0),
+               WithinRel(0.02274203232457464206, 1e-10));
+    CHECK_THAT(regularized_incomplete_beta(0.495, 20'000.0, 20'000.0),
+               WithinRel(0.02274810722577267507, 1e-10));
+    // close to the switch point, which needs the most iterations
+    CHECK_THAT(regularized_incomplete_beta(0.4999, 100'000.0, 100'000.0),
+               WithinRel(0.464365081352020519, 1e-8));
+    }
+
+TEST_CASE("regularized_incomplete_beta very large shapes", "[stats][beta]")
+    {
+    // close to the switch point, these need far more than 200 iterations
+    // pbeta(0.4999, 1e6, 1e6)
+    CHECK_THAT(regularized_incomplete_beta(0.4999, 1'000'000.0, 1'000'000.0),
+               WithinRel(0.388648717862310101, 1e-8));
+    // pbeta(0.49995, 1e6, 1e6)
+    CHECK_THAT(regularized_incomplete_beta(0.49995, 1'000'000.0, 1'000'000.0),
+               WithinRel(0.443768548833410728, 1e-8));
+    }
+
+TEST_CASE("regularized_incomplete_beta stays in range and is non-decreasing", "[stats][beta]")
+    {
+    const std::array<std::pair<double, double>, 6> shapes{
+        { { 0.5, 0.5 }, { 2.0, 3.0 }, { 0.3, 7.0 }, { 50.0, 50.0 }, { 500.0, 20.0 },
+          { 10'000.0, 10'000.0 } }
+    };
+    for (const auto& [shape1, shape2] : shapes)
+        {
+        double previous{ 0.0 };
+        for (int i = 1; i < 1'000; ++i)
+            {
+            const double x{ i / 1'000.0 };
+            const double value{ regularized_incomplete_beta(x, shape1, shape2) };
+            CHECK(value >= 0.0);
+            CHECK(value <= 1.0);
+            CHECK(value >= previous - 1e-14);
+            previous = value;
+            }
+        }
     }
 
 // ---------------- t_distribution_p_value tests ----------------
@@ -1226,6 +1317,161 @@ TEST_CASE("t_distribution_p_value invalid inputs", "[stats][ttest]")
     // NaN inputs should return NaN
     CHECK(std::isnan(t_distribution_p_value(std::numeric_limits<double>::quiet_NaN(), 10.0)));
     CHECK(std::isnan(t_distribution_p_value(1.0, std::numeric_limits<double>::quiet_NaN())));
+    }
+
+TEST_CASE("t_distribution_p_value closed forms", "[stats][ttest]")
+    {
+    // df = 1 (Cauchy): 1 - (2/pi) * atan(t)
+    CHECK_THAT(t_distribution_p_value(2.0, 1.0), WithinRel(0.2951672353008665, 1e-12));
+    // df = 2: 1 - t / sqrt(2 + t^2)
+    CHECK_THAT(t_distribution_p_value(2.0, 2.0), WithinRel(0.18350341907227385, 1e-12));
+    }
+
+TEST_CASE("t_distribution_p_value very large degrees of freedom", "[stats][ttest]")
+    {
+    const double pValue{ t_distribution_p_value(1.96, 1'000'000.0) };
+    REQUIRE(std::isfinite(pValue));
+    // 2 * pt(-1.96, 1e6)
+    CHECK_THAT(pValue, WithinRel(0.049996067585269796, 1e-8));
+    }
+
+// ---------------- regularized_upper_incomplete_gamma tests ----------------
+// Reference: R's pgamma(x, shape = a, lower.tail = FALSE)
+
+TEST_CASE("regularized_upper_incomplete_gamma known values", "[stats][gamma]")
+    {
+    // the series (x < a + 1)
+    // pgamma(0.5, 1, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(1.0, 0.5),
+               WithinRel(0.606530659712633424, 1e-12));
+    // pgamma(1, 3, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(3.0, 1.0),
+               WithinRel(0.919698602928605835, 1e-12));
+    // pgamma(0.25, 0.5, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(0.5, 0.25),
+               WithinRel(0.479500122186953481, 1e-12));
+
+    // the continued fraction (x >= a + 1)
+    // pgamma(5, 1, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(1.0, 5.0),
+               WithinRel(0.006737946999085467, 1e-12));
+    // pgamma(10, 3, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(3.0, 10.0),
+               WithinRel(0.002769395715511577, 1e-12));
+    // pgamma(4, 0.5, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(0.5, 4.0),
+               WithinRel(0.004677734981047268, 1e-10));
+    }
+
+TEST_CASE("regularized_upper_incomplete_gamma large shapes", "[stats][gamma]")
+    {
+    // near x = a, which needs the most iterations
+    // the tolerance allows for cancellation in a*log(x) - lgamma(a)
+    // pgamma(24800, 25000, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(25'000.0, 24'800.0),
+               WithinRel(0.897277536977862722, 1e-8));
+    // pgamma(25000, 25000, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(25'000.0, 25'000.0),
+               WithinRel(0.499158955639111224, 1e-8));
+    }
+
+TEST_CASE("regularized_upper_incomplete_gamma small shapes", "[stats][gamma]")
+    {
+    // the tolerance allows for cancellation in Q = 1 - P
+    // pgamma(0.001, 0.01, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(0.01, 0.001),
+               WithinRel(0.06142934747387107291, 1e-10));
+    // pgamma(0.5, 0.01, lower.tail = FALSE)
+    CHECK_THAT(regularized_upper_incomplete_gamma(0.01, 0.5),
+               WithinRel(0.00562675619396724689, 1e-10));
+    // pgamma(2, 0.01, lower.tail = FALSE), the continued fraction
+    CHECK_THAT(regularized_upper_incomplete_gamma(0.01, 2.0),
+               WithinRel(0.00049666453721858998, 1e-10));
+    }
+
+TEST_CASE("regularized_upper_incomplete_gamma around the method switch", "[stats][gamma]")
+    {
+    // the series is used for x < a + 1, the continued fraction otherwise
+    // integer shapes: Q(n, x) = e^-x * sum(x^k / k!, k = 0..n-1)
+    CHECK_THAT(regularized_upper_incomplete_gamma(10.0, 10.9),
+               WithinRel(0.35146108369142130784, 1e-12));
+    CHECK_THAT(regularized_upper_incomplete_gamma(10.0, 10.999),
+               WithinRel(0.34061917784016700471, 1e-12));
+    CHECK_THAT(regularized_upper_incomplete_gamma(10.0, 11.0),
+               WithinRel(0.34051064246566104728, 1e-12));
+    CHECK_THAT(regularized_upper_incomplete_gamma(10.0, 11.1),
+               WithinRel(0.32975747686494135588, 1e-12));
+    }
+
+TEST_CASE("regularized_upper_incomplete_gamma boundaries", "[stats][gamma]")
+    {
+    CHECK(regularized_upper_incomplete_gamma(2.0, 0.0) == 1.0);
+    CHECK(regularized_upper_incomplete_gamma(2.0, std::numeric_limits<double>::infinity()) == 0.0);
+    // far into the tail
+    CHECK_THAT(regularized_upper_incomplete_gamma(2.0, 1'000.0), WithinAbs(0.0, 1e-300));
+    }
+
+TEST_CASE("regularized_upper_incomplete_gamma invalid inputs", "[stats][gamma]")
+    {
+    CHECK(std::isnan(regularized_upper_incomplete_gamma(0.0, 1.0)));
+    CHECK(std::isnan(regularized_upper_incomplete_gamma(-1.0, 1.0)));
+    CHECK(std::isnan(
+        regularized_upper_incomplete_gamma(std::numeric_limits<double>::infinity(), 1.0)));
+    CHECK(std::isnan(regularized_upper_incomplete_gamma(1.0, -1.0)));
+    CHECK(std::isnan(
+        regularized_upper_incomplete_gamma(std::numeric_limits<double>::quiet_NaN(), 1.0)));
+    CHECK(std::isnan(
+        regularized_upper_incomplete_gamma(1.0, std::numeric_limits<double>::quiet_NaN())));
+    }
+
+// ---------------- chi_square_p_value tests ----------------
+// Reference: R's pchisq(x, df, lower.tail = FALSE) and standard chi-square tables
+
+TEST_CASE("chi_square_p_value known values", "[stats][chisquare]")
+    {
+    // pchisq(2, 2, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(2.0, 2.0), WithinRel(0.367879441171442334, 1e-12));
+    // pchisq(10, 2, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(10.0, 2.0), WithinRel(0.006737946999085467, 1e-12));
+    // pchisq(1, 1, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(1.0, 1.0), WithinRel(0.317310507862914148, 1e-10));
+    // pchisq(4, 4, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(4.0, 4.0), WithinRel(0.406005849709838107, 1e-12));
+    }
+
+TEST_CASE("chi_square_p_value known critical values", "[stats][chisquare]")
+    {
+    // the critical values are qchisq(0.95, df) and qchisq(0.99, df), rounded to 6 places
+    // pchisq(3.841459, 1, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(3.841459, 1.0), WithinRel(0.049999994653195726, 1e-10));
+    // pchisq(6.634897, 1, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(6.634897, 1.0), WithinRel(0.009999997760282485, 1e-10));
+    // pchisq(5.991465, 2, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(5.991465, 2.0), WithinRel(0.049999988677700835, 1e-10));
+    // pchisq(18.307038, 10, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(18.307038, 10.0), WithinRel(0.050000000824732278, 1e-10));
+    // pchisq(124.342113, 100, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(124.342113, 100.0), WithinRel(0.050000002549930041, 1e-10));
+    }
+
+TEST_CASE("chi_square_p_value large degrees of freedom", "[stats][chisquare]")
+    {
+    // such as a 200 x 200 table (df = 39,601) or larger
+    // pchisq(50000, 50000, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(50'000.0, 50'000.0), WithinRel(0.499158955639111224, 1e-8));
+    // pchisq(50500, 50000, lower.tail = FALSE)
+    CHECK_THAT(chi_square_p_value(50'500.0, 50'000.0), WithinRel(0.0572821920532039855, 1e-8));
+    }
+
+TEST_CASE("chi_square_p_value boundaries and invalid inputs", "[stats][chisquare]")
+    {
+    CHECK(chi_square_p_value(0.0, 3.0) == 1.0);
+    CHECK(chi_square_p_value(std::numeric_limits<double>::infinity(), 2.0) == 0.0);
+    CHECK(std::isnan(chi_square_p_value(1.0, 0.0)));
+    CHECK(std::isnan(chi_square_p_value(1.0, -2.0)));
+    CHECK(std::isnan(chi_square_p_value(-1.0, 2.0)));
+    CHECK(std::isnan(chi_square_p_value(std::numeric_limits<double>::quiet_NaN(), 2.0)));
+    CHECK(std::isnan(chi_square_p_value(1.0, std::numeric_limits<double>::quiet_NaN())));
     }
 
 // ---------------- t_distribution_quantile tests ----------------
