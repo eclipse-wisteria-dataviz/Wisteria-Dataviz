@@ -521,9 +521,10 @@ namespace Wisteria
             auto heatmap =
                 std::make_shared<Graphs::MatrixHeatMap>(canvas, LoadGraphColorScheme(graphNode));
 
-            // the group variables are optional
-            const auto loadGroupVariable = [this, &heatmap, &variablesNode](
-                                               const wxString& property) -> std::optional<wxString>
+            // the group and weight variables are optional
+            const auto loadOptionalVariable =
+                [this, &heatmap,
+                 &variablesNode](const wxString& property) -> std::optional<wxString>
             {
                 const auto rawName = variablesNode->GetProperty(property)->AsString();
                 if (rawName.empty())
@@ -533,8 +534,9 @@ namespace Wisteria
                 heatmap->SetPropertyTemplate(L"variables." + property, rawName);
                 return ExpandConstants(rawName);
             };
-            const auto rowGroupVarName = loadGroupVariable(L"row-group");
-            const auto columnGroupVarName = loadGroupVariable(L"column-group");
+            const auto rowGroupVarName = loadOptionalVariable(L"row-group");
+            const auto columnGroupVarName = loadOptionalVariable(L"column-group");
+            const auto weightVarName = loadOptionalVariable(L"weight");
 
             const auto precisionNode = graphNode->GetProperty(L"numeric-precision");
             if (precisionNode->IsOk())
@@ -549,7 +551,7 @@ namespace Wisteria
                                             variablesNode->GetProperty(L"row")->AsString()),
                              ExpandAndCache(heatmap.get(), L"variables.column",
                                             variablesNode->GetProperty(L"column")->AsString()),
-                             rowGroupVarName, columnGroupVarName);
+                             rowGroupVarName, columnGroupVarName, weightVarName);
 
             const auto cellValues = ReportEnumConvert::ConvertCrossTabValue(
                 graphNode->GetProperty(L"cell-values")->AsString());

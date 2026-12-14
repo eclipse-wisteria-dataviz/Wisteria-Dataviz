@@ -7,6 +7,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "../../src/graphs/matrixheatmap.h"
+#include "../../src/reporting/reportbuilder.h"
 #include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -15,6 +16,8 @@
 #include <optional>
 #include <stdexcept>
 #include <vector>
+#include <wx/file.h>
+#include <wx/filename.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -368,6 +371,125 @@ TEST_CASE("MatrixHeatMap throws on unknown columns", "[matrixheatmap]")
     // group columns must be categorical
     CHECK_THROWS_AS(chart->SetData(dataset, L"hs", L"college", std::nullopt, L"year"),
                     std::runtime_error);
+    // a weight column must be continuous
+    CHECK_THROWS_AS(chart->SetData(dataset, L"hs", L"college", std::nullopt, std::nullopt, L"nope"),
+                    std::runtime_error);
+    CHECK_THROWS_AS(
+        chart->SetData(dataset, L"hs", L"college", std::nullopt, std::nullopt, L"hs_type"),
+        std::runtime_error);
+    }
+
+TEST_CASE("MatrixHeatMap weights", "[matrixheatmap]")
+    {
+    auto* canvas = MakeCanvas();
+    // the year column is the weight:
+    // Central -> State U 2, Central -> Ivy College 1, St. Agnes -> Ivy College 3,
+    // and West's only row has a missing weight
+    const auto dataset =
+        MakeStudentDataset({ { 3, 0, 0, 0, 2 },
+                             { 3, 0, 1, 1, 1 },
+                             { 2, 1, 1, 1, 3 },
+                             { 0, 0, 2, 0, std::numeric_limits<double>::quiet_NaN() } });
+    auto chart = std::make_shared<MatrixHeatMap>(canvas);
+    chart->SetData(dataset, L"hs", L"college", std::nullopt, std::nullopt, L"year");
+    CHECK(chart->GetWeightColumnName() == L"year");
+
+    // West and Tech are left out
+    REQUIRE(chart->GetRowCategoryCount() == 2);
+    CHECK(chart->GetRowLabel(0) == L"Central");
+    CHECK(chart->GetRowLabel(1) == L"St. Agnes");
+    REQUIRE(chart->GetColumnCategoryCount() == 2);
+    CHECK(chart->GetColumnLabel(0) == L"Ivy College");
+    CHECK(chart->GetColumnLabel(1) == L"State U");
+
+    CHECK(chart->GetCount(0, 0) == 1);
+    CHECK(chart->GetCount(0, 1) == 2);
+    CHECK(chart->GetCount(1, 0) == 3);
+    CHECK(chart->GetCount(1, 1) == 0);
+    CHECK(chart->GetMinCount() == 1);
+    CHECK(chart->GetMaxCount() == 3);
+
+    // without a weight, each row is counted once
+    chart->SetData(dataset, L"hs", L"college");
+    CHECK(chart->GetWeightColumnName().empty());
+    CHECK(chart->GetRowCategoryCount() == 3);
+    CHECK(chart->GetCount(1, 0) == 1);
+    }
+
+TEST_CASE("MatrixHeatMap weight from a report configuration", "[matrixheatmap][reportbuilder]")
+    {
+    wxLogNull noLog;
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-matrix-heatmap-weight-test.csv" };
+    const wxString configPath{ tempDir + L"wisteria-matrix-heatmap-weight-test.json" };
+
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        // West's only row has a negative weight
+        csvFile.Write(L"School,College,Students\n"
+                      "Central,State U,2\n"
+                      "Central,Ivy College,1\n"
+                      "St. Agnes,Ivy College,3\n"
+                      "West,Tech,-1\n");
+        }
+        {
+        wxFile configFile{ configPath, wxFile::write };
+        REQUIRE(configFile.IsOpened());
+        configFile.Write(LR"({
+  "name": "Matrix heat map weight test",
+  "datasets": [
+    {
+      "name": "Students",
+      "path": "wisteria-matrix-heatmap-weight-test.csv",
+      "categorical-columns": [ { "name": "School" }, { "name": "College" } ],
+      "continuous-columns": [ "Students" ]
+    }
+  ],
+  "pages": [
+    {
+      "rows": [
+        {
+          "items": [
+            {
+              "type": "matrix-heatmap",
+              "dataset": "Students",
+              "variables": {
+                "row": "School",
+                "column": "College",
+                "weight": "Students"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+})");
+        }
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfigurationFile(configPath, wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    wxRemoveFile(configPath);
+
+    REQUIRE(pages.size() == 1);
+    const auto* chart =
+        dynamic_cast<const MatrixHeatMap*>(pages.front()->GetFixedObject(0, 0).get());
+    REQUIRE(chart != nullptr);
+    CHECK(chart->GetWeightColumnName() == L"Students");
+    CHECK(chart->GetPropertyTemplate(L"variables.weight") == L"Students");
+
+    // West and Tech are left out
+    REQUIRE(chart->GetRowCategoryCount() == 2);
+    CHECK(chart->GetRowLabel(0) == L"Central");
+    CHECK(chart->GetRowLabel(1) == L"St. Agnes");
+    REQUIRE(chart->GetColumnCategoryCount() == 2);
+    CHECK(chart->GetColumnLabel(0) == L"Ivy College");
+    CHECK(chart->GetColumnLabel(1) == L"State U");
+    CHECK(chart->GetCount(0, 0) == 1);
+    CHECK(chart->GetCount(0, 1) == 2);
+    CHECK(chart->GetCount(1, 0) == 3);
     }
 
 TEST_CASE("MatrixHeatMap layout is deterministic and complete", "[matrixheatmap][render]")

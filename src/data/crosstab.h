@@ -44,16 +44,30 @@ namespace Wisteria::Data
                 or empty to not group them.
             @param columnGroupColumnName A categorical column to group the columns by,
                 or empty to not group them.
+            @param weightColumnName A continuous column with how many observations
+                each row represents, or empty to count each row once.\n
+                Weights are rounded to whole numbers. Rows with a missing, negative,
+                or too large weight are removed, so they add no rows or columns.\n
+                Rows with a weight of zero still add their values as rows and columns.
             @throws std::runtime_error If any columns can't be found by name,
                 throws an exception.\n
                 The exception's @c what() message is UTF-8 encoded, so pass it to
                 @c wxString::FromUTF8() when formatting it for an error message.*/
         void SetData(const Dataset& data, const wxString& rowColumnName,
                      const wxString& columnColumnName, const wxString& rowGroupColumnName = {},
-                     const wxString& columnGroupColumnName = {});
+                     const wxString& columnGroupColumnName = {},
+                     const wxString& weightColumnName = {});
 
         /// @brief Removes all categories and counts, but keeps the options.
         void Clear();
+
+        /// @returns How many rows of the data were removed because of their weight
+        ///     (missing, negative, or too large).
+        [[nodiscard]]
+        size_t GetRemovedWeightCount() const noexcept
+            {
+            return m_removedWeightCount;
+            }
 
         /// @brief Sets whether missing values are counted as a *Missing* row or column.
         /// @param include @c true to count missing values.
@@ -283,11 +297,14 @@ namespace Wisteria::Data
         /// @param valueColumnName The column whose values are along the axis.
         /// @param groupColumnName The column grouping the axis, or empty if not grouped.
         /// @param includeMissing Whether missing values are a category.
+        /// @param isRowIncluded Whether each observation is used. Observations that
+        ///     aren't used add no categories.
         /// @param[out] axis The axis's categories, in display order.
         [[nodiscard]]
         static std::vector<std::optional<size_t>>
         BuildAxis(const Dataset& data, const wxString& valueColumnName,
-                  const wxString& groupColumnName, bool includeMissing, AxisCategories& axis);
+                  const wxString& groupColumnName, bool includeMissing,
+                  const std::vector<bool>& isRowIncluded, AxisCategories& axis);
 
         /// @brief Removes the rows and columns whose totals are below their minimums,
         ///     then calculates the cells' values.
@@ -300,6 +317,7 @@ namespace Wisteria::Data
         AxisCategories m_allRowAxis;
         AxisCategories m_allColumnAxis;
         std::vector<std::vector<size_t>> m_allCounts;
+        size_t m_removedWeightCount{ 0 };
         size_t m_minRowTotal{ 0 };
         size_t m_minColumnTotal{ 0 };
         bool m_includeMissing{ false };

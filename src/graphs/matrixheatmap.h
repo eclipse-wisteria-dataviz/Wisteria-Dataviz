@@ -137,6 +137,10 @@ namespace Wisteria::Graphs
                 run across the columns.
             @param rowGroupColumnName An optional categorical column to group the rows by.
             @param columnGroupColumnName An optional categorical column to group the columns by.
+            @param weightColumnName An optional continuous column with how many observations
+                each row represents.\n
+                Weights are rounded to whole numbers. Rows with a missing, negative,
+                or too large weight are removed, so they add no rows or columns.
             @note Call the parent canvas's `CalcAllSizes()` when setting to a new dataset to
                 re-plot the data.
             @throws std::runtime_error If any columns can't be found by name,
@@ -146,7 +150,8 @@ namespace Wisteria::Graphs
         void SetData(const std::shared_ptr<const Data::Dataset>& data,
                      const wxString& rowColumnName, const wxString& columnColumnName,
                      const std::optional<wxString>& rowGroupColumnName = std::nullopt,
-                     const std::optional<wxString>& columnGroupColumnName = std::nullopt);
+                     const std::optional<wxString>& columnGroupColumnName = std::nullopt,
+                     const std::optional<wxString>& weightColumnName = std::nullopt);
 
         /// @brief Sets which value each cell shows (and is colored by).
         /// @param cellValues The value to show.
@@ -262,6 +267,14 @@ namespace Wisteria::Graphs
         const wxString& GetColumnGroupColumnName() const noexcept
             {
             return m_columnGroupColumnName;
+            }
+
+        /// @returns The column with how many observations each row represents,
+        ///     or empty if each row is counted once.
+        [[nodiscard]]
+        const wxString& GetWeightColumnName() const noexcept
+            {
+            return m_weightColumnName;
             }
 
         /// @returns The lowest count among the combinations that occur.
@@ -382,6 +395,7 @@ namespace Wisteria::Graphs
         wxString m_columnColumnName;
         wxString m_rowGroupColumnName;
         wxString m_columnGroupColumnName;
+        wxString m_weightColumnName;
         };
     } // namespace Wisteria::Graphs
 

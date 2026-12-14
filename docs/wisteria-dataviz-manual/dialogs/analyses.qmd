@@ -121,9 +121,18 @@ To open it, click `r menu(c("Analyses", "Basic Statistics", "Cross Tab"))`.
 
 - **Rows**: The column whose values run down the rows.
 - **Columns**: The column whose values run across the columns.
+- **Weight**: A continuous column with how many observations each row of the dataset represents.
+  This is optional.
 
-Each can be categorical or continuous.
+The rows and columns can be categorical or continuous.
 A continuous column should have a small number of distinct values, such as years.
+
+Use a weight when the dataset is already counted.
+For example, a dataset of pass rates might have a row for each term, modality, and result, with a *Students* column holding how many students had that result.
+Selecting *Students* as the weight counts each row as that many students, which gives the same table as a dataset with a row for each student.
+Weights are rounded to whole numbers.
+Rows with a missing, negative, or too large weight are removed from the analysis, and a warning says how many were removed.
+Rows with a weight of zero are still shown, with counts of zero.
 
 **Options**:
 

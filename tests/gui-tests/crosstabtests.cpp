@@ -509,6 +509,118 @@ TEST_CASE("CrossTabulation missing columns throw", "[data][crosstab]")
     CHECK_THROWS_AS(crossTab.SetData(*dataset, L"hs", L"college", {}, L"nope"), std::runtime_error);
     // a group column must be categorical
     CHECK_THROWS_AS(crossTab.SetData(*dataset, L"hs", L"college", L"score"), std::runtime_error);
+    // a weight column must be continuous
+    CHECK_THROWS_AS(crossTab.SetData(*dataset, L"hs", L"college", {}, {}, L"nope"),
+                    std::runtime_error);
+    CHECK_THROWS_AS(crossTab.SetData(*dataset, L"hs", L"college", {}, {}, L"hs_type"),
+                    std::runtime_error);
+    }
+
+TEST_CASE("CrossTabulation weights", "[data][crosstab]")
+    {
+    SECTION("Weights are added instead of counting each row once")
+        {
+        // the score column is the weight
+        //              Ivy College  State U  Tech | Total
+        //   Central              3       12     0 |    15
+        //   St. Agnes            5        0     0 |     5
+        //   Total                8       12     0 |    20
+        CrossTabulation crossTab;
+        crossTab.SetData(
+            *MakeStudentDataset({
+                { 3, 0, 0, 0, 10 },                                       // Central -> State U
+                { 3, 0, 0, 0, 2.4 },                                      // Central -> State U
+                { 3, 0, 1, 1, 3 },                                        // Central -> Ivy College
+                { 2, 1, 1, 1, 5 },                                        // St. Agnes -> Ivy College
+                { 2, 1, 0, 0, 0 },                                        // St. Agnes -> State U
+                { 2, 1, 2, 0, 0 },                                        // St. Agnes -> Tech
+                { 0, 0, 2, 0, std::numeric_limits<double>::quiet_NaN() }, // West -> Tech
+                { 0, 0, 0, 0, -0.4 },                                     // West -> State U
+                { 0, 0, 1, 1, 1e30 }                                      // West -> Ivy College
+            }),
+            L"hs", L"college", {}, {}, L"score");
+
+        // West's rows have a missing, a negative, and a too large weight, so West is left out
+        CHECK(crossTab.GetRemovedWeightCount() == 3);
+        REQUIRE(crossTab.GetRowCount() == 2);
+        CHECK(crossTab.GetRowLabel(0) == L"Central");
+        CHECK(crossTab.GetRowLabel(1) == L"St. Agnes");
+        // Tech is still a column, from a row with a weight of zero
+        REQUIRE(crossTab.GetColumnCount() == 3);
+        CHECK(crossTab.GetColumnLabel(2) == L"Tech");
+
+        // 2.4 is rounded to 2
+        CHECK(crossTab.GetCount(0, 0) == 3);
+        CHECK(crossTab.GetCount(0, 1) == 12);
+        CHECK(crossTab.GetCount(0, 2) == 0);
+        CHECK(crossTab.GetCount(1, 0) == 5);
+        CHECK(crossTab.GetCount(1, 1) == 0);
+        CHECK(crossTab.GetCount(1, 2) == 0);
+
+        CHECK(crossTab.GetRowTotal(0) == 15);
+        CHECK(crossTab.GetRowTotal(1) == 5);
+        CHECK(crossTab.GetColumnTotal(0) == 8);
+        CHECK(crossTab.GetColumnTotal(1) == 12);
+        CHECK(crossTab.GetColumnTotal(2) == 0);
+        CHECK(crossTab.GetGrandTotal() == 20);
+        CHECK(crossTab.GetMinCount() == 3);
+        CHECK(crossTab.GetMaxCount() == 12);
+        }
+
+    SECTION("Aggregated rows match the same data with a row per observation")
+        {
+        // Central -> State U twice, Central -> Ivy College once,
+        // St. Agnes -> Ivy College three times, West -> Tech once, West -> State U once
+        CrossTabulation weighted;
+        weighted.SetData(*MakeStudentDataset({ { 3, 0, 0, 0, 2 },
+                                               { 3, 0, 1, 1, 1 },
+                                               { 2, 1, 1, 1, 3 },
+                                               { 0, 0, 2, 0, 1 },
+                                               { 0, 0, 0, 0, 1 } }),
+                         L"hs", L"college", {}, {}, L"score");
+        CrossTabulation unweighted;
+        unweighted.SetData(*MakeStudentDataset(SampleStudents()), L"hs", L"college");
+        CHECK(weighted.GetRemovedWeightCount() == 0);
+        CHECK(unweighted.GetRemovedWeightCount() == 0);
+
+        REQUIRE(weighted.GetRowCount() == unweighted.GetRowCount());
+        REQUIRE(weighted.GetColumnCount() == unweighted.GetColumnCount());
+        for (size_t row = 0; row < weighted.GetRowCount(); ++row)
+            {
+            CHECK(weighted.GetRowLabel(row) == unweighted.GetRowLabel(row));
+            for (size_t col = 0; col < weighted.GetColumnCount(); ++col)
+                {
+                CHECK(weighted.GetCount(row, col) == unweighted.GetCount(row, col));
+                }
+            }
+        CHECK(weighted.GetGrandTotal() == 8);
+        }
+
+    SECTION("Weights work with the minimum totals")
+        {
+        CrossTabulation crossTab;
+        // West's total (1) is below the minimum
+        crossTab.SetMinimumRowTotal(2);
+        crossTab.SetData(*MakeStudentDataset({ { 3, 0, 0, 0, 4 }, { 0, 0, 2, 0, 1 } }), L"hs",
+                         L"college", {}, {}, L"score");
+        REQUIRE(crossTab.GetRowCount() == 1);
+        CHECK(crossTab.GetRowLabel(0) == L"Central");
+        CHECK(crossTab.GetGrandTotal() == 4);
+        }
+
+    SECTION("Weights work with missing values")
+        {
+        CrossTabulation crossTab;
+        crossTab.IncludeMissing(true);
+        // a Central student with no college, representing 6 students
+        crossTab.SetData(*MakeStudentDataset({ { 3, 0, 0, 0, 2 }, { 3, 0, 9, 0, 6 } }), L"hs",
+                         L"college", {}, {}, L"score");
+        REQUIRE(crossTab.GetColumnCount() == 2);
+        CHECK(crossTab.IsColumnMissing(1));
+        CHECK(crossTab.GetCount(0, 0) == 2);
+        CHECK(crossTab.GetCount(0, 1) == 6);
+        CHECK(crossTab.GetGrandTotal() == 8);
+        }
     }
 
 TEST_CASE("CrossTabulation leaves no partial data after a missing column", "[data][crosstab]")
@@ -522,6 +634,13 @@ TEST_CASE("CrossTabulation leaves no partial data after a missing column", "[dat
     CHECK_THROWS_AS(crossTab.SetData(*dataset, L"hs", L"nope"), std::runtime_error);
     CHECK(crossTab.GetRowCount() == 0);
     CHECK(crossTab.GetColumnCount() == 0);
+
+    // the weights are read, but the column column isn't found
+    const auto weightedDataset =
+        MakeStudentDataset({ { 3, 0, 0, 0, std::numeric_limits<double>::quiet_NaN() } });
+    CHECK_THROWS_AS(crossTab.SetData(*weightedDataset, L"hs", L"nope", {}, {}, L"score"),
+                    std::runtime_error);
+    CHECK(crossTab.GetRemovedWeightCount() == 0);
 
     // reapplying the minimums doesn't bring back the rows from the failed call
     crossTab.SetMinimumRowTotal(0);

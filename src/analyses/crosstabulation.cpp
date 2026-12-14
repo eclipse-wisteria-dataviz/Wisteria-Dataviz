@@ -17,9 +17,8 @@
 namespace Wisteria::Analyses
     {
     //-------------------------------------------
-    std::vector<AnalysisResultTable>
-    CrossTabulation::Run(const Data::Dataset& source,
-                         [[maybe_unused]] std::vector<wxString>& warnings) const
+    std::vector<AnalysisResultTable> CrossTabulation::Run(const Data::Dataset& source,
+                                                          std::vector<wxString>& warnings) const
         {
         if (m_rowColumn.empty() || m_columnColumn.empty())
             {
@@ -41,13 +40,34 @@ namespace Wisteria::Analyses
                         .utf8_string());
                 }
             }
+        if (!m_weightColumn.empty() &&
+            source.GetContinuousColumn(m_weightColumn) == source.GetContinuousColumns().cend())
+            {
+            throw std::runtime_error(
+                // TRANSLATORS: %s are a column name and a dataset name
+                wxString::Format(_(L"'%s': continuous column not found in dataset '%s'."),
+                                 m_weightColumn, GetSourceDatasetName())
+                    .utf8_string());
+            }
 
         Data::CrossTabulation crossTab;
         crossTab.IncludeMissing(true);
         crossTab.SetCellValues(m_cellValues);
         crossTab.SetMinimumRowTotal(m_minRowTotal);
         crossTab.SetMinimumColumnTotal(m_minColumnTotal);
-        crossTab.SetData(source, m_rowColumn, m_columnColumn);
+        crossTab.SetData(source, m_rowColumn, m_columnColumn, {}, {}, m_weightColumn);
+        if (crossTab.GetRemovedWeightCount() > 0)
+            {
+            warnings.push_back(wxString::Format(
+                // TRANSLATORS: %s is an analysis name, %zu is a number of rows,
+                // and the last %s is a column name
+                wxPLURAL(L"The '%s' analysis left out %zu row because its weight ('%s') was "
+                         "missing, negative, or too large.",
+                         L"The '%s' analysis left out %zu rows because their weights ('%s') were "
+                         "missing, negative, or too large.",
+                         crossTab.GetRemovedWeightCount()),
+                GetName(), crossTab.GetRemovedWeightCount(), m_weightColumn));
+            }
 
         auto results = std::make_shared<Data::Dataset>();
 
@@ -177,6 +197,10 @@ namespace Wisteria::Analyses
         auto variablesNode = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT);
         variablesNode->Add(L"row", m_rowColumn);
         variablesNode->Add(L"column", m_columnColumn);
+        if (!m_weightColumn.empty())
+            {
+            variablesNode->Add(L"weight", m_weightColumn);
+            }
         node->Add(L"variables", variablesNode);
 
         node->Add(L"cell-values", CellValuesToString(m_cellValues));
@@ -194,6 +218,7 @@ namespace Wisteria::Analyses
             {
             m_rowColumn = variablesNode->GetProperty(L"row")->AsString();
             m_columnColumn = variablesNode->GetProperty(L"column")->AsString();
+            m_weightColumn = variablesNode->GetProperty(L"weight")->AsString();
             }
 
         m_cellValues = CellValuesFromString(node->GetProperty(L"cell-values")->AsString())

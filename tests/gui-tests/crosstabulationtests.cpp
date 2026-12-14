@@ -327,6 +327,64 @@ TEST_CASE("CrossTabulation: missing continuous values", "[analyses][cross-tabula
     CHECK_THAT(GetValue(table, L"State U", 3), WithinAbs(1, 1e-9));
     }
 
+TEST_CASE("CrossTabulation: weights", "[analyses][cross-tabulation]")
+    {
+    // the same students as MakeDataset(), with a row for each combination
+    // and a column with how many students it represents
+    Data::Dataset dataset;
+    dataset.AddContinuousColumn(L"students");
+    dataset.AddCategoricalColumn(L"hs", HIGH_SCHOOLS);
+    dataset.AddCategoricalColumn(L"college", COLLEGES);
+    const std::vector<std::pair<std::pair<Data::GroupIdType, Data::GroupIdType>, double>> rows{
+        { { 0, 0 }, 2 }, { { 0, 1 }, 1 }, { { 1, 1 }, 3 }, { { 2, 2 }, 1 }, { { 2, 0 }, 1 }
+    };
+    for (const auto& [combination, students] : rows)
+        {
+        dataset.AddRow(Data::RowInfo{}
+                           .Continuous({ students })
+                           .Categoricals({ combination.first, combination.second }));
+        }
+
+    auto analysis = MakeAnalysis();
+    analysis.SetName(L"Colleges");
+    analysis.SetWeightColumn(L"students");
+    std::vector<wxString> warnings;
+
+    SECTION("Aggregated rows match the same data with a row per student")
+        {
+        const auto results = analysis.Run(dataset, warnings);
+        CHECK(warnings.empty());
+        const auto& table = *results.front().m_data;
+
+        // the same table as the "counts" test
+        REQUIRE(table.GetRowCount() == 4);
+        CHECK_THAT(GetValue(table, L"Ivy College", 0), WithinAbs(1, 1e-9));
+        CHECK_THAT(GetValue(table, L"State U", 0), WithinAbs(2, 1e-9));
+        CHECK_THAT(GetValue(table, L"Total", 0), WithinAbs(3, 1e-9));
+        CHECK_THAT(GetValue(table, L"Ivy College", 1), WithinAbs(3, 1e-9));
+        CHECK_THAT(GetValue(table, L"Tech", 2), WithinAbs(1, 1e-9));
+        CHECK_THAT(GetValue(table, L"Ivy College", 3), WithinAbs(4, 1e-9));
+        CHECK_THAT(GetValue(table, L"State U", 3), WithinAbs(3, 1e-9));
+        CHECK_THAT(GetValue(table, L"Total", 3), WithinAbs(8, 1e-9));
+        }
+
+    SECTION("Rows left out because of their weights are reported")
+        {
+        dataset.AddRow(Data::RowInfo{}
+                           .Continuous({ std::numeric_limits<double>::quiet_NaN() })
+                           .Categoricals({ 0, 2 }));
+        dataset.AddRow(Data::RowInfo{}.Continuous({ -5 }).Categoricals({ 1, 0 }));
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(warnings.size() == 1);
+        CHECK(warnings.front().Contains(L"Colleges"));
+        CHECK(warnings.front().Contains(L"2 rows"));
+        CHECK(warnings.front().Contains(L"students"));
+        // the totals are unchanged
+        const auto& table = *results.front().m_data;
+        CHECK_THAT(GetValue(table, L"Total", 3), WithinAbs(8, 1e-9));
+        }
+    }
+
 TEST_CASE("CrossTabulation: errors", "[analyses][cross-tabulation]")
     {
     const auto dataset = MakeDataset();
@@ -343,6 +401,15 @@ TEST_CASE("CrossTabulation: errors", "[analyses][cross-tabulation]")
         {
         auto analysis = MakeAnalysis();
         analysis.SetColumnColumn(L"nope");
+        CHECK_THROWS_AS(analysis.Run(dataset, warnings), std::runtime_error);
+        }
+
+    SECTION("A missing or categorical weight column throws")
+        {
+        auto analysis = MakeAnalysis();
+        analysis.SetWeightColumn(L"nope");
+        CHECK_THROWS_AS(analysis.Run(dataset, warnings), std::runtime_error);
+        analysis.SetWeightColumn(L"college");
         CHECK_THROWS_AS(analysis.Run(dataset, warnings), std::runtime_error);
         }
 
@@ -391,6 +458,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         analysis.m_showTotals = false;
         analysis.m_minRowTotal = 5;
         analysis.m_minColumnTotal = 2;
+        analysis.SetWeightColumn(L"year");
 
         auto node = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
         analysis.SaveOptions(node);
@@ -399,6 +467,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         loaded.LoadOptions(node);
         CHECK(loaded.GetRowColumn() == L"hs");
         CHECK(loaded.GetColumnColumn() == L"college");
+        CHECK(loaded.GetWeightColumn() == L"year");
         CHECK(loaded.m_cellValues == CrossTabValue::ColumnPercentage);
         CHECK_FALSE(loaded.m_showTotals);
         CHECK(loaded.m_minRowTotal == 5);
@@ -412,6 +481,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CrossTabulation loaded;
         loaded.LoadOptions(node);
         CHECK(loaded.GetRowColumn().empty());
+        CHECK(loaded.GetWeightColumn().empty());
         CHECK(loaded.m_cellValues == CrossTabValue::Count);
         CHECK(loaded.m_showTotals);
         CHECK(loaded.m_minRowTotal == 0);

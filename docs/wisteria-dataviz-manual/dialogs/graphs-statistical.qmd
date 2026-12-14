@@ -211,8 +211,16 @@ This can be a categorical or numeric column.
 
 **Column group** (optional): Splits the columns into groups (e.g., public and private colleges).
 
+**Weight** (optional): A numeric column with how many observations each row represents (e.g., a count of students).
+Without it, each row is counted once.
+
 Groups are sorted alphabetically, and the values within each group are sorted alphabetically (or numerically, for numeric columns).
 A value is counted separately within each of its groups, so two schools with the same name (one public and one private) are shown as separate rows.
+
+Use a weight when the dataset is already counted, such as a row for each high school and college with a *Students* column holding how many students went from one to the other.
+Weights are rounded to whole numbers.
+Rows with a missing, negative, or too large weight are left out.
+Rows with a weight of zero are still shown, with counts of zero.
 
 ### Options {-}
 

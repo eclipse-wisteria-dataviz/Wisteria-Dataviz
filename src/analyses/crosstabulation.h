@@ -90,6 +90,20 @@ namespace Wisteria::Analyses
         /// @param column The column name.
         void SetColumnColumn(const wxString& column) { m_columnColumn = column; }
 
+        /// @returns The continuous column with how many observations each row represents,
+        ///     or empty if each row is counted once.
+        [[nodiscard]]
+        const wxString& GetWeightColumn() const noexcept
+            {
+            return m_weightColumn;
+            }
+
+        /// @brief Sets the continuous column with how many observations each row represents.
+        /// @param column The column name, or empty to count each row once.
+        /// @details Weights are rounded to whole numbers. Rows with a missing, negative,
+        ///     or too large weight are removed, so they add no rows or columns.
+        void SetWeightColumn(const wxString& column) { m_weightColumn = column; }
+
         /// @brief Which value each cell holds.
         CrossTabValue m_cellValues{ CrossTabValue::Count };
         /// @brief Whether to include a Total row and column.
@@ -113,6 +127,7 @@ namespace Wisteria::Analyses
 
         wxString m_rowColumn;
         wxString m_columnColumn;
+        wxString m_weightColumn;
         };
     } // namespace Wisteria::Analyses
 

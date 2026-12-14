@@ -79,6 +79,15 @@ namespace Wisteria::UI
                    .m_values = {},
                    .m_multiple = false,
                    .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Weight"),
+                   .m_types = { Data::Dataset::ColumnImportType::Numeric },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description = _(L"How many observations each row represents, such as "
+                                      "a count of students. Without it, each row is counted once."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
                    .m_group = wxString{} } };
         }
 
@@ -118,9 +127,12 @@ namespace Wisteria::UI
             _(L"An observation missing a group is placed into an unlabeled group, shown after "
               "the other groups.")
         };
-        guide.m_notes = { _(
-            L"A value is counted separately within each of its groups, so two schools with "
-            "the same name (one public and one private) are shown as separate rows.") };
+        guide.m_notes = {
+            _(L"A value is counted separately within each of its groups, so two schools with "
+              "the same name (one public and one private) are shown as separate rows."),
+            _(L"With a weight, each row is counted as many times as its weight (rounded to a "
+              "whole number). Rows with a missing, negative, or too large weight are left out.")
+        };
         return guide;
         }
 
@@ -167,6 +179,7 @@ namespace Wisteria::UI
         m_columnVarLabel = addVariableLabel(_(L"Column:"));
         m_rowGroupVarLabel = addVariableLabel(_(L"Row group:"));
         m_columnGroupVarLabel = addVariableLabel(_(L"Column group:"));
+        m_weightVarLabel = addVariableLabel(_(L"Weight:"));
 
         varsBox->Add(varGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
@@ -237,6 +250,7 @@ namespace Wisteria::UI
         m_columnVariable.clear();
         m_rowGroupVariable.clear();
         m_columnGroupVariable.clear();
+        m_weightVariable.clear();
         UpdateVariableLabels();
         }
 
@@ -276,12 +290,12 @@ namespace Wisteria::UI
         };
 
         const auto parameters = GetParameters();
-        VariableSelectDlg dlg(
-            this, columnInfo,
-            { MakeVariableList(parameters[0], asDefaults(m_rowVariable)),
-              MakeVariableList(parameters[1], asDefaults(m_columnVariable)),
-              MakeVariableList(parameters[2], asDefaults(m_rowGroupVariable)),
-              MakeVariableList(parameters[3], asDefaults(m_columnGroupVariable)) });
+        VariableSelectDlg dlg(this, columnInfo,
+                              { MakeVariableList(parameters[0], asDefaults(m_rowVariable)),
+                                MakeVariableList(parameters[1], asDefaults(m_columnVariable)),
+                                MakeVariableList(parameters[2], asDefaults(m_rowGroupVariable)),
+                                MakeVariableList(parameters[3], asDefaults(m_columnGroupVariable)),
+                                MakeVariableList(parameters[4], asDefaults(m_weightVariable)) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
@@ -297,6 +311,7 @@ namespace Wisteria::UI
         m_columnVariable = firstSelected(1);
         m_rowGroupVariable = firstSelected(2);
         m_columnGroupVariable = firstSelected(3);
+        m_weightVariable = firstSelected(4);
 
         UpdateVariableLabels();
         }
@@ -308,6 +323,7 @@ namespace Wisteria::UI
         m_columnVarLabel->SetLabel(m_columnVariable);
         m_rowGroupVarLabel->SetLabel(m_rowGroupVariable);
         m_columnGroupVarLabel->SetLabel(m_columnGroupVariable);
+        m_weightVarLabel->SetLabel(m_weightVariable);
 
         GetSideBarBook()->GetCurrentPage()->Layout();
         }
@@ -358,6 +374,7 @@ namespace Wisteria::UI
         m_columnVariable = heatmap->GetPropertyTemplate(L"variables.column");
         m_rowGroupVariable = heatmap->GetPropertyTemplate(L"variables.row-group");
         m_columnGroupVariable = heatmap->GetPropertyTemplate(L"variables.column-group");
+        m_weightVariable = heatmap->GetPropertyTemplate(L"variables.weight");
         UpdateVariableLabels();
 
         m_cellValuesIndex = static_cast<int>(heatmap->GetCellValues());
@@ -392,7 +409,8 @@ namespace Wisteria::UI
         const auto asOptional = [](const wxString& variable)
         { return variable.empty() ? std::nullopt : std::optional<wxString>{ variable }; };
         plot->SetData(GetSelectedDataset(), GetRowVariable(), GetColumnVariable(),
-                      asOptional(GetRowGroupVariable()), asOptional(GetColumnGroupVariable()));
+                      asOptional(GetRowGroupVariable()), asOptional(GetColumnGroupVariable()),
+                      asOptional(GetWeightVariable()));
         plot->SetCellValues(GetCellValues());
         plot->ShowTotals(IsShowingTotals());
         plot->SetMinimumRowTotal(GetMinimumRowTotal());
@@ -417,6 +435,9 @@ namespace Wisteria::UI
             WisteriaView::CarryForwardProperty(
                 *oldGraph, *plot, L"variables.column-group", GetColumnGroupVariable(),
                 oldHeatMap != nullptr ? oldHeatMap->GetColumnGroupColumnName() : wxString{});
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.weight", GetWeightVariable(),
+                oldHeatMap != nullptr ? oldHeatMap->GetWeightColumnName() : wxString{});
             }
         else
             {
@@ -430,6 +451,10 @@ namespace Wisteria::UI
             if (!GetColumnGroupVariable().empty())
                 {
                 plot->SetPropertyTemplate(L"variables.column-group", GetColumnGroupVariable());
+                }
+            if (!GetWeightVariable().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.weight", GetWeightVariable());
                 }
             }
 

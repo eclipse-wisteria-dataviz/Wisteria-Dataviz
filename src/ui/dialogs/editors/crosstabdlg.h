@@ -59,6 +59,8 @@ namespace Wisteria::UI
         std::shared_ptr<const Data::Dataset> GetSelectedDataset() const;
         [[nodiscard]]
         static bool IsTabulatable(const Data::Dataset& dataset, const wxString& column);
+        [[nodiscard]]
+        static bool IsWeight(const Data::Dataset& dataset, const wxString& column);
 
         const ReportBuilder* m_reportBuilder{ nullptr };
         std::unique_ptr<Analyses::CrossTabulation> m_analysis;
@@ -66,6 +68,8 @@ namespace Wisteria::UI
         std::vector<wxString> m_datasetNames;
         wxString m_rowColumn;
         wxString m_columnColumn;
+        // empty if each row is counted once
+        wxString m_weightColumn;
 
         // DDX values
         int m_datasetIndex{ 0 };
@@ -80,6 +84,7 @@ namespace Wisteria::UI
         wxChoice* m_datasetChoice{ nullptr };
         wxStaticText* m_rowLabel{ nullptr };
         wxStaticText* m_columnLabel{ nullptr };
+        wxStaticText* m_weightLabel{ nullptr };
         };
     } // namespace Wisteria::UI
 

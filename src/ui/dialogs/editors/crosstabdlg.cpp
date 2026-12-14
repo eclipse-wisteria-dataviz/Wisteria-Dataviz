@@ -25,7 +25,7 @@ namespace Wisteria::UI
         : DialogWithHelp(parent, id, caption, pos, size, style), m_reportBuilder(reportBuilder),
           m_analysis(std::make_unique<Analyses::CrossTabulation>(analysis)),
           m_rowColumn(analysis.GetRowColumn()), m_columnColumn(analysis.GetColumnColumn()),
-          m_outputName(analysis.GetName()),
+          m_weightColumn(analysis.GetWeightColumn()), m_outputName(analysis.GetName()),
           m_cellValuesIndex(static_cast<int>(analysis.m_cellValues)),
           m_showTotals(analysis.m_showTotals), m_numericPrecision(analysis.m_numericPrecision)
         {
@@ -64,6 +64,10 @@ namespace Wisteria::UI
             {
             m_columnColumn.clear();
             }
+        if (dataset == nullptr || !IsWeight(*dataset, m_weightColumn))
+            {
+            m_weightColumn.clear();
+            }
         UpdateVariableLabels();
 
         TransferDataToWindow();
@@ -78,6 +82,12 @@ namespace Wisteria::UI
         {
         return dataset.GetCategoricalColumn(column) != dataset.GetCategoricalColumns().cend() ||
                dataset.GetContinuousColumn(column) != dataset.GetContinuousColumns().cend();
+        }
+
+    //-------------------------------------------
+    bool CrossTabDlg::IsWeight(const Data::Dataset& dataset, const wxString& column)
+        {
+        return dataset.GetContinuousColumn(column) != dataset.GetContinuousColumns().cend();
         }
 
     //-------------------------------------------
@@ -119,6 +129,7 @@ namespace Wisteria::UI
         };
         m_rowLabel = addVarLabel(_(L"Rows:"));
         m_columnLabel = addVarLabel(_(L"Columns:"));
+        m_weightLabel = addVarLabel(_(L"Weight:"));
         mainSizer->Add(varsSizer, wxSizerFlags{}.Expand().Border());
 
         // cell values (in the same order as CrossTabValue) and totals
@@ -211,6 +222,7 @@ namespace Wisteria::UI
         m_datasetChoice->GetValidator()->TransferFromWindow();
         m_rowColumn.clear();
         m_columnColumn.clear();
+        m_weightColumn.clear();
         UpdateVariableLabels();
         }
 
@@ -256,7 +268,13 @@ namespace Wisteria::UI
                                     .SingleSelection(true)
                                     .Required(true)
                                     .AcceptedTypes(acceptedTypes)
-                                    .DefaultVariables(asDefaults(m_columnColumn)) });
+                                    .DefaultVariables(asDefaults(m_columnColumn)),
+                                VLI{}
+                                    .Label(_(L"Weight"))
+                                    .SingleSelection(true)
+                                    .Required(false)
+                                    .AcceptedTypes({ Data::Dataset::ColumnImportType::Numeric })
+                                    .DefaultVariables(asDefaults(m_weightColumn)) });
         if (dlg.ShowModal() != wxID_OK)
             {
             return;
@@ -269,6 +287,7 @@ namespace Wisteria::UI
         };
         m_rowColumn = firstSelected(0);
         m_columnColumn = firstSelected(1);
+        m_weightColumn = firstSelected(2);
         UpdateVariableLabels();
         }
 
@@ -277,6 +296,8 @@ namespace Wisteria::UI
         {
         m_rowLabel->SetLabel(m_rowColumn);
         m_columnLabel->SetLabel(m_columnColumn);
+        // the weight is optional, so an empty one is shown as such
+        m_weightLabel->SetLabel(m_weightColumn.empty() ? _(L"(none)") : m_weightColumn);
         Layout();
         }
 
@@ -311,6 +332,14 @@ namespace Wisteria::UI
                 return false;
                 }
             }
+        if (!m_weightColumn.empty() && !IsWeight(*dataset, m_weightColumn))
+            {
+            wxMessageBox(wxString::Format(_(L"'%s': continuous column not found in the selected "
+                                            "dataset."),
+                                          m_weightColumn),
+                         _(L"Column Not Found"), wxOK | wxICON_WARNING, this);
+            return false;
+            }
 
         m_outputName.Trim(true).Trim(false);
         if (m_outputName.empty())
@@ -332,6 +361,7 @@ namespace Wisteria::UI
             }
         analysis->SetRowColumn(m_rowColumn);
         analysis->SetColumnColumn(m_columnColumn);
+        analysis->SetWeightColumn(m_weightColumn);
         analysis->m_cellValues = static_cast<CrossTabValue>(m_cellValuesIndex);
         analysis->m_showTotals = m_showTotals;
         analysis->m_minRowTotal = static_cast<size_t>(std::max(0, m_minRowTotal));

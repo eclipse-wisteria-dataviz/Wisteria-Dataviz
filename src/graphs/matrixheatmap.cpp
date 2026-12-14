@@ -30,8 +30,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Mat
         const std::shared_ptr<const Data::Dataset>& data, const wxString& rowColumnName,
         const wxString& columnColumnName,
         const std::optional<wxString>& rowGroupColumnName /*= std::nullopt*/,
-        const std::optional<wxString>& columnGroupColumnName
-        /*= std::nullopt*/)
+        const std::optional<wxString>& columnGroupColumnName /*= std::nullopt*/,
+        const std::optional<wxString>& weightColumnName /*= std::nullopt*/)
         {
         SetDataset(data);
         GetSelectedIds().clear();
@@ -39,6 +39,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Mat
         m_columnColumnName = columnColumnName;
         m_rowGroupColumnName = rowGroupColumnName.value_or(wxString{});
         m_columnGroupColumnName = columnGroupColumnName.value_or(wxString{});
+        m_weightColumnName = weightColumnName.value_or(wxString{});
         m_crossTab.Clear();
         m_cellColors.clear();
 
@@ -48,7 +49,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MatrixHeatMap, Wisteria::Graphs::Mat
             }
 
         m_crossTab.SetData(*GetDataset(), m_rowColumnName, m_columnColumnName, m_rowGroupColumnName,
-                           m_columnGroupColumnName);
+                           m_columnGroupColumnName, m_weightColumnName);
         CalcColors();
         }
 

@@ -85,6 +85,14 @@ namespace Wisteria::UI
             return ExpandVariable(m_columnGroupVariable);
             }
 
+        /// @returns The weight variable name (with any constant placeholders
+        ///     expanded), or empty if none.
+        [[nodiscard]]
+        wxString GetWeightVariable() const
+            {
+            return ExpandVariable(m_weightVariable);
+            }
+
         /// @returns Which value each cell shows.
         [[nodiscard]]
         CrossTabValue GetCellValues() const noexcept
@@ -158,11 +166,13 @@ namespace Wisteria::UI
         wxStaticText* m_columnVarLabel{ nullptr };
         wxStaticText* m_rowGroupVarLabel{ nullptr };
         wxStaticText* m_columnGroupVarLabel{ nullptr };
+        wxStaticText* m_weightVarLabel{ nullptr };
 
         wxString m_rowVariable;
         wxString m_columnVariable;
         wxString m_rowGroupVariable;
         wxString m_columnGroupVariable;
+        wxString m_weightVariable;
 
         // the index of the CrossTabValue to show in the cells
         int m_cellValuesIndex{ 0 };

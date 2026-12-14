@@ -594,6 +594,10 @@ Properties for `"matrix-heatmap"` nodes:
   - `"column"`: The categorical or continuous column whose values are shown across the columns.
   - `"row-group"`: An (optional) categorical column to group the rows by.
   - `"column-group"`: An (optional) categorical column to group the columns by.
+  - `"weight"`: An (optional) continuous column with how many observations each row of the dataset represents. \
+    Without it, each row is counted once. \
+    Weights are rounded to whole numbers. \
+    Rows with a missing, negative, or too large weight are left out, so they add no rows or columns.
 - `"cell-values"`: A string specifying which value each cell shows (and is colored by). The options are:
   - `"count"`: How many observations have the cell's row and column values.
     This is the default.

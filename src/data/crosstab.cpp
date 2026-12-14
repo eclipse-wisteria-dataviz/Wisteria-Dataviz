@@ -9,17 +9,17 @@
 #include "crosstab.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <wx/numformatter.h>
 
 namespace Wisteria::Data
     {
     //----------------------------------------------------------------
-    std::vector<std::optional<size_t>> CrossTabulation::BuildAxis(const Dataset& data,
-                                                                  const wxString& valueColumnName,
-                                                                  const wxString& groupColumnName,
-                                                                  const bool includeMissing,
-                                                                  AxisCategories& axis)
+    std::vector<std::optional<size_t>>
+    CrossTabulation::BuildAxis(const Dataset& data, const wxString& valueColumnName,
+                               const wxString& groupColumnName, const bool includeMissing,
+                               const std::vector<bool>& isRowIncluded, AxisCategories& axis)
         {
         axis = AxisCategories{};
 
@@ -51,6 +51,10 @@ namespace Wisteria::Data
         std::vector<std::optional<AxisCategory>> observations(data.GetRowCount());
         for (size_t i = 0; i < observations.size(); ++i)
             {
+            if (!isRowIncluded[i])
+                {
+                continue;
+                }
             AxisCategory category;
             const bool isMissing{ isCategorical ? categoricalColumn->IsMissingData(i) :
                                                   !std::isfinite(continuousColumn->GetValue(i)) };
@@ -157,6 +161,7 @@ namespace Wisteria::Data
         m_allRowAxis = AxisCategories{};
         m_allColumnAxis = AxisCategories{};
         m_allCounts.clear();
+        m_removedWeightCount = 0;
         m_rowAxis = AxisCategories{};
         m_columnAxis = AxisCategories{};
         m_counts.clear();
@@ -172,15 +177,52 @@ namespace Wisteria::Data
     void CrossTabulation::SetData(const Dataset& data, const wxString& rowColumnName,
                                   const wxString& columnColumnName,
                                   const wxString& rowGroupColumnName /*= {}*/,
-                                  const wxString& columnGroupColumnName /*= {}*/)
+                                  const wxString& columnGroupColumnName /*= {}*/,
+                                  const wxString& weightColumnName /*= {}*/)
         {
         Clear();
+
+        const bool isWeighted{ !weightColumnName.empty() };
+        const auto weightColumn = isWeighted ? data.GetContinuousColumn(weightColumnName) :
+                                               data.GetContinuousColumns().cend();
+        if (isWeighted && weightColumn == data.GetContinuousColumns().cend())
+            {
+            throw std::runtime_error(
+                wxString::Format(_(L"'%s': continuous column not found."), weightColumnName)
+                    .ToUTF8());
+            }
+
+        // Each observation's weight (rounded), which is 1 if there is no weighting.
+        // Observations with a missing, negative, or overflowing weight are removed.
+        std::vector<size_t> weights(data.GetRowCount(), 1);
+        std::vector<bool> isRowIncluded(data.GetRowCount(), true);
+        size_t removedWeightCount{ 0 };
+        if (isWeighted)
+            {
+            // the largest weight that converts to a count without overflowing
+            constexpr auto MAX_WEIGHT{ static_cast<double>(std::numeric_limits<size_t>::max() /
+                                                           2) };
+            for (size_t i = 0; i < weights.size(); ++i)
+                {
+                const double weightValue{ weightColumn->GetValue(i) };
+                const double roundedWeight{ std::round(weightValue) };
+                if (!std::isfinite(weightValue) || weightValue < 0 || roundedWeight > MAX_WEIGHT)
+                    {
+                    isRowIncluded[i] = false;
+                    ++removedWeightCount;
+                    }
+                else
+                    {
+                    weights[i] = static_cast<size_t>(roundedWeight);
+                    }
+                }
+            }
 
         // the axes are only stored once both are built, so a missing column leaves no data
         AxisCategories rowAxis;
         AxisCategories columnAxis;
-        const auto rowPositions =
-            BuildAxis(data, rowColumnName, rowGroupColumnName, m_includeMissing, rowAxis);
+        const auto rowPositions = BuildAxis(data, rowColumnName, rowGroupColumnName,
+                                            m_includeMissing, isRowIncluded, rowAxis);
         // without a column variable, every observation is in the same column
         std::vector<std::optional<size_t>> columnPositions;
         if (columnColumnName.empty())
@@ -193,19 +235,20 @@ namespace Wisteria::Data
         else
             {
             columnPositions = BuildAxis(data, columnColumnName, columnGroupColumnName,
-                                        m_includeMissing, columnAxis);
+                                        m_includeMissing, isRowIncluded, columnAxis);
             }
         m_allRowAxis = std::move(rowAxis);
         m_allColumnAxis = std::move(columnAxis);
+        m_removedWeightCount = removedWeightCount;
 
-        // tally each combination
+        // tally each combination (removed observations have no row position)
         m_allCounts.assign(m_allRowAxis.m_categories.size(),
                            std::vector<size_t>(m_allColumnAxis.m_categories.size(), 0));
         for (size_t i = 0; i < rowPositions.size(); ++i)
             {
             if (rowPositions[i] && columnPositions[i])
                 {
-                ++m_allCounts[rowPositions[i].value()][columnPositions[i].value()];
+                m_allCounts[rowPositions[i].value()][columnPositions[i].value()] += weights[i];
                 }
             }
 
