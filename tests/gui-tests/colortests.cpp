@@ -1,6 +1,6 @@
+#include "../../src/base/colorbrewer.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include "../../src/base/colorbrewer.h"
 
 using namespace Wisteria;
 using namespace Wisteria::Colors;
@@ -26,6 +26,115 @@ TEST_CASE("CSS_HEX_TO_LONG", "[colorbrewer]")
     CHECK(ColorBrewer::CSS_HEX_TO_LONG("#G0B25F") == -1);
     }
 
+TEST_CASE("Contrast ratio", "[colorcontrast]")
+    {
+    using Catch::Matchers::WithinAbs;
+    const wxColour black{ 0, 0, 0 };
+    const wxColour white{ 255, 255, 255 };
+
+    SECTION("Extremes")
+        {
+        CHECK_THAT(ColorContrast::GetContrastRatio(black, white), WithinAbs(21.0, 0.01));
+        CHECK_THAT(ColorContrast::GetContrastRatio(white, white), WithinAbs(1.0, 0.01));
+        CHECK_THAT(ColorContrast::GetContrastRatio(black, black), WithinAbs(1.0, 0.01));
+        }
+
+    SECTION("Order does not matter")
+        {
+        const wxColour red{ 255, 0, 0 };
+        CHECK_THAT(ColorContrast::GetContrastRatio(red, white),
+                   WithinAbs(ColorContrast::GetContrastRatio(white, red), 0.0001));
+        }
+
+    SECTION("Primary colors")
+        {
+        // relative luminance of red is 0.2126 and blue is 0.0722
+        CHECK_THAT(ColorContrast::GetContrastRatio(wxColour{ 255, 0, 0 }, black),
+                   WithinAbs(5.25, 0.01));
+        CHECK_THAT(ColorContrast::GetContrastRatio(wxColour{ 255, 0, 0 }, white),
+                   WithinAbs(4.0, 0.01));
+        CHECK_THAT(ColorContrast::GetContrastRatio(wxColour{ 0, 0, 255 }, white),
+                   WithinAbs(8.59, 0.01));
+        CHECK_THAT(ColorContrast::GetContrastRatio(wxColour{ 0, 0, 255 }, black),
+                   WithinAbs(2.44, 0.01));
+        }
+    }
+
+TEST_CASE("Is low contrast", "[colorcontrast]")
+    {
+    const wxColour black{ 0, 0, 0 };
+    const wxColour white{ 255, 255, 255 };
+
+    SECTION("Opaque colors")
+        {
+        CHECK_FALSE(ColorContrast::IsLowContrast(black, white));
+        CHECK_FALSE(ColorContrast::IsLowContrast(white, black));
+        CHECK(ColorContrast::IsLowContrast(black, black));
+        // light gray on white (about 1.37:1)
+        CHECK(ColorContrast::IsLowContrast(wxColour{ 220, 220, 220 }, white));
+        // black on a dark slate (about 1.6:1)
+        CHECK(ColorContrast::IsLowContrast(black, wxColour{ 38, 52, 46 }));
+        }
+
+    SECTION("Custom minimum ratio")
+        {
+        // red on white is about 4.0:1
+        CHECK_FALSE(ColorContrast::IsLowContrast(wxColour{ 255, 0, 0 }, white, 3.0));
+        CHECK(ColorContrast::IsLowContrast(wxColour{ 255, 0, 0 }, white, 4.5));
+        }
+
+    SECTION("Transparent and invalid colors are never low contrast")
+        {
+        CHECK_FALSE(
+            ColorContrast::IsLowContrast(wxColour{ 255, 255, 255, wxALPHA_TRANSPARENT }, white));
+        CHECK_FALSE(ColorContrast::IsLowContrast(wxNullColour, white));
+        CHECK_FALSE(ColorContrast::IsLowContrast(black, wxNullColour));
+        }
+
+    SECTION("Translucent colors are blended over the background")
+        {
+        // half-transparent black on white is seen as (127, 127, 127), about 4.0:1
+        const wxColour halfBlack{ 0, 0, 0, 128 };
+        CHECK_FALSE(ColorContrast::IsLowContrast(halfBlack, white, 3.9));
+        CHECK(ColorContrast::IsLowContrast(halfBlack, white, 4.1));
+        CHECK(ColorContrast::IsLowContrast(halfBlack, white, 4.1) ==
+              ColorContrast::IsLowContrast(wxColour{ 127, 127, 127 }, white, 4.1));
+        // opaque black on white passes both
+        CHECK_FALSE(ColorContrast::IsLowContrast(black, white, 4.1));
+        // a faint color over the same color is low contrast
+        CHECK(ColorContrast::IsLowContrast(wxColour{ 255, 255, 255, 10 }, white));
+        }
+    }
+
+TEST_CASE("Black or white contrast", "[colorcontrast]")
+    {
+    const wxColour black{ 0, 0, 0 };
+    const wxColour white{ 255, 255, 255 };
+
+    SECTION("Picks whichever has the higher contrast ratio")
+        {
+        CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 255, 0, 0 }) == black);
+        CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 0, 0, 255 }) == white);
+        // perceived luminance calls this green dark,
+        // but black (about 9.3:1) contrasts better than white (about 2.3:1)
+        CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 0, 200, 0 }) == black);
+        CHECK(ColorContrast::BlackOrWhiteContrast(black) == white);
+        CHECK(ColorContrast::BlackOrWhiteContrast(white) == black);
+        // a dark slate
+        CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 38, 52, 46 }) == white);
+        }
+
+    SECTION("Transparent and nearly transparent colors are treated as light")
+        {
+        CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 0, 0, 0, wxALPHA_TRANSPARENT }) ==
+              black);
+        CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 0, 0, 0, 20 }) == black);
+        // the cutoff is an alpha of 32
+        CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 0, 0, 0, 32 }) == black);
+        CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 0, 0, 0, 33 }) == white);
+        }
+    }
+
 TEST_CASE("Data range", "[colorbrewer]")
     {
     std::vector<wxColour> colorSpectrum;
@@ -34,7 +143,9 @@ TEST_CASE("Data range", "[colorbrewer]")
     colorSpectrum.push_back(wxColour(255, 0, 0)); // blue
 
     std::vector<double> colNums;
-    colNums.push_back(50); colNums.push_back(1); colNums.push_back(25.5);
+    colNums.push_back(50);
+    colNums.push_back(1);
+    colNums.push_back(25.5);
     ColorBrewer cb;
     cb.SetColorScale(colorSpectrum.begin(), colorSpectrum.end());
     auto res = cb.BrewColors(colNums.begin(), colNums.end());
@@ -65,7 +176,8 @@ TEST_CASE("2 colors", "[colorbrewer]")
     ColorBrewer cb;
     cb.SetColorScale(colorSpectrum.begin(), colorSpectrum.end());
     // just for initializing the range
-    [[maybe_unused]] auto resu = cb.BrewColors(colNums.begin(), colNums.end());
+    [[maybe_unused]]
+    auto resu = cb.BrewColors(colNums.begin(), colNums.end());
     auto res = cb.BrewColor(50); // will yield red
     CHECK(255 == res.Red());
     CHECK(0 == res.Green());
@@ -84,17 +196,20 @@ TEST_CASE("2 colors", "[colorbrewer]")
 TEST_CASE("3 colors", "[colorbrewer]")
     {
     std::vector<wxColour> colorSpectrum;
-    colorSpectrum.push_back(wxColour(0, 0, 255)); // red
+    colorSpectrum.push_back(wxColour(0, 0, 255));   // red
     colorSpectrum.push_back(wxColour(0, 200, 240)); // greenish-blue
-    colorSpectrum.push_back(wxColour(255, 0, 0)); // blue
+    colorSpectrum.push_back(wxColour(255, 0, 0));   // blue
 
     std::vector<double> colNums;
-    colNums.push_back(50); colNums.push_back(25.5); colNums.push_back(1);
+    colNums.push_back(50);
+    colNums.push_back(25.5);
+    colNums.push_back(1);
 
     ColorBrewer cb;
     cb.SetColorScale(colorSpectrum.begin(), colorSpectrum.end());
     // just for initializing the range
-    [[maybe_unused]] auto resu = cb.BrewColors(colNums.begin(), colNums.end());
+    [[maybe_unused]]
+    auto resu = cb.BrewColors(colNums.begin(), colNums.end());
     auto res = cb.BrewColor(50); // will yield red
     CHECK(255 == res.Red());
     CHECK(0 == res.Green());

@@ -371,7 +371,7 @@ namespace Wisteria::Colors
         static bool IsDark(const wxColour& color)
             {
             wxASSERT_MSG(color.IsOk(), L"Invalid color passed to IsDark().");
-            return (color.IsOk() && color.Alpha() > 32 &&
+            return (color.IsOk() && color.Alpha() > MAX_TRANSLUCENT_ALPHA &&
                     color.GetLuminance() < math_constants::half);
             }
 
@@ -383,7 +383,8 @@ namespace Wisteria::Colors
         static bool IsVeryLight(const wxColour& color)
             {
             wxASSERT_MSG(color.IsOk(), L"Invalid color passed to IsVeryLight().");
-            return (color.IsOk() && color.Alpha() > 32 && color.GetLuminance() > 0.70);
+            return (color.IsOk() && color.Alpha() > MAX_TRANSLUCENT_ALPHA &&
+                    color.GetLuminance() > 0.70);
             }
 
         /// @brief Determines whether a color is light
@@ -459,8 +460,16 @@ namespace Wisteria::Colors
         [[nodiscard]]
         static wxColour BlackOrWhiteContrast(const wxColour& color)
             {
-            return (IsDark(color) ? ColorBrewer::GetColor(Color::White) :
-                                    ColorBrewer::GetColor(Color::Black));
+            wxASSERT_MSG(color.IsOk(), L"Invalid color passed to BlackOrWhiteContrast().");
+            const wxColour black{ ColorBrewer::GetColor(Color::Black) };
+            const wxColour white{ ColorBrewer::GetColor(Color::White) };
+            // a heavily translucent color mostly shows what is behind it, so treat it as light
+            if (!color.IsOk() || color.Alpha() <= MAX_TRANSLUCENT_ALPHA)
+                {
+                return black;
+                }
+            return (GetContrastRatio(white, color) > GetContrastRatio(black, color)) ? white :
+                                                                                       black;
             }
 
         /// @returns @c true if two colors' luminance values are close.
@@ -556,6 +565,9 @@ namespace Wisteria::Colors
         constexpr static double M_TOLERANCE{ math_constants::half };
         // sRGB channel values (0-1) at or below this are on the linear part of the curve
         constexpr static double SRGB_LINEAR_THRESHOLD{ 0.04045 };
+        // colors with an alpha at or below this are mostly see-through,
+        // so they are treated as light rather than dark
+        constexpr static int MAX_TRANSLUCENT_ALPHA{ 32 };
         };
 
     /// @brief Color schemes to use for grouped data.

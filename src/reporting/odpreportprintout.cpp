@@ -242,7 +242,8 @@ wxString Wisteria::ReportOdpExport::BuildTitleSlideXml(const OdpExportOptions& o
                               static_cast<unsigned char>((bgColor1.Green() + bgColor2.Green()) / 2),
                               static_cast<unsigned char>((bgColor1.Blue() + bgColor2.Blue()) / 2) };
     const wxColour titleColor{ !isThemed ? *wxBLACK :
-                               Colors::ColorContrast::IsDark(blendedBg) ?
+                               (Colors::ColorContrast::BlackOrWhiteContrast(blendedBg) ==
+                                Colors::ColorBrewer::GetColor(Colors::Color::White)) ?
                                            *wxWHITE :
                                            wxColour{ 0x20, 0x20, 0x20 } };
 

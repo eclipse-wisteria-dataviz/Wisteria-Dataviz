@@ -720,7 +720,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
         const wxColour contrastingLabelColor{ Colors::ColorContrast::BlackOrWhiteContrast(
             m_canvasBackgroundColor) };
 
-        const wxPen arrowPen{ Colors::ColorContrast::IsDark(m_canvasBackgroundColor) ?
+        const wxPen arrowPen{ (contrastingLabelColor ==
+                               Colors::ColorBrewer::GetColor(Colors::Color::White)) ?
                                   Colors::ColorBrewer::GetColor(Colors::Color::BlizzardBlue) :
                                   Colors::ColorBrewer::GetColor(Colors::Color::BondiBlue) };
 
