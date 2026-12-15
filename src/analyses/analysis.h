@@ -41,6 +41,11 @@ namespace Wisteria::Analyses
         std::set<size_t> m_totalRows;
         /// @brief The columns (by name) that are totals, which are shown highlighted.
         std::set<wxString> m_totalColumns;
+        /// @brief The continuous columns that are p-values.
+        /// @details A p-value too small to show with the precision is shown as being below
+        ///     the smallest value that can be shown (e.g., "< 0.0001").
+        ///     Significant p-values are followed by stars.
+        std::set<wxString> m_pValueColumns;
 
         /// @returns Whether a row's value in a column is a percentage (from 0 to 100).
         /// @param row The row's index.

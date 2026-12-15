@@ -14,6 +14,7 @@
 
 #include "../../base/colorbrewer.h"
 #include "../../data/dataset.h"
+#include "../../math/statistics.h"
 #include <cmath>
 #include <map>
 #include <memory>
@@ -283,6 +284,13 @@ namespace Wisteria::UI
             m_percentageColumns[contColIndex] = std::move(nonPercentageRows);
             }
 
+        /// @brief Shows a continuous column's values as p-values.
+        /// @details A value too small to show with the precision is shown as being below
+        ///     the smallest value that can be shown (e.g., "< 0.0001").
+        ///     Significant p-values are followed by stars.
+        /// @param contColIndex The zero-based index into the continuous columns.
+        void SetPValueColumn(const size_t contColIndex) { m_pValueColumns.insert(contColIndex); }
+
         /// @brief Shows rows (such as totals) with a highlighted background,
         ///     unless a cell has its own background color.
         /// @param rows The rows (by index) to highlight.
@@ -399,6 +407,19 @@ namespace Wisteria::UI
                 {
                 return {};
                 }
+            if (m_pValueColumns.contains(contIndex))
+                {
+                const double smallestShown{ std::pow(10.0, -m_precision) };
+                const wxString pValue{
+                    (val < smallestShown) ?
+                        wxString::Format(
+                            // TRANSLATORS: %s is the smallest p-value that can be shown
+                            _(L"< %s"), wxNumberFormatter::ToString(smallestShown, m_precision)) :
+                        wxNumberFormatter::ToString(val, m_precision)
+                };
+                const wxString stars{ statistics::significance_stars(val) };
+                return stars.empty() ? pValue : pValue + L" " + stars;
+                }
             auto formatted =
                 wxNumberFormatter::ToString(val, m_precision,
                                             wxNumberFormatter::Style::Style_WithThousandsSep |
@@ -467,6 +488,7 @@ namespace Wisteria::UI
         std::map<size_t, wxString> m_currencySymbols;
         // the percentage columns, and the rows in them that aren't percentages
         std::map<size_t, std::set<size_t>> m_percentageColumns;
+        std::set<size_t> m_pValueColumns;
         std::set<size_t> m_highlightedRows;
         std::set<size_t> m_highlightedColumns;
         std::vector<ColumnMapping> m_columnOrder;

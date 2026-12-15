@@ -36,6 +36,10 @@ wxGrid* AnalysisResultsWindow::CreateGrid(wxWindow* parent,
                 {
                 table->SetPercentageColumn(i, result.m_nonPercentageRows);
                 }
+            if (result.m_pValueColumns.contains(continuousColumns[i].GetName()))
+                {
+                table->SetPValueColumn(i);
+                }
             }
         }
     // the totals are highlighted

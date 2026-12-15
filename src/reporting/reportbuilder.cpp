@@ -9,8 +9,11 @@
 #include "reportbuilder.h"
 #include "../data/pivot.h"
 #include "../data/subset.h"
+#include "../math/statistics.h"
+#include <cmath>
 #include <format>
 #include <utility>
+#include <wx/numformatter.h>
 
 namespace Wisteria
     {
@@ -2660,6 +2663,27 @@ namespace Wisteria
                 {
                 auto& cell = transpose ? table.GetCell(col, row + 1) : table.GetCell(row + 1, col);
                 const double value{ continuousCol->GetValue(row) };
+                // A p-value too small for the precision is shown as below the smallest one shown.
+                // Significant p-values are followed by stars.
+                if (precision.has_value() && std::isfinite(value) &&
+                    result.m_pValueColumns.contains(columns[col]))
+                    {
+                    const double smallestShown{ std::pow(10.0, -precision.value()) };
+                    const wxString stars{ statistics::significance_stars(value) };
+                    if (value < smallestShown || !stars.empty())
+                        {
+                        const wxString pValue{
+                            (value < smallestShown) ?
+                                wxString::Format(
+                                    // TRANSLATORS: %s is the smallest p-value that can be shown
+                                    _(L"< %s"),
+                                    wxNumberFormatter::ToString(smallestShown, precision.value())) :
+                                wxNumberFormatter::ToString(value, precision.value())
+                        };
+                        cell.SetValue(stars.empty() ? pValue : pValue + L" " + stars);
+                        continue;
+                        }
+                    }
                 if (result.IsPercentage(row, columns[col]))
                     {
                     cell.SetValue(value / PERCENT_TO_FRACTION);
