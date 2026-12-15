@@ -890,14 +890,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
                 title.SetFontBackgroundColor(contrastingColor);
                 }
             }
-        else if (title.GetFontColor().IsOk() && !title.GetFontColor().IsTransparent() &&
-                 title.GetFontColor() == GetContrastColor())
+        else if (Colors::ColorContrast::IsLowContrast(title.GetFontColor(), GetContrastColor()))
             {
             title.SetFontColor(contrastingColor);
             }
-        if (title.GetHeaderInfo().IsEnabled() && title.GetHeaderInfo().GetFontColor().IsOk() &&
-            !title.GetHeaderInfo().GetFontColor().IsTransparent() &&
-            title.GetHeaderInfo().GetFontColor() == GetContrastColor() &&
+        if (title.GetHeaderInfo().IsEnabled() &&
+            Colors::ColorContrast::IsLowContrast(title.GetHeaderInfo().GetFontColor(),
+                                                 GetContrastColor()) &&
             // if a font background color is valid, then don't adjust the font color
             !(title.GetFontBackgroundColor().IsOk() &&
               !title.GetFontBackgroundColor().IsTransparent()))

@@ -4855,7 +4855,8 @@ namespace Wisteria::GraphItems
         {
         const wxColour contrastingColor{ Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
             bkColor) };
-        if (GetAxisLinePen().IsOk() && GetAxisLinePen().GetColour() == bkColor)
+        if (GetAxisLinePen().IsOk() &&
+            Colors::ColorContrast::IsLowContrast(GetAxisLinePen().GetColour(), bkColor))
             {
             GetAxisLinePen().SetColour(contrastingColor);
             }
@@ -4863,36 +4864,36 @@ namespace Wisteria::GraphItems
             {
             return;
             }
-        if (GetFontColor().IsOk() && GetFontColor() == bkColor)
+        if (Colors::ColorContrast::IsLowContrast(GetFontColor(), bkColor))
             {
             SetFontColor(contrastingColor);
             }
-        if (GetTitle().GetFontColor().IsOk() && GetTitle().GetFontColor() == bkColor)
+        if (Colors::ColorContrast::IsLowContrast(GetTitle().GetFontColor(), bkColor))
             {
             GetTitle().SetFontColor(contrastingColor);
             }
-        if (GetHeader().GetFontColor().IsOk() && GetHeader().GetFontColor() == bkColor)
+        if (Colors::ColorContrast::IsLowContrast(GetHeader().GetFontColor(), bkColor))
             {
             GetHeader().SetFontColor(contrastingColor);
             }
-        if (GetFooter().GetFontColor().IsOk() && GetFooter().GetFontColor() == bkColor)
+        if (Colors::ColorContrast::IsLowContrast(GetFooter().GetFontColor(), bkColor))
             {
             GetFooter().SetFontColor(contrastingColor);
             }
 
         for (auto& bracket : GetBrackets())
             {
-            if (bracket.GetLinePen().IsOk() && bracket.GetLinePen().GetColour() == bkColor)
+            if (bracket.GetLinePen().IsOk() &&
+                Colors::ColorContrast::IsLowContrast(bracket.GetLinePen().GetColour(), bkColor))
                 {
                 bracket.GetLinePen().SetColour(contrastingColor);
                 }
             if (bracket.GetLabel().GetFontBackgroundColor().IsOk() &&
                 bracket.GetLabel().GetFontBackgroundColor().GetAlpha() > 0)
                 {
-                break;
+                continue;
                 }
-            if (bracket.GetLabel().GetFontColor().IsOk() &&
-                bracket.GetLabel().GetFontColor() == bkColor)
+            if (Colors::ColorContrast::IsLowContrast(bracket.GetLabel().GetFontColor(), bkColor))
                 {
                 bracket.GetLabel().SetFontColor(contrastingColor);
                 }

@@ -14,6 +14,8 @@
 
 #include "../math/statistics.h"
 #include "colors.h"
+#include <algorithm>
+#include <cmath>
 #include <concepts>
 #include <initializer_list>
 #include <vector>
@@ -478,6 +480,63 @@ namespace Wisteria::Colors
                         std::clamp(delta, math_constants::empty, math_constants::full));
             }
 
+        /// @returns The WCAG 2 relative luminance of a color (0.0 to 1.0).
+        /// @param color The color to measure.
+        /// @details References https://www.w3.org/TR/WCAG22/#dfn-relative-luminance.
+        [[nodiscard]]
+        static double GetRelativeLuminance(const wxColour& color)
+            {
+            const auto linearize = [](const unsigned char channel)
+            {
+                const double value{ channel / 255.0 };
+                return (value <= SRGB_LINEAR_THRESHOLD) ? value / 12.92 :
+                                                          std::pow((value + 0.055) / 1.055, 2.4);
+            };
+            return (0.2126 * linearize(color.Red())) + (0.7152 * linearize(color.Green())) +
+                   (0.0722 * linearize(color.Blue()));
+            }
+
+        /// @returns The WCAG 2 contrast ratio between two colors (1.0 to 21.0).
+        /// @param color1 The first color.
+        /// @param color2 The second color.
+        [[nodiscard]]
+        static double GetContrastRatio(const wxColour& color1, const wxColour& color2)
+            {
+            const auto [darker, lighter] =
+                std::minmax(GetRelativeLuminance(color1), GetRelativeLuminance(color2));
+            return safe_divide<double>(lighter + 0.05, darker + 0.05);
+            }
+
+        /// @returns @c true if @p foreground has too little contrast against @p background
+        ///     to be readable (i.e., a contrast ratio below @p minimumRatio).
+        /// @param foreground The color drawn on top (e.g., a font color).
+        /// @param background The background color.
+        /// @param minimumRatio The lowest acceptable contrast ratio.
+        ///     The default is 3:1, the WCAG 2 minimum for large text and graphics.
+        /// @note A translucent @p foreground is scored as it appears blended
+        ///     over @p background.\n
+        ///     Returns @c false if either color is invalid or if @p foreground is transparent.
+        [[nodiscard]]
+        static bool IsLowContrast(const wxColour& foreground, const wxColour& background,
+                                  const double minimumRatio = 3.0)
+            {
+            if (!foreground.IsOk() || !background.IsOk() ||
+                foreground.Alpha() == wxALPHA_TRANSPARENT)
+                {
+                return false;
+                }
+            const double opacity{ foreground.Alpha() / 255.0 };
+            const auto blend = [opacity](const unsigned char front, const unsigned char back)
+            {
+                return static_cast<unsigned char>(
+                    std::lround((front * opacity) + (back * (1.0 - opacity))));
+            };
+            const wxColour shownColor{ blend(foreground.Red(), background.Red()),
+                                       blend(foreground.Green(), background.Green()),
+                                       blend(foreground.Blue(), background.Blue()) };
+            return GetContrastRatio(shownColor, background) < minimumRatio;
+            }
+
         /// @brief Shades or tints a color if close to another color (e.g., a background color).
         /// @param mainColor The color to adjust (if necessary).
         /// @param secondaryColor The base color to compare against.
@@ -495,6 +554,8 @@ namespace Wisteria::Colors
       private:
         wxColour m_baseColor{ ColorBrewer::GetColor(Color::White) };
         constexpr static double M_TOLERANCE{ math_constants::half };
+        // sRGB channel values (0-1) at or below this are on the linear part of the curve
+        constexpr static double SRGB_LINEAR_THRESHOLD{ 0.04045 };
         };
 
     /// @brief Color schemes to use for grouped data.

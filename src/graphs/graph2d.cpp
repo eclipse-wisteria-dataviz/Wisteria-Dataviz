@@ -16,35 +16,39 @@ namespace Wisteria::Graphs
     //----------------------------------------------------------------
     void Graph2D::ContrastColors()
         {
-        GetLeftYAxis().ContrastAgainstColor(GetPlotOrCanvasColor());
-        GetBottomXAxis().ContrastAgainstColor(GetPlotOrCanvasColor());
-        GetRightYAxis().ContrastAgainstColor(GetPlotOrCanvasColor());
-        GetTopXAxis().ContrastAgainstColor(GetPlotOrCanvasColor());
+        // the axes, title, subtitle, and caption are drawn outside the plot area,
+        // so they are contrasted against the canvas
+        const wxColour labelBackground{ (GetCanvas() != nullptr) ? GetCanvas()->GetContrastColor() :
+                                                                   GetPlotOrCanvasColor() };
+
+        GetLeftYAxis().ContrastAgainstColor(labelBackground);
+        GetBottomXAxis().ContrastAgainstColor(labelBackground);
+        GetRightYAxis().ContrastAgainstColor(labelBackground);
+        GetTopXAxis().ContrastAgainstColor(labelBackground);
 
         const wxColour contrastingColor{ Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
-            GetPlotOrCanvasColor()) };
+            labelBackground) };
 
-        const auto adjustLabel = [this, &contrastingColor](GraphItems::Label& label)
+        const auto adjustLabel = [&labelBackground, &contrastingColor](GraphItems::Label& label)
         {
-            // contrast a label if its font color (or background color, if in use)
-            // is the same as the background
+            // contrast a label if its background color (if in use) is the same as the
+            // background, or if its font color is hard to read against the background
             if (label.GetFontBackgroundColor().IsOk() &&
                 !label.GetFontBackgroundColor().IsTransparent())
                 {
-                if (label.GetFontBackgroundColor() == GetPlotOrCanvasColor())
+                if (label.GetFontBackgroundColor() == labelBackground)
                     {
                     label.SetFontBackgroundColor(contrastingColor);
                     }
                 }
-            else if (label.GetFontColor().IsOk() && !label.GetFontColor().IsTransparent() &&
-                     label.GetFontColor() == GetPlotOrCanvasColor())
+            else if (Colors::ColorContrast::IsLowContrast(label.GetFontColor(), labelBackground))
                 {
                 label.SetFontColor(contrastingColor);
                 }
 
-            if (label.GetHeaderInfo().IsEnabled() && label.GetHeaderInfo().GetFontColor().IsOk() &&
-                !label.GetHeaderInfo().GetFontColor().IsTransparent() &&
-                label.GetHeaderInfo().GetFontColor() == GetPlotOrCanvasColor() &&
+            if (label.GetHeaderInfo().IsEnabled() &&
+                Colors::ColorContrast::IsLowContrast(label.GetHeaderInfo().GetFontColor(),
+                                                     labelBackground) &&
                 // if a font background color is valid, then don't adjust the font color
                 !(label.GetFontBackgroundColor().IsOk() &&
                   !label.GetFontBackgroundColor().IsTransparent()))
@@ -59,7 +63,7 @@ namespace Wisteria::Graphs
 
         for (auto& customAxis : GetCustomAxes())
             {
-            customAxis.ContrastAgainstColor(GetPlotOrCanvasColor());
+            customAxis.ContrastAgainstColor(labelBackground);
             }
         }
 
