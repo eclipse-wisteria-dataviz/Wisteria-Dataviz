@@ -1106,6 +1106,194 @@ namespace statistics
         return solution;
         }
 
+    /** @brief Calculates the generalized Cochran–Mantel–Haenszel statistic
+            (general association) of contingency tables stratified by a third variable.
+        @param strata The observed counts of each stratum, indexed by stratum, row,
+            and then column. Every stratum has the same rows and columns.
+        @returns The statistic, or NaN if:
+            - there are fewer than two rows or columns
+            - the strata are different sizes, or have rows of different lengths
+            - a count is negative or not finite
+            - no stratum has at least two observations
+            - or a row or column has no observations in any stratum
+            Strata with fewer than two observations are skipped.\n
+            The degrees of freedom are (rows - 1) × (columns - 1).
+            With two rows and two columns, this is the Mantel–Haenszel chi-square
+            (without a continuity correction).
+        @par Citations:
+            Landis, J. Richard, Eugene R. Heyman, and Gary G. Koch.
+            "Average Partial Association in Three-Way Contingency Tables: A Review and
+            Discussion of Alternative Tests." *International Statistical Review*,
+            vol. 46, no. 3, 1978, pp. 237–254.
+
+            Mantel, Nathan, and William Haenszel. "Statistical Aspects of the Analysis of
+            Data from Retrospective Studies of Disease." *Journal of the National Cancer
+            Institute*, vol. 22, no. 4, 1959, pp. 719–748.*/
+    [[nodiscard]]
+    inline double
+    cochran_mantel_haenszel(const std::vector<std::vector<std::vector<double>>>& strata)
+        {
+        if (strata.empty() || strata.front().size() < 2 || strata.front().front().size() < 2)
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        const size_t rowCount{ strata.front().size() };
+        const size_t columnCount{ strata.front().front().size() };
+        // the last row and column are left out, because the totals determine them
+        const size_t freeRows{ rowCount - 1 };
+        const size_t freeColumns{ columnCount - 1 };
+        const size_t cellCount{ freeRows * freeColumns };
+
+        // the observed minus the expected counts, and their covariance,
+        // summed over the strata
+        std::vector<double> differences(cellCount, 0.0);
+        std::vector<std::vector<double>> covariance(cellCount, std::vector<double>(cellCount, 0.0));
+        // each row's and column's total over the strata that are used
+        std::vector<double> allRowTotals(rowCount, 0.0);
+        std::vector<double> allColumnTotals(columnCount, 0.0);
+        for (const auto& table : strata)
+            {
+            if (table.size() != rowCount)
+                {
+                return std::numeric_limits<double>::quiet_NaN();
+                }
+            std::vector<double> rowTotals(rowCount, 0.0);
+            std::vector<double> columnTotals(columnCount, 0.0);
+            double total{ 0 };
+            for (size_t row = 0; row < rowCount; ++row)
+                {
+                if (table[row].size() != columnCount)
+                    {
+                    return std::numeric_limits<double>::quiet_NaN();
+                    }
+                for (size_t col = 0; col < columnCount; ++col)
+                    {
+                    const double count{ table[row][col] };
+                    if (!std::isfinite(count) || count < 0)
+                        {
+                        return std::numeric_limits<double>::quiet_NaN();
+                        }
+                    rowTotals[row] += count;
+                    columnTotals[col] += count;
+                    total += count;
+                    }
+                }
+            if (total < 2)
+                {
+                continue;
+                }
+            for (size_t row = 0; row < rowCount; ++row)
+                {
+                allRowTotals[row] += rowTotals[row];
+                }
+            for (size_t col = 0; col < columnCount; ++col)
+                {
+                allColumnTotals[col] += columnTotals[col];
+                }
+
+            for (size_t row = 0; row < freeRows; ++row)
+                {
+                for (size_t col = 0; col < freeColumns; ++col)
+                    {
+                    differences[(row * freeColumns) + col] +=
+                        table[row][col] -
+                        safe_divide<double>(rowTotals[row] * columnTotals[col], total);
+                    }
+                }
+
+            const double scale{ total * total * (total - 1) };
+            for (size_t row = 0; row < freeRows; ++row)
+                {
+                for (size_t otherRow = 0; otherRow < freeRows; ++otherRow)
+                    {
+                    const double rowTerm{ ((row == otherRow) ? total * rowTotals[row] : 0.0) -
+                                          (rowTotals[row] * rowTotals[otherRow]) };
+                    for (size_t col = 0; col < freeColumns; ++col)
+                        {
+                        for (size_t otherCol = 0; otherCol < freeColumns; ++otherCol)
+                            {
+                            const double columnTerm{
+                                ((col == otherCol) ? total * columnTotals[col] : 0.0) -
+                                (columnTotals[col] * columnTotals[otherCol])
+                            };
+                            covariance[(row * freeColumns) + col]
+                                      [(otherRow * freeColumns) + otherCol] +=
+                                safe_divide<double>(rowTerm * columnTerm, scale);
+                            }
+                        }
+                    }
+                }
+            }
+        // a row or column with no observations (or no usable strata) makes the
+        // covariance singular
+        const auto isEmpty = [](const double marginalTotal) { return marginalTotal <= 0; };
+        if (std::ranges::any_of(allRowTotals, isEmpty) ||
+            std::ranges::any_of(allColumnTotals, isEmpty))
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+
+        // the statistic is transpose(differences) * covariance^-1 * differences
+        const auto solution = solve_linear_system(covariance, differences);
+        if (solution.empty())
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        return std::max(0.0, std::inner_product(differences.cbegin(), differences.cend(),
+                                                solution.cbegin(), 0.0));
+        }
+
+    /** @brief Calculates the Mantel–Haenszel common odds ratio of 2×2 tables
+            stratified by a third variable.
+        @param strata The observed counts of each stratum, indexed by stratum, row,
+            and then column.
+        @returns The sum of (a × d / n) divided by the sum of (b × c / n) over the strata,
+            where a and b are a stratum's first row, c and d are its second row,
+            and n is its total.\n
+            NaN if:
+            - a stratum isn't two rows by two columns
+            - a count is negative or not finite
+            - or the sum of (b × c / n) is zero
+            Strata with fewer than two observations are skipped.
+        @par Citations:
+            Mantel, Nathan, and William Haenszel. "Statistical Aspects of the Analysis of
+            Data from Retrospective Studies of Disease." *Journal of the National Cancer
+            Institute*, vol. 22, no. 4, 1959, pp. 719–748.*/
+    [[nodiscard]]
+    inline double
+    mantel_haenszel_odds_ratio(const std::vector<std::vector<std::vector<double>>>& strata)
+        {
+        double numerator{ 0 };
+        double denominator{ 0 };
+        for (const auto& table : strata)
+            {
+            if (table.size() != 2 || table[0].size() != 2 || table[1].size() != 2)
+                {
+                return std::numeric_limits<double>::quiet_NaN();
+                }
+            double total{ 0 };
+            for (const auto& row : table)
+                {
+                for (const auto count : row)
+                    {
+                    if (!std::isfinite(count) || count < 0)
+                        {
+                        return std::numeric_limits<double>::quiet_NaN();
+                        }
+                    total += count;
+                    }
+                }
+            if (total < 2)
+                {
+                continue;
+                }
+            numerator += safe_divide<double>(table[0][0] * table[1][1], total);
+            denominator += safe_divide<double>(table[0][1] * table[1][0], total);
+            }
+        return (denominator > 0) ? safe_divide<double>(numerator, denominator) :
+                                   std::numeric_limits<double>::quiet_NaN();
+        }
+
     /** @brief Calculates the quantile (inverse CDF) for a t-distribution.
         @details Uses Newton-Raphson iteration to find the t-value corresponding
             to a given probability. This is useful for computing critical values

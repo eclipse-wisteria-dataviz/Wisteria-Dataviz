@@ -1729,6 +1729,142 @@ TEST_CASE("solve_linear_system", "[stats][linear]")
                   .empty());
         }
     }
+
+// ---------------- Cochran–Mantel–Haenszel tests ----------------
+/*
+# prints the Mantel-Haenszel test of a rows x columns x strata array
+report <- function(label, tab) {
+    test <- mantelhaen.test(tab, correct = FALSE)
+    cat("====", label, "====\n")
+    print(sprintf("CMH     = %.17g", test$statistic))
+    print(sprintf("df      = %d", as.integer(test$parameter)))
+    print(sprintf("p       = %.17g", test$p.value))
+    if (!is.null(test$estimate)) {
+        print(sprintf("MH OR   = %.17g", test$estimate))
+    }
+}
+
+# Face-to-Face, Hybrid, Online (rows) by Fail, Pass (columns), for each term
+# array() fills by column, so each term is the Fail counts of the 3 rows,
+# then their Pass counts
+passRates <- array(c(10,  5, 11, 53, 18, 25,   # Fall 2023
+                      9,  6, 13, 51, 20, 26,   # Spring 2024
+                     10,  4, 19, 53, 17, 45,   # Fall 2024
+                      5,  6, 15, 29, 22, 27),  # Spring 2025
+                   dim = c(3, 2, 4))
+report("pass rates by term", passRates)
+
+# only Face-to-Face and Online
+report("2x2 pass rates by term", passRates[c(1, 3), , ])
+
+# 3x3 tables in 2 strata
+report("3x3x2", array(c(5, 4, 1, 3, 6, 2, 2, 3, 7,
+                        8, 3, 2, 2, 5, 3, 1, 4, 9),
+                      dim = c(3, 3, 2)))
+*/
+
+// each test case below is one "====" block of the R output, with its values in the same order
+
+TEST_CASE("Cochran-Mantel-Haenszel: pass rates by term", "[stats][contingency][cmh]")
+    {
+    // Face-to-Face, Hybrid, Online (rows) by Fail, Pass (columns), for each term
+    const std::vector<std::vector<std::vector<double>>> strata{
+        { { 10, 53 }, { 5, 18 }, { 11, 25 } }, // Fall 2023
+        { { 9, 51 }, { 6, 20 }, { 13, 26 } },  // Spring 2024
+        { { 10, 53 }, { 4, 17 }, { 19, 45 } }, // Fall 2024
+        { { 5, 29 }, { 6, 22 }, { 15, 27 } }   // Spring 2025
+    };
+    // CMH
+    const double cmh{ cochran_mantel_haenszel(strata) };
+    CHECK_THAT(cmh, WithinRel(15.366356829700901, 1e-12));
+    // df = 2, p
+    CHECK_THAT(chi_square_p_value(cmh, 2), WithinRel(0.00046050888194185629, 1e-10));
+    // only for 2x2 tables
+    CHECK(std::isnan(mantel_haenszel_odds_ratio(strata)));
+    }
+
+TEST_CASE("Cochran-Mantel-Haenszel: 2x2 pass rates by term", "[stats][contingency][cmh]")
+    {
+    // Face-to-Face, Online (rows) by Fail, Pass (columns), for each term
+    const std::vector<std::vector<std::vector<double>>> strata{
+        { { 10, 53 }, { 11, 25 } }, // Fall 2023
+        { { 9, 51 }, { 13, 26 } },  // Spring 2024
+        { { 10, 53 }, { 19, 45 } }, // Fall 2024
+        { { 5, 29 }, { 15, 27 } }   // Spring 2025
+    };
+    // CMH
+    const double cmh{ cochran_mantel_haenszel(strata) };
+    CHECK_THAT(cmh, WithinRel(14.831881588490468, 1e-12));
+    // df = 1, p
+    CHECK_THAT(chi_square_p_value(cmh, 1), WithinRel(0.00011753172190792367, 1e-10));
+    // MH OR
+    CHECK_THAT(mantel_haenszel_odds_ratio(strata), WithinRel(0.38906351487686719, 1e-12));
+    }
+
+TEST_CASE("Cochran-Mantel-Haenszel: 3x3x2", "[stats][contingency][cmh]")
+    {
+    const std::vector<std::vector<std::vector<double>>> strata{
+        { { 5, 3, 2 }, { 4, 6, 3 }, { 1, 2, 7 } }, { { 8, 2, 1 }, { 3, 5, 4 }, { 2, 3, 9 } }
+    };
+    // CMH
+    const double cmh{ cochran_mantel_haenszel(strata) };
+    CHECK_THAT(cmh, WithinRel(19.704536120889863, 1e-12));
+    // df = 4, p
+    CHECK_THAT(chi_square_p_value(cmh, 4), WithinRel(0.00057112985093135009, 1e-10));
+
+    SECTION("Strata with fewer than two observations are skipped")
+        {
+        auto withSmallStrata{ strata };
+        withSmallStrata.push_back({ { 1, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } });
+        withSmallStrata.push_back({ { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } });
+        CHECK_THAT(cochran_mantel_haenszel(withSmallStrata), WithinRel(cmh, 1e-12));
+        }
+    }
+
+TEST_CASE("Cochran-Mantel-Haenszel invalid strata", "[stats][contingency][cmh]")
+    {
+    // no strata
+    CHECK(std::isnan(cochran_mantel_haenszel({})));
+    // fewer than two rows or columns
+    CHECK(std::isnan(cochran_mantel_haenszel({ { { 1, 2 } } })));
+    CHECK(std::isnan(cochran_mantel_haenszel({ { { 1 }, { 2 } } })));
+    // strata of different sizes, or ragged rows
+    CHECK(std::isnan(
+        cochran_mantel_haenszel({ { { 1, 2 }, { 3, 4 } }, { { 1, 2 }, { 3, 4 }, { 5, 6 } } })));
+    CHECK(std::isnan(cochran_mantel_haenszel({ { { 1, 2 }, { 3, 4 } }, { { 1, 2 }, { 3 } } })));
+    // negative or non-finite counts
+    CHECK(std::isnan(cochran_mantel_haenszel({ { { 1, -2 }, { 3, 4 } } })));
+    CHECK(std::isnan(cochran_mantel_haenszel({ { { 1, std::numeric_limits<double>::quiet_NaN() }, { 3, 4 } } })));
+    // no stratum with at least two observations
+    CHECK(std::isnan(cochran_mantel_haenszel({ { { 1, 0 }, { 0, 0 } }, { { 0, 0 }, { 0, 0 } } })));
+    // a row or a column with no observations in any stratum
+    CHECK(std::isnan(cochran_mantel_haenszel(
+        { { { 5, 3, 2 }, { 4, 6, 3 }, { 0, 0, 0 } }, { { 8, 2, 1 }, { 3, 5, 4 }, { 0, 0, 0 } } })));
+    CHECK(std::isnan(cochran_mantel_haenszel(
+        { { { 5, 3, 0 }, { 4, 6, 0 }, { 1, 2, 0 } }, { { 8, 2, 0 }, { 3, 5, 0 }, { 2, 3, 0 } } })));
+    CHECK(std::isnan(cochran_mantel_haenszel(
+        { { { 0, 0, 0 }, { 4, 6, 3 }, { 1, 2, 7 } }, { { 0, 0, 0 }, { 3, 5, 4 }, { 2, 3, 9 } } })));
+    CHECK(std::isnan(cochran_mantel_haenszel(
+        { { { 0, 3, 2 }, { 0, 6, 3 }, { 0, 2, 7 } }, { { 0, 2, 1 }, { 0, 5, 4 }, { 0, 3, 9 } } })));
+    }
+
+TEST_CASE("Mantel-Haenszel odds ratio invalid strata", "[stats][contingency][cmh]")
+    {
+    // no strata
+    CHECK(std::isnan(mantel_haenszel_odds_ratio({})));
+    // not 2x2
+    CHECK(std::isnan(mantel_haenszel_odds_ratio({ { { 1, 2, 3 }, { 4, 5, 6 } } })));
+    CHECK(std::isnan(mantel_haenszel_odds_ratio({ { { 1, 2 }, { 3 } } })));
+    // negative or non-finite counts
+    CHECK(std::isnan(mantel_haenszel_odds_ratio({ { { 1, -2 }, { 3, 4 } } })));
+    CHECK(std::isnan(mantel_haenszel_odds_ratio({ { { 1, 2 }, { std::numeric_limits<double>::quiet_NaN(), 4 } } })));
+    // no discordant cells (b × c is zero in every stratum)
+    CHECK(std::isnan(mantel_haenszel_odds_ratio({ { { 5, 0 }, { 3, 4 } } })));
+    // (2 × 2 / 6) / (1 × 1 / 6), and a stratum with one observation adds nothing
+    CHECK_THAT(mantel_haenszel_odds_ratio({ { { 2, 1 }, { 1, 2 } }, { { 0, 1 }, { 0, 0 } } }),
+               WithinRel(4.0, 1e-12));
+    }
+
 // ---------------- t_distribution_quantile tests ----------------
 // Reference: Standard t-distribution tables and R's qt() function
 // R verification: qt(0.975, 10) = 2.228139, qt(0.95, 10) = 1.812461
