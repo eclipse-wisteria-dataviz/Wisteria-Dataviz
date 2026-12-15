@@ -218,7 +218,7 @@ namespace Wisteria::UI
     //-------------------------------------------
     void InsertCommonAxisDlg::CopyAxisSettings(const GraphItems::Axis& src, GraphItems::Axis& dest)
         {
-        dest.GetAxisLinePen() = src.GetAxisLinePen();
+        dest.SetAxisLinePen(src.GetUserAxisLinePen());
         dest.SetCapStyle(src.GetCapStyle());
         dest.Reverse(src.IsReversed());
         dest.GetGridlinePen() = src.GetGridlinePen();

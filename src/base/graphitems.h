@@ -238,6 +238,99 @@ namespace Wisteria
     /// @brief Base items that can be drawn on a plot or canvas, such as Label, Axis, Image, etc.
     namespace GraphItems
         {
+        /// @brief Remembers a color that was replaced to contrast against a background,
+        ///     so that the original color can be restored.
+        class ContrastedColor
+            {
+          public:
+            /** @brief Replaces @p color with @p newColor, remembering the original.
+                @param[in,out] color The color to replace.
+                @param newColor The color to replace it with.*/
+            void Adjust(wxColour& color, const wxColour& newColor)
+                {
+                // keep the true original if this color was already adjusted
+                if (!IsAdjusted(color))
+                    {
+                    m_original = color;
+                    }
+                m_adjusted = newColor;
+                color = newColor;
+                }
+
+            /** @brief Replaces @p pen's color with @p newColor, remembering the original.
+                @param[in,out] pen The pen to change.
+                @param newColor The color to use.*/
+            void Adjust(wxPen& pen, const wxColour& newColor)
+                {
+                wxColour color{ pen.GetColour() };
+                Adjust(color, newColor);
+                pen.SetColour(color);
+                }
+
+            /** @brief Puts back the original color, unless @p color was changed
+                    since it was adjusted.
+                @param[in,out] color The color to restore.*/
+            void Restore(wxColour& color)
+                {
+                if (IsAdjusted(color))
+                    {
+                    color = m_original;
+                    }
+                Reset();
+                }
+
+            /** @brief Puts back the original color of @p pen, unless it was changed
+                    since it was adjusted.
+                @param[in,out] pen The pen to restore.*/
+            void Restore(wxPen& pen)
+                {
+                if (pen.IsOk() && IsAdjusted(pen.GetColour()))
+                    {
+                    pen.SetColour(m_original);
+                    }
+                Reset();
+                }
+
+            /// @param color The current color.
+            /// @returns The original color if @p color is still the adjusted one,
+            ///     or @p color if not.
+            [[nodiscard]]
+            const wxColour& GetOriginal(const wxColour& color) const noexcept
+                {
+                return IsAdjusted(color) ? m_original : color;
+                }
+
+            /// @param pen The current pen.
+            /// @returns @p pen with its original color, if it is still the adjusted one.
+            [[nodiscard]]
+            wxPen GetOriginal(const wxPen& pen) const
+                {
+                wxPen originalPen{ pen };
+                if (pen.IsOk() && IsAdjusted(pen.GetColour()))
+                    {
+                    originalPen.SetColour(m_original);
+                    }
+                return originalPen;
+                }
+
+            /// @brief Forgets the original color.
+            void Reset()
+                {
+                m_original = wxNullColour;
+                m_adjusted = wxNullColour;
+                }
+
+          private:
+            [[nodiscard]]
+            bool IsAdjusted(const wxColour& color) const noexcept
+                {
+                return m_adjusted.IsOk() && color == m_adjusted;
+                }
+
+            wxColour m_original;
+            wxColour m_adjusted;
+            };
+
         /// @brief Options for setting and customizing the top line of a label as its header.
         class HeaderInfo
             {
@@ -287,10 +380,31 @@ namespace Wisteria
             /** @brief Specifies the font color for the top line of the label.
                 @param fontColor The font color for the top line.
                 @returns A self reference.*/
-            HeaderInfo& FontColor(const wxColour& fontColor) noexcept
+            HeaderInfo& FontColor(const wxColour& fontColor)
                 {
                 m_fontColor = fontColor;
+                m_fontColorContrast.Reset();
                 return *this;
+                }
+
+            /** @brief Changes the font color to contrast against a background,
+                    remembering the original color.
+                @param fontColor The contrasting font color.
+                @sa RestoreContrastedFontColor(), GetUserFontColor().*/
+            void ContrastFontColor(const wxColour& fontColor)
+                {
+                m_fontColorContrast.Adjust(m_fontColor, fontColor);
+                }
+
+            /// @brief Puts back the font color that ContrastFontColor() replaced.
+            void RestoreContrastedFontColor() { m_fontColorContrast.Restore(m_fontColor); }
+
+            /// @returns The font color, as set by the client
+            ///     (i.e., before any contrasting against a background).
+            [[nodiscard]]
+            const wxColour& GetUserFontColor() const noexcept
+                {
+                return m_fontColorContrast.GetOriginal(m_fontColor);
                 }
 
             /** @brief Specifies the font for the top line of the label.
@@ -339,6 +453,7 @@ namespace Wisteria
             bool m_enabled{ false };
             wxFont m_font{ wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT) };
             wxColour m_fontColor{ 0, 0, 0 };
+            ContrastedColor m_fontColorContrast;
             double m_relativeScaling{ 1.0 };
             };
 
@@ -925,6 +1040,10 @@ namespace Wisteria
             };
             wxColour m_textColor{ 0, 0, 0 };
             wxColour m_textBgColor{ wxNullColour };
+            // the colors that m_textColor and m_textBgColor replaced
+            // when contrasting against a background
+            ContrastedColor m_textColorContrast;
+            ContrastedColor m_textBgColorContrast;
             wxString m_text;
             LabelStyle m_labelStyle{ LabelStyle::NoLabelStyle };
             wxFont m_font{ wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT) };
@@ -1300,7 +1419,25 @@ namespace Wisteria
                 if (color.IsOk())
                     {
                     m_itemInfo.m_textColor = color;
+                    m_itemInfo.m_textColorContrast.Reset();
                     }
+                }
+
+            /** @brief Changes the text color to contrast against a background,
+                    remembering the original color.
+                @param color The contrasting text color.
+                @sa RestoreContrastedColors(), GetUserFontColor().*/
+            void ContrastFontColor(const wxColour& color)
+                {
+                m_itemInfo.m_textColorContrast.Adjust(m_itemInfo.m_textColor, color);
+                }
+
+            /// @returns The text color, as set by the client
+            ///     (i.e., before any contrasting against a background).
+            [[nodiscard]]
+            const wxColour& GetUserFontColor() const noexcept
+                {
+                return m_itemInfo.m_textColorContrast.GetOriginal(m_itemInfo.m_textColor);
                 }
 
             /** @returns The text background color.*/
@@ -1317,7 +1454,34 @@ namespace Wisteria
                 if (color.IsOk())
                     {
                     m_itemInfo.m_textBgColor = color;
+                    m_itemInfo.m_textBgColorContrast.Reset();
                     }
+                }
+
+            /** @brief Changes the text background color to contrast against a background,
+                    remembering the original color.
+                @param color The contrasting text background color.
+                @sa RestoreContrastedColors(), GetUserFontBackgroundColor().*/
+            void ContrastFontBackgroundColor(const wxColour& color)
+                {
+                m_itemInfo.m_textBgColorContrast.Adjust(m_itemInfo.m_textBgColor, color);
+                }
+
+            /// @returns The text background color, as set by the client
+            ///     (i.e., before any contrasting against a background).
+            [[nodiscard]]
+            const wxColour& GetUserFontBackgroundColor() const noexcept
+                {
+                return m_itemInfo.m_textBgColorContrast.GetOriginal(m_itemInfo.m_textBgColor);
+                }
+
+            /// @brief Puts back the text, text background, and header colors
+            ///     that were replaced to contrast against a background.
+            void RestoreContrastedColors()
+                {
+                m_itemInfo.m_textColorContrast.Restore(m_itemInfo.m_textColor);
+                m_itemInfo.m_textBgColorContrast.Restore(m_itemInfo.m_textBgColor);
+                m_itemInfo.m_headerInfo.RestoreContrastedFontColor();
                 }
 
             /** @returns The alignment of the first line of text (if multiline).*/

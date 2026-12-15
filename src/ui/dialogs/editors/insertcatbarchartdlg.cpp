@@ -2267,7 +2267,7 @@ namespace Wisteria::UI
                                 barAxis.GetPropertyTemplate(L"bracket.value"), labelPositions);
                             for (auto& bracket : barAxis.GetBrackets())
                                 {
-                                bracket.GetLinePen() = bracketStyleSource->GetLinePen();
+                                bracket.SetLinePen(bracketStyleSource->GetUserLinePen());
                                 bracket.SetBracketLineStyle(
                                     bracketStyleSource->GetBracketLineStyle());
                                 }

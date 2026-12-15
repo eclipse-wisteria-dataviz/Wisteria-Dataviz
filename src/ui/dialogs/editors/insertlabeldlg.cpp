@@ -451,17 +451,18 @@ namespace Wisteria::UI
             GraphItems::Label::FixFont(labelFont);
             m_fontPicker->SetSelectedFont(labelFont);
             }
-        if (m_fontColorPicker != nullptr && label.GetFontColor().IsOk())
+        // show the client's colors, not those adjusted to contrast against the page
+        if (m_fontColorPicker != nullptr && label.GetUserFontColor().IsOk())
             {
-            m_fontColorPicker->SetColour(label.GetFontColor());
+            m_fontColorPicker->SetColour(label.GetUserFontColor());
             }
-        m_includeBackgroundColor = (label.GetFontBackgroundColor().IsOk() &&
-                                    !label.GetFontBackgroundColor().IsTransparent());
+        m_includeBackgroundColor = (label.GetUserFontBackgroundColor().IsOk() &&
+                                    !label.GetUserFontBackgroundColor().IsTransparent());
         if (m_bgColorPicker != nullptr)
             {
-            if (label.GetFontBackgroundColor().IsOk())
+            if (label.GetUserFontBackgroundColor().IsOk())
                 {
-                m_bgColorPicker->SetColour(label.GetFontBackgroundColor());
+                m_bgColorPicker->SetColour(label.GetUserFontBackgroundColor());
                 }
             m_bgColorPicker->Enable(m_includeBackgroundColor);
             }
@@ -486,9 +487,9 @@ namespace Wisteria::UI
             GraphItems::Label::FixFont(headerFont);
             m_headerFontPicker->SetSelectedFont(headerFont);
             }
-        if (m_headerColorPicker != nullptr && headerInfo.GetFontColor().IsOk())
+        if (m_headerColorPicker != nullptr && headerInfo.GetUserFontColor().IsOk())
             {
-            m_headerColorPicker->SetColour(headerInfo.GetFontColor());
+            m_headerColorPicker->SetColour(headerInfo.GetUserFontColor());
             }
         m_headerAlignment = static_cast<int>(headerInfo.GetLabelAlignment());
         if (m_headerScalingSpin != nullptr)

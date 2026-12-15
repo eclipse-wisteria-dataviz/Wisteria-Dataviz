@@ -1028,13 +1028,14 @@ wxString WisteriaDoc::BuildHeaderInfoJsonStr(const Wisteria::GraphItems::HeaderI
             }
         hdr += L"\"font-size\": " + DoubleToJsonStr(header.GetFont().GetFractionalPointSize());
         }
-    if (header.GetFontColor().IsOk() && header.GetFontColor() != *wxBLACK)
+    const wxColour headerColor{ header.GetUserFontColor() };
+    if (headerColor.IsOk() && headerColor != *wxBLACK)
         {
         if (hdr.Last() != L'{')
             {
             hdr += L", ";
             }
-        hdr += L"\"color\": \"" + EscapeJsonStr(ColorToStr(header.GetFontColor())) + L"\"";
+        hdr += L"\"color\": \"" + EscapeJsonStr(ColorToStr(headerColor)) + L"\"";
         }
     if (includeDefaults || !compare_doubles(header.GetRelativeScaling(), 1.0))
         {
@@ -1118,7 +1119,7 @@ wxString WisteriaDoc::SaveLabelPropertiesToStr(const Wisteria::GraphItems::Label
         }
 
     // color (font color, if not default black)
-    const auto& fontColor = label.GetFontColor();
+    const auto& fontColor = label.GetUserFontColor();
     if (fontColor.IsOk() && fontColor != *wxBLACK)
         {
         if (json.Last() != L'{')
@@ -1131,7 +1132,7 @@ wxString WisteriaDoc::SaveLabelPropertiesToStr(const Wisteria::GraphItems::Label
         }
 
     // background color
-    const auto& bgColor = label.GetFontBackgroundColor();
+    const auto& bgColor = label.GetUserFontBackgroundColor();
     if (bgColor.IsOk() && bgColor != wxTransparentColour)
         {
         if (json.Last() != L'{')
@@ -1349,7 +1350,7 @@ void WisteriaDoc::SaveLabelToNode(wxSimpleJSON::Ptr_t& node,
         }
 
     // color (font color, if not default black)
-    const auto& fontColor = label->GetFontColor();
+    const auto& fontColor = label->GetUserFontColor();
     if (fontColor.IsOk() && fontColor != *wxBLACK)
         {
         const auto colorTemplate = label->GetPropertyTemplate(L"color");
@@ -1357,7 +1358,7 @@ void WisteriaDoc::SaveLabelToNode(wxSimpleJSON::Ptr_t& node,
         }
 
     // background color
-    const auto& bgColor = label->GetFontBackgroundColor();
+    const auto& bgColor = label->GetUserFontBackgroundColor();
     if (bgColor.IsOk() && bgColor != wxTransparentColour)
         {
         node->Add(L"background", ColorToStr(bgColor));
@@ -1798,7 +1799,7 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveCommonAxis(const Wisteria::GraphItems::Axis
         }
 
     // axis-pen
-    const auto& axisPen = axis->GetAxisLinePen();
+    const wxPen axisPen{ axis->GetUserAxisLinePen() };
     if (!axisPen.IsOk() || axisPen == wxNullPen)
         {
         tmpl += L", \"axis-pen\": null";
@@ -1929,7 +1930,7 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveCommonAxis(const Wisteria::GraphItems::Axis
             // pen from first bracket
             if (!brackets.empty())
                 {
-                const auto& bPen = brackets[0].GetLinePen();
+                const wxPen bPen{ brackets[0].GetUserLinePen() };
                 if (bPen.IsOk() && bPen != wxNullPen &&
                     !(bPen.GetColour() == *wxBLACK && bPen.GetWidth() <= 2 &&
                       bPen.GetStyle() == wxPENSTYLE_SOLID))
@@ -1974,7 +1975,7 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveCommonAxis(const Wisteria::GraphItems::Axis
                     tmpl +=
                         L", \"label\": \"" + EscapeJsonStr(bracket.GetLabel().GetText()) + L"\"";
                     }
-                const auto& bPen = bracket.GetLinePen();
+                const wxPen bPen{ bracket.GetUserLinePen() };
                 if (bPen.IsOk() && bPen != wxNullPen &&
                     !(bPen.GetColour() == *wxBLACK && bPen.GetWidth() <= 2 &&
                       bPen.GetStyle() == wxPENSTYLE_SOLID))
@@ -2915,11 +2916,11 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
         // graphs often pick their own label display, so only write the user's
         const bool hasLabelDisplay =
             axis->GetPropertyTemplate(L"label-display.user-defined") == L"true";
-        const bool hasPenOverride = !axis->GetAxisLinePen().IsOk() ||
-                                    axis->GetAxisLinePen() == wxNullPen ||
-                                    !(axis->GetAxisLinePen().GetColour() == *wxBLACK &&
-                                      axis->GetAxisLinePen().GetWidth() <= 1 &&
-                                      axis->GetAxisLinePen().GetStyle() == wxPENSTYLE_SOLID);
+        const wxPen axisLinePen{ axis->GetUserAxisLinePen() };
+        const bool hasPenOverride =
+            !axisLinePen.IsOk() || axisLinePen == wxNullPen ||
+            !(axisLinePen.GetColour() == *wxBLACK && axisLinePen.GetWidth() <= 1 &&
+              axisLinePen.GetStyle() == wxPENSTYLE_SOLID);
         const bool hasGridPenOverride = !axis->GetGridlinePen().IsOk() ||
                                         axis->GetGridlinePen() == wxNullPen ||
                                         !(axis->GetGridlinePen().GetColour() == *wxBLACK &&
@@ -2958,13 +2959,13 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
             }
 
         // axis-pen
-        if (!axis->GetAxisLinePen().IsOk() || axis->GetAxisLinePen() == wxNullPen)
+        if (!axisLinePen.IsOk() || axisLinePen == wxNullPen)
             {
             axisObj += L", \"axis-pen\": null";
             }
         else if (hasPenOverride)
             {
-            axisObj += L", \"axis-pen\": " + SavePenToStr(axis->GetAxisLinePen());
+            axisObj += L", \"axis-pen\": " + SavePenToStr(axisLinePen);
             }
 
         // gridline-pen
@@ -3127,7 +3128,7 @@ void WisteriaDoc::SaveGraph(const Wisteria::Graphs::Graph2D* graph, wxSimpleJSON
                         axisObj += L", \"label\": \"" +
                                    EscapeJsonStr(bracket.GetLabel().GetText()) + L"\"";
                         }
-                    const auto& bPen = bracket.GetLinePen();
+                    const wxPen bPen{ bracket.GetUserLinePen() };
                     if (bPen.IsOk() && bPen != wxNullPen &&
                         !(bPen.GetColour() == *wxBLACK && bPen.GetWidth() <= 2 &&
                           bPen.GetStyle() == wxPENSTYLE_SOLID))

@@ -438,6 +438,22 @@ namespace Wisteria::GraphItems
                 return m_linePen;
                 }
 
+            /// @returns The line pen, with the color set by the client
+            ///     (i.e., before any contrasting against a background).
+            [[nodiscard]]
+            wxPen GetUserLinePen() const
+                {
+                return m_linePenContrast.GetOriginal(m_linePen);
+                }
+
+            /// @brief Sets the line pen, replacing any color adjusted for contrast.
+            /// @param pen The pen to use.
+            void SetLinePen(const wxPen& pen)
+                {
+                m_linePen = pen;
+                m_linePenContrast.Reset();
+                }
+
             /// @returns The length of the tickmarks between the main line of the
             ///     bracket and the parent axis.
             /// @warning This will need to be scaled when being drawn or measured.
@@ -563,6 +579,8 @@ namespace Wisteria::GraphItems
             wxCoord m_padding{ 5 };
             Label m_label;
             wxPen m_linePen{ Colors::ColorBrewer::GetColor(Colors::Color::Black), 2 };
+            // the color that m_linePen replaced when contrasting against a background
+            ContrastedColor m_linePenContrast;
             AxisLabelAlignment m_axisLabelAlignment{ AxisLabelAlignment::AlignWithAxisLine };
             BracketLineStyle m_bracketLineStyle{ BracketLineStyle::CurlyBraces };
             bool m_dynamic{ false };
@@ -1453,6 +1471,22 @@ namespace Wisteria::GraphItems
         wxPen& GetAxisLinePen() noexcept
             {
             return m_axisLinePen;
+            }
+
+        /// @returns The axis line pen, with the color set by the client
+        ///     (i.e., before any contrasting against a background).
+        [[nodiscard]]
+        wxPen GetUserAxisLinePen() const
+            {
+            return m_axisLinePenContrast.GetOriginal(m_axisLinePen);
+            }
+
+        /// @brief Sets the axis line pen, replacing any color adjusted for contrast.
+        /// @param pen The pen to use.
+        void SetAxisLinePen(const wxPen& pen)
+            {
+            m_axisLinePen = pen;
+            m_axisLinePenContrast.Reset();
             }
 
         /** @brief Gets/sets the gridline pen.
@@ -2444,6 +2478,8 @@ namespace Wisteria::GraphItems
         bool m_enableAutoStacking{ true };
         double m_labelSpacingPhysicalOffset{ 0 };
         wxPen m_axisLinePen{ Colors::ColorBrewer::GetColor(Colors::Color::Black) };
+        // the color that m_axisLinePen replaced when contrasting against a background
+        ContrastedColor m_axisLinePenContrast;
         wxPen m_gridlinePen{ wxPen{ wxPenInfo{ wxColour{ 211, 211, 211, 200 } }.Cap(wxCAP_BUTT) } };
 
         // date information (if being used to display date intervals)

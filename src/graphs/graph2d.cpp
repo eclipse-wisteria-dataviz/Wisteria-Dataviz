@@ -31,6 +31,9 @@ namespace Wisteria::Graphs
 
         const auto adjustLabel = [&labelBackground, &contrastingColor](GraphItems::Label& label)
         {
+            // start from the client's colors, so that colors adjusted for a previous
+            // background are re-evaluated against this one
+            label.RestoreContrastedColors();
             // contrast a label if its background color (if in use) is the same as the
             // background, or if its font color is hard to read against the background
             if (label.GetFontBackgroundColor().IsOk() &&
@@ -38,12 +41,12 @@ namespace Wisteria::Graphs
                 {
                 if (label.GetFontBackgroundColor() == labelBackground)
                     {
-                    label.SetFontBackgroundColor(contrastingColor);
+                    label.ContrastFontBackgroundColor(contrastingColor);
                     }
                 }
             else if (Colors::ColorContrast::IsLowContrast(label.GetFontColor(), labelBackground))
                 {
-                label.SetFontColor(contrastingColor);
+                label.ContrastFontColor(contrastingColor);
                 }
 
             if (label.GetHeaderInfo().IsEnabled() &&
@@ -53,7 +56,7 @@ namespace Wisteria::Graphs
                 !(label.GetFontBackgroundColor().IsOk() &&
                   !label.GetFontBackgroundColor().IsTransparent()))
                 {
-                label.GetHeaderInfo().FontColor(contrastingColor);
+                label.GetHeaderInfo().ContrastFontColor(contrastingColor);
                 }
         };
 

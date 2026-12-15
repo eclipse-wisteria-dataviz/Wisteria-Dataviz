@@ -554,10 +554,16 @@ namespace Wisteria::UI
             const auto& src = savedPos->second;
             auto& dest = graph.GetAxis(axisType);
 
-            applyPenEdits(dest.GetAxisLinePen(), src.GetAxisLinePen(),
-                          edits.contains(AxisEdit::AxisLineColor),
-                          edits.contains(AxisEdit::AxisLineWidth),
-                          edits.contains(AxisEdit::AxisLineStyle));
+            if (edits.contains(AxisEdit::AxisLineColor) ||
+                edits.contains(AxisEdit::AxisLineWidth) || edits.contains(AxisEdit::AxisLineStyle))
+                {
+                wxPen axisPen{ dest.GetUserAxisLinePen() };
+                applyPenEdits(axisPen, src.GetUserAxisLinePen(),
+                              edits.contains(AxisEdit::AxisLineColor),
+                              edits.contains(AxisEdit::AxisLineWidth),
+                              edits.contains(AxisEdit::AxisLineStyle));
+                dest.SetAxisLinePen(axisPen);
+                }
             applyPenEdits(dest.GetGridlinePen(), src.GetGridlinePen(),
                           edits.contains(AxisEdit::GridlineColor),
                           edits.contains(AxisEdit::GridlineWidth),
@@ -901,7 +907,8 @@ namespace Wisteria::UI
         {
         if (m_axisLineColorPicker != nullptr)
             {
-            const auto& pen = axis.GetAxisLinePen();
+            // show the client's color, not the one adjusted to contrast against the page
+            const wxPen pen{ axis.GetUserAxisLinePen() };
             if (pen.IsOk())
                 {
                 m_axisLineColorPicker->SetColour(pen.GetColour());
@@ -1051,14 +1058,15 @@ namespace Wisteria::UI
             // promote a previously-null pen into a valid one)
             if (m_axisLineStyleChoice->GetSelection() == 0)
                 {
-                axis.GetAxisLinePen() = wxNullPen;
+                axis.SetAxisLinePen(wxNullPen);
                 }
             else
                 {
-                axis.GetAxisLinePen().SetColour(m_axisLineColorPicker->GetColour());
-                axis.GetAxisLinePen().SetWidth(m_axisLineWidthSpin->GetValue());
-                axis.GetAxisLinePen().SetStyle(
-                    IndexToPenStyle(m_axisLineStyleChoice->GetSelection()));
+                wxPen axisPen{ axis.GetAxisLinePen() };
+                axisPen.SetColour(m_axisLineColorPicker->GetColour());
+                axisPen.SetWidth(m_axisLineWidthSpin->GetValue());
+                axisPen.SetStyle(IndexToPenStyle(m_axisLineStyleChoice->GetSelection()));
+                axis.SetAxisLinePen(axisPen);
                 }
             }
         if (m_axisCapStyleChoice != nullptr)
@@ -1437,7 +1445,7 @@ namespace Wisteria::UI
 
         sizer->Add(new wxStaticText(&dlg, wxID_ANY, _(L"Color:")), wxSizerFlags{}.CenterVertical());
         auto* colorPicker =
-            new wxColourPickerCtrl(&dlg, wxID_ANY, bracket.GetLinePen().GetColour());
+            new wxColourPickerCtrl(&dlg, wxID_ANY, bracket.GetUserLinePen().GetColour());
         sizer->Add(colorPicker, wxSizerFlags{}.CenterVertical());
 
         sizer->Add(new wxStaticText(&dlg, wxID_ANY, _(L"Width:")), wxSizerFlags{}.CenterVertical());
@@ -1746,7 +1754,7 @@ namespace Wisteria::UI
         for (auto& bracket : axis.GetBrackets())
             {
             bracket.SetBracketLineStyle(bracketStyle);
-            bracket.GetLinePen() = pen;
+            bracket.SetLinePen(pen);
             }
 
         if (simplifyCheck->GetValue())

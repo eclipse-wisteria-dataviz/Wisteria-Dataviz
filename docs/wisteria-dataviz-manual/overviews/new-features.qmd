@@ -27,6 +27,7 @@
   - Blueprint
   - Chalkboard
 - Text and lines that are hard to read against their background are now detected by WCAG contrast ratio and drawn in black or white (whichever contrasts better), without changing the colors that you chose
+- Labels on mid-tone colors (e.g., red, orange, and green bars and pie slices) are now drawn in black instead of white
 
 ## {{< var PROGRAM_NAME >}} 1.2.2 {-}
 ***

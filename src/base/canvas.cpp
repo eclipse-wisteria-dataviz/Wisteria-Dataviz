@@ -880,6 +880,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
     //----------------------------------------------------------------
     void Canvas::ContrastTitleLabel(GraphItems::Label & title) const
         {
+        // start from the client's colors, so that colors adjusted for a previous
+        // background are re-evaluated against this one
+        title.RestoreContrastedColors();
         const wxColour contrastingColor{ Colors::ColorContrast::BlackOrWhiteContrast(
             GetContrastColor()) };
         if (title.GetFontBackgroundColor().IsOk() &&
@@ -887,12 +890,12 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
             {
             if (title.GetFontBackgroundColor() == GetContrastColor())
                 {
-                title.SetFontBackgroundColor(contrastingColor);
+                title.ContrastFontBackgroundColor(contrastingColor);
                 }
             }
         else if (Colors::ColorContrast::IsLowContrast(title.GetFontColor(), GetContrastColor()))
             {
-            title.SetFontColor(contrastingColor);
+            title.ContrastFontColor(contrastingColor);
             }
         if (title.GetHeaderInfo().IsEnabled() &&
             Colors::ColorContrast::IsLowContrast(title.GetHeaderInfo().GetFontColor(),
@@ -901,7 +904,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
             !(title.GetFontBackgroundColor().IsOk() &&
               !title.GetFontBackgroundColor().IsTransparent()))
             {
-            title.GetHeaderInfo().FontColor(contrastingColor);
+            title.GetHeaderInfo().ContrastFontColor(contrastingColor);
             }
         }
 

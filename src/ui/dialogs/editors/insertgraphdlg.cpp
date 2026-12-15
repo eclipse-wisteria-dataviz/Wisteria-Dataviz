@@ -116,8 +116,8 @@ namespace Wisteria::UI
                 }
             // apply all styling from the dialog's label to the graph's label
             dest.GetFont() = src.GetFont();
-            dest.SetFontColor(src.GetFontColor());
-            dest.SetFontBackgroundColor(src.GetFontBackgroundColor());
+            dest.SetFontColor(src.GetUserFontColor());
+            dest.SetFontBackgroundColor(src.GetUserFontBackgroundColor());
             dest.SetTextAlignment(src.GetTextAlignment());
             dest.SetLineSpacing(src.GetLineSpacing());
             dest.SetTextOrientation(src.GetTextOrientation());
@@ -2355,8 +2355,8 @@ namespace Wisteria::UI
             [](const GraphItems::Label& src, GraphItems::Label& dest, wxStaticText* preview)
         {
             dest.GetFont() = src.GetFont();
-            dest.SetFontColor(src.GetFontColor());
-            dest.SetFontBackgroundColor(src.GetFontBackgroundColor());
+            dest.SetFontColor(src.GetUserFontColor());
+            dest.SetFontBackgroundColor(src.GetUserFontBackgroundColor());
             dest.SetTextAlignment(src.GetTextAlignment());
             dest.SetLineSpacing(src.GetLineSpacing());
             dest.SetTextOrientation(src.GetTextOrientation());

@@ -1,4 +1,5 @@
 #include "../../src/base/colorbrewer.h"
+#include "../../src/base/graphitems.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
@@ -132,6 +133,113 @@ TEST_CASE("Black or white contrast", "[colorcontrast]")
         // the cutoff is an alpha of 32
         CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 0, 0, 0, 32 }) == black);
         CHECK(ColorContrast::BlackOrWhiteContrast(wxColour{ 0, 0, 0, 33 }) == white);
+        }
+    }
+
+TEST_CASE("Contrasted color", "[colorcontrast]")
+    {
+    const wxColour black{ 0, 0, 0 };
+    const wxColour white{ 255, 255, 255 };
+    const wxColour red{ 255, 0, 0 };
+    const wxColour blue{ 0, 0, 255 };
+
+    SECTION("Adjust then restore")
+        {
+        GraphItems::ContrastedColor record;
+        wxColour color{ black };
+        record.Adjust(color, white);
+        CHECK(color == white);
+        CHECK(record.GetOriginal(color) == black);
+        record.Restore(color);
+        CHECK(color == black);
+        CHECK(record.GetOriginal(color) == black);
+        }
+
+    SECTION("Unadjusted color is its own original")
+        {
+        const GraphItems::ContrastedColor record;
+        CHECK(record.GetOriginal(red) == red);
+        wxColour color{ red };
+        GraphItems::ContrastedColor restoreRecord;
+        restoreRecord.Restore(color);
+        CHECK(color == red);
+        }
+
+    SECTION("Adjusting twice keeps the first original")
+        {
+        GraphItems::ContrastedColor record;
+        wxColour color{ black };
+        record.Adjust(color, white);
+        record.Adjust(color, red);
+        CHECK(color == red);
+        CHECK(record.GetOriginal(color) == black);
+        record.Restore(color);
+        CHECK(color == black);
+        }
+
+    SECTION("Outside change after adjusting is kept")
+        {
+        GraphItems::ContrastedColor record;
+        wxColour color{ black };
+        record.Adjust(color, white);
+        color = blue;
+        CHECK(record.GetOriginal(color) == blue);
+        record.Restore(color);
+        CHECK(color == blue);
+        // the record is cleared, so a later match to the old adjusted color is not restored
+        color = white;
+        record.Restore(color);
+        CHECK(color == white);
+        }
+
+    SECTION("Reset forgets the original")
+        {
+        GraphItems::ContrastedColor record;
+        wxColour color{ black };
+        record.Adjust(color, white);
+        record.Reset();
+        CHECK(record.GetOriginal(color) == white);
+        record.Restore(color);
+        CHECK(color == white);
+        }
+
+    SECTION("Pen adjust then restore")
+        {
+        GraphItems::ContrastedColor record;
+        wxPen pen{ black, 3, wxPENSTYLE_SHORT_DASH };
+        record.Adjust(pen, white);
+        CHECK(pen.GetColour() == white);
+        const wxPen original{ record.GetOriginal(pen) };
+        CHECK(original.GetColour() == black);
+        CHECK(original.GetWidth() == 3);
+        CHECK(original.GetStyle() == wxPENSTYLE_SHORT_DASH);
+        // getting the original does not change the pen
+        CHECK(pen.GetColour() == white);
+        record.Restore(pen);
+        CHECK(pen.GetColour() == black);
+        CHECK(pen.GetWidth() == 3);
+        }
+
+    SECTION("Pen outside change after adjusting is kept")
+        {
+        GraphItems::ContrastedColor record;
+        wxPen pen{ black };
+        record.Adjust(pen, white);
+        pen.SetColour(blue);
+        CHECK(record.GetOriginal(pen).GetColour() == blue);
+        record.Restore(pen);
+        CHECK(pen.GetColour() == blue);
+        }
+
+    SECTION("Invalid pen")
+        {
+        GraphItems::ContrastedColor record;
+        wxColour color{ black };
+        record.Adjust(color, white);
+        wxPen pen{ wxNullPen };
+        CHECK_FALSE(record.GetOriginal(pen).IsOk());
+        record.Restore(pen);
+        CHECK_FALSE(pen.IsOk());
         }
     }
 

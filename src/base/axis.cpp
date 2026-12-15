@@ -4853,12 +4853,25 @@ namespace Wisteria::GraphItems
     //-------------------------------------------
     void Axis::ContrastAgainstColor(const wxColour& bkColor)
         {
+        // start from the client's colors, so that colors adjusted for a previous
+        // background are re-evaluated against this one
+        m_axisLinePenContrast.Restore(m_axisLinePen);
+        RestoreContrastedColors();
+        GetTitle().RestoreContrastedColors();
+        GetHeader().RestoreContrastedColors();
+        GetFooter().RestoreContrastedColors();
+        for (auto& bracket : GetBrackets())
+            {
+            bracket.m_linePenContrast.Restore(bracket.m_linePen);
+            bracket.GetLabel().RestoreContrastedColors();
+            }
+
         const wxColour contrastingColor{ Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
             bkColor) };
-        if (GetAxisLinePen().IsOk() &&
-            Colors::ColorContrast::IsLowContrast(GetAxisLinePen().GetColour(), bkColor))
+        if (m_axisLinePen.IsOk() &&
+            Colors::ColorContrast::IsLowContrast(m_axisLinePen.GetColour(), bkColor))
             {
-            GetAxisLinePen().SetColour(contrastingColor);
+            m_axisLinePenContrast.Adjust(m_axisLinePen, contrastingColor);
             }
         if (GetFontBackgroundColor().IsOk() && GetFontBackgroundColor().GetAlpha() > 0)
             {
@@ -4866,27 +4879,27 @@ namespace Wisteria::GraphItems
             }
         if (Colors::ColorContrast::IsLowContrast(GetFontColor(), bkColor))
             {
-            SetFontColor(contrastingColor);
+            ContrastFontColor(contrastingColor);
             }
         if (Colors::ColorContrast::IsLowContrast(GetTitle().GetFontColor(), bkColor))
             {
-            GetTitle().SetFontColor(contrastingColor);
+            GetTitle().ContrastFontColor(contrastingColor);
             }
         if (Colors::ColorContrast::IsLowContrast(GetHeader().GetFontColor(), bkColor))
             {
-            GetHeader().SetFontColor(contrastingColor);
+            GetHeader().ContrastFontColor(contrastingColor);
             }
         if (Colors::ColorContrast::IsLowContrast(GetFooter().GetFontColor(), bkColor))
             {
-            GetFooter().SetFontColor(contrastingColor);
+            GetFooter().ContrastFontColor(contrastingColor);
             }
 
         for (auto& bracket : GetBrackets())
             {
-            if (bracket.GetLinePen().IsOk() &&
-                Colors::ColorContrast::IsLowContrast(bracket.GetLinePen().GetColour(), bkColor))
+            if (bracket.m_linePen.IsOk() &&
+                Colors::ColorContrast::IsLowContrast(bracket.m_linePen.GetColour(), bkColor))
                 {
-                bracket.GetLinePen().SetColour(contrastingColor);
+                bracket.m_linePenContrast.Adjust(bracket.m_linePen, contrastingColor);
                 }
             if (bracket.GetLabel().GetFontBackgroundColor().IsOk() &&
                 bracket.GetLabel().GetFontBackgroundColor().GetAlpha() > 0)
@@ -4895,7 +4908,7 @@ namespace Wisteria::GraphItems
                 }
             if (Colors::ColorContrast::IsLowContrast(bracket.GetLabel().GetFontColor(), bkColor))
                 {
-                bracket.GetLabel().SetFontColor(contrastingColor);
+                bracket.GetLabel().ContrastFontColor(contrastingColor);
                 }
             }
         }
