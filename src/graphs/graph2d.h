@@ -662,11 +662,11 @@ namespace Wisteria::Graphs
         /// @returns The plot background color, if it is valid and not transparent;
         ///     otherwise, returns the canvas's background color.
         [[nodiscard]]
-        wxColour GetPlotOrCanvasColor() const noexcept
+        wxColour GetPlotOrCanvasColor() const
             {
             return (GetPlotBackgroundColor().IsOk() && !GetPlotBackgroundColor().IsTransparent()) ?
                        GetPlotBackgroundColor() :
-                   GetCanvas() != nullptr ? GetCanvas()->GetBackgroundColor() :
+                   GetCanvas() != nullptr ? GetCanvas()->GetContrastColor() :
                                             GetPlotBackgroundColor();
             }
 

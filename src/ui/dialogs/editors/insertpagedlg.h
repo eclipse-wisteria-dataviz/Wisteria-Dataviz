@@ -165,6 +165,14 @@ namespace Wisteria::UI
                                                          m_watermarkColor;
             }
 
+        /// @returns The page background style.
+        [[nodiscard]]
+        Canvas::BackgroundStyle GetBackgroundStyle()
+            {
+            TransferDataFromWindow();
+            return static_cast<Canvas::BackgroundStyle>(m_backgroundStyle);
+            }
+
         /// @returns The page background color.
         [[nodiscard]]
         wxColour GetPageBackgroundColor() const
@@ -203,6 +211,9 @@ namespace Wisteria::UI
 
       private:
         void CreateControls();
+        /// @brief Enables the background color and image controls
+        ///     only when the default background style is selected.
+        void UpdateBackgroundControls();
         void SelectCell(size_t row, size_t column);
         void ResizeFixedObjectsGrid();
         void BindPreviewPanelMouseEvents();
@@ -295,6 +306,8 @@ namespace Wisteria::UI
         wxColourPickerCtrl* m_bgColorPicker{ nullptr };
         wxStaticText* m_bgOpacityLabel{ nullptr };
         Thumbnail* m_bgThumbnail{ nullptr };
+        wxButton* m_bgClearButton{ nullptr };
+        wxSlider* m_bgOpacitySlider{ nullptr };
 
         EditMode m_editMode{ EditMode::Insert };
 
@@ -329,6 +342,7 @@ namespace Wisteria::UI
 
         wxString m_watermarkLabel;
         wxColour m_watermarkColor{ wxColour(255, 0, 0) };
+        int m_backgroundStyle{ static_cast<int>(Canvas::BackgroundStyle::Default) };
         wxColour m_backgroundColor{ *wxWHITE };
         int m_backgroundImageOpacity{ wxALPHA_OPAQUE };
         bool m_resetPageNumbering{ false };

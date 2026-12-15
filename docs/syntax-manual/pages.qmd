@@ -21,6 +21,22 @@ A page can contain the following properties:
     This can be either a color name or hex-encoded value.
 - `"background-color"`: The page's background color (name or hex value).
 - `"background-image"`: A string specifying the path to an image to use as the page's background.
+- `"background-style"`: The style of the page's background. \
+  `"background-color"` and `"background-image"` are only drawn with the `"default"` style.
+  The values are:
+  - `"default"`: The page's background color and image. This is the default.
+  - `"dot-matrix"`: Green-bar, tractor-feed printer paper.
+    The page's content is kept clear of the hole strips along the left and right sides.
+  - `"graph-paper"`: Paper with a grid of square cells.
+  - `"school-paper"`: Ruled, three-hole punched notebook paper.
+    The page's content is kept to the right of the margin line.
+  - `"dot-grid"`: Paper with a grid of dots.
+  - `"legal-pad"`: Yellow, ruled paper with a bound top edge.
+    The page's content is kept below the binding and to the right of the margin lines.
+  - `"blueprint"`: Blue paper with a white grid and border.
+    The page's content is kept inside the border.
+  - `"chalkboard"`: Slate with a wooden frame and faint eraser smudges.
+    The page's content is kept inside the frame.
 - `"rows"`: The definitions of rows of content in the report. \
   This is where all embedded graphs, labels, images, etc. on the page are defined.
   Each row can contain items such as graphs, labels, and images.

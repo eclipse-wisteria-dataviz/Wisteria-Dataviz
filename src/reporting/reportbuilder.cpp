@@ -938,6 +938,14 @@ namespace Wisteria
                             }
                         }
 
+                    // background style
+                    if (const auto bgStyle = ReportEnumConvert::ConvertBackgroundStyle(
+                            page->GetProperty(L"background-style")->AsString());
+                        bgStyle)
+                        {
+                        canvas->SetBackgroundStyle(bgStyle.value());
+                        }
+
                     size_t rowCount{ 0 };
                     const auto rowsProperty = page->GetProperty(L"rows");
                     if (rowsProperty->IsOk())

@@ -229,6 +229,19 @@ namespace Wisteria
             WatermarkDirection m_direction{ WatermarkDirection::Diagonal };
             };
 
+        /// @brief The style of the canvas's background.
+        enum class BackgroundStyle
+            {
+            Default,     /*!< A color (optionally a gradient) and an optional image.*/
+            DotMatrix,   /*!< Green-bar, tractor-feed printer paper.*/
+            GraphPaper,  /*!< Paper with a grid of square cells.*/
+            SchoolPaper, /*!< Ruled, three-hole punched notebook paper.*/
+            DotGrid,     /*!< Paper with a grid of dots.*/
+            LegalPad,    /*!< Yellow, ruled paper with a bound top edge.*/
+            Blueprint,   /*!< Blue paper with a white grid and border.*/
+            Chalkboard   /*!< Slate with a wooden frame and faint eraser smudges.*/
+            };
+
         /// @private
         void OnDraw(wxDC& dc) final;
         /// @brief Draws @p item on @p dc, wrapping in a @c wxSVGAccessibleGroup when
@@ -353,6 +366,45 @@ namespace Wisteria
         uint8_t GetBackgroundImageOpacity() const noexcept
             {
             return m_bgOpacity;
+            }
+
+        /// @brief Sets the style of the background.
+        /// @param style The background style.
+        /// @note The background color and image are only used by the default style.
+        void SetBackgroundStyle(const BackgroundStyle style) noexcept { m_bgStyle = style; }
+
+        /// @returns The style of the background.
+        [[nodiscard]]
+        BackgroundStyle GetBackgroundStyle() const noexcept
+            {
+            return m_bgStyle;
+            }
+
+        /// @returns The main color of the background, used for contrasting items against it.
+        [[nodiscard]]
+        const wxColour& GetContrastColor() const
+            {
+            switch (m_bgStyle)
+                {
+            case BackgroundStyle::DotMatrix:
+                return GetDotMatrixPaperColor();
+            case BackgroundStyle::GraphPaper:
+                return GetGraphPaperColor();
+            case BackgroundStyle::SchoolPaper:
+                return GetSchoolPaperColor();
+            case BackgroundStyle::DotGrid:
+                return GetDotGridPaperColor();
+            case BackgroundStyle::LegalPad:
+                return GetLegalPadPaperColor();
+            case BackgroundStyle::Blueprint:
+                return GetBlueprintPaperColor();
+            case BackgroundStyle::Chalkboard:
+                return GetChalkboardSlateColor();
+            case BackgroundStyle::Default:
+                [[fallthrough]];
+            default:
+                return m_bgColor;
+                }
             }
 
         /// @brief Sets whether this page resets page numbering to 1 when printed.
@@ -542,7 +594,8 @@ namespace Wisteria
                                              // calculation, so those need to be factored in here
                                              gdc.FromDIP(item.GetLeftCanvasMargin()) +
                                              gdc.FromDIP(item.GetRightCanvasMargin()),
-                                         gdc.FromDIP(GetCanvasMinWidthDIPs())));
+                                         gdc.FromDIP(GetCanvasMinWidthDIPs() -
+                                                     GetBackgroundMarginsDIPs().GetHorizontal())));
             }
 
         /** @brief Calculates the minimum percent of the canvas an item should consume
@@ -1048,6 +1101,278 @@ namespace Wisteria
             return m_bgImage;
             }
 
+        /// @brief Draws the background, using the current background style.
+        /// @param dc The device context to draw on.
+        void DrawBackground(wxDC& dc);
+        /// @brief Draws the background color and image.
+        /// @param dc The device context to draw on.
+        void DrawDefaultBackground(wxDC& dc);
+        /// @brief Draws green-bar, tractor-feed printer paper.
+        /// @param dc The device context to draw on.
+        void DrawDotMatrixBackground(wxDC& dc) const;
+        /// @brief Draws paper with a grid of square cells.
+        /// @param dc The device context to draw on.
+        void DrawGraphPaperBackground(wxDC& dc) const;
+        /// @brief Draws ruled, three-hole punched notebook paper.
+        /// @param dc The device context to draw on.
+        void DrawSchoolPaperBackground(wxDC& dc) const;
+        /// @brief Draws paper with a grid of dots.
+        /// @param dc The device context to draw on.
+        void DrawDotGridBackground(wxDC& dc) const;
+        /// @brief Draws yellow, ruled paper with a bound top edge.
+        /// @param dc The device context to draw on.
+        void DrawLegalPadBackground(wxDC& dc) const;
+        /// @brief Draws blue paper with a white grid and border.
+        /// @param dc The device context to draw on.
+        void DrawBlueprintBackground(wxDC& dc) const;
+        /// @brief Draws slate with a wooden frame and faint eraser smudges.
+        /// @param dc The device context to draw on.
+        void DrawChalkboardBackground(wxDC& dc) const;
+
+        /// @returns The paper color of the dot matrix background style.
+        [[nodiscard]]
+        static const wxColour& GetDotMatrixPaperColor()
+            {
+            static const wxColour color{ 245, 242, 230 };
+            return color;
+            }
+
+        /// @returns The bar color of the dot matrix background style.
+        [[nodiscard]]
+        static const wxColour& GetDotMatrixBarColor()
+            {
+            static const wxColour color{ 207, 227, 200 };
+            return color;
+            }
+
+        /// @returns The hole color of the dot matrix background style.
+        [[nodiscard]]
+        static const wxColour& GetDotMatrixHoleColor()
+            {
+            static const wxColour color{ 150, 150, 140 };
+            return color;
+            }
+
+        /// @returns The paper color of the graph paper background style.
+        [[nodiscard]]
+        static const wxColour& GetGraphPaperColor()
+            {
+            static const wxColour color{ 250, 248, 238 };
+            return color;
+            }
+
+        /// @returns The grid line color of the graph paper background style.
+        [[nodiscard]]
+        static const wxColour& GetGraphPaperLineColor()
+            {
+            static const wxColour color{ 168, 205, 178 };
+            return color;
+            }
+
+        /// @returns The paper color of the school paper background style.
+        [[nodiscard]]
+        static const wxColour& GetSchoolPaperColor()
+            {
+            static const wxColour color{ 255, 255, 255 };
+            return color;
+            }
+
+        /// @returns The ruled line color of the school paper background style.
+        [[nodiscard]]
+        static const wxColour& GetSchoolPaperRuleColor()
+            {
+            static const wxColour color{ 40, 190, 240 };
+            return color;
+            }
+
+        /// @returns The margin line color of the school paper background style.
+        [[nodiscard]]
+        static const wxColour& GetSchoolPaperMarginColor()
+            {
+            static const wxColour color{ 245, 170, 215 };
+            return color;
+            }
+
+        /// @returns The hole color of the school paper background style.
+        [[nodiscard]]
+        static const wxColour& GetSchoolPaperHoleColor()
+            {
+            static const wxColour color{ 190, 190, 190 };
+            return color;
+            }
+
+        /// @returns The paper color of the dot grid background style.
+        [[nodiscard]]
+        static const wxColour& GetDotGridPaperColor()
+            {
+            static const wxColour color{ 252, 251, 247 };
+            return color;
+            }
+
+        /// @returns The dot color of the dot grid background style.
+        [[nodiscard]]
+        static const wxColour& GetDotGridDotColor()
+            {
+            static const wxColour color{ 170, 170, 165 };
+            return color;
+            }
+
+        /// @returns The paper color of the legal pad background style.
+        [[nodiscard]]
+        static const wxColour& GetLegalPadPaperColor()
+            {
+            static const wxColour color{ 255, 246, 168 };
+            return color;
+            }
+
+        /// @returns The ruled line color of the legal pad background style.
+        [[nodiscard]]
+        static const wxColour& GetLegalPadRuleColor()
+            {
+            static const wxColour color{ 120, 160, 210 };
+            return color;
+            }
+
+        /// @returns The margin line color of the legal pad background style.
+        [[nodiscard]]
+        static const wxColour& GetLegalPadMarginColor()
+            {
+            static const wxColour color{ 220, 80, 80 };
+            return color;
+            }
+
+        /// @returns The binding color of the legal pad background style.
+        [[nodiscard]]
+        static const wxColour& GetLegalPadBindingColor()
+            {
+            static const wxColour color{ 140, 45, 40 };
+            return color;
+            }
+
+        /// @returns The paper color of the blueprint background style.
+        [[nodiscard]]
+        static const wxColour& GetBlueprintPaperColor()
+            {
+            static const wxColour color{ 24, 72, 140 };
+            return color;
+            }
+
+        /// @returns The minor grid line color of the blueprint background style.
+        [[nodiscard]]
+        static const wxColour& GetBlueprintMinorLineColor()
+            {
+            static const wxColour color{ 58, 100, 160 };
+            return color;
+            }
+
+        /// @returns The major grid line and border color of the blueprint background style.
+        [[nodiscard]]
+        static const wxColour& GetBlueprintMajorLineColor()
+            {
+            static const wxColour color{ 120, 155, 200 };
+            return color;
+            }
+
+        /// @returns The slate color of the chalkboard background style.
+        [[nodiscard]]
+        static const wxColour& GetChalkboardSlateColor()
+            {
+            static const wxColour color{ 38, 52, 46 };
+            return color;
+            }
+
+        /// @returns The frame color of the chalkboard background style.
+        [[nodiscard]]
+        static const wxColour& GetChalkboardFrameColor()
+            {
+            static const wxColour color{ 133, 94, 66 };
+            return color;
+            }
+
+        /// @returns The chalk dust color of the chalkboard background style's smudges.
+        [[nodiscard]]
+        static const wxColour& GetChalkboardSmudgeColor()
+            {
+            static const wxColour color{ 235, 240, 235 };
+            return color;
+            }
+
+        /// @brief The space (in DIPs, at 1.0 scaling) that content must stay clear of.
+        struct BackgroundMargins
+            {
+            int m_left{ 0 };
+            int m_top{ 0 };
+            int m_right{ 0 };
+            int m_bottom{ 0 };
+
+            /// @returns The left and right margins combined.
+            [[nodiscard]]
+            int GetHorizontal() const noexcept
+                {
+                return m_left + m_right;
+                }
+
+            /// @returns The top and bottom margins combined.
+            [[nodiscard]]
+            int GetVertical() const noexcept
+                {
+                return m_top + m_bottom;
+                }
+            };
+
+        /// @returns The space that content must stay clear of for the background style.
+        [[nodiscard]]
+        BackgroundMargins GetBackgroundMarginsDIPs() const noexcept
+            {
+            switch (m_bgStyle)
+                {
+            case BackgroundStyle::DotMatrix:
+                return BackgroundMargins{ DOT_MATRIX_STRIP_WIDTH_DIPS, 0,
+                                          DOT_MATRIX_STRIP_WIDTH_DIPS, 0 };
+            case BackgroundStyle::SchoolPaper:
+                return BackgroundMargins{ SCHOOL_PAPER_MARGIN_LINE_DIPS, 0, 0, 0 };
+            case BackgroundStyle::LegalPad:
+                return BackgroundMargins{ LEGAL_PAD_MARGIN_LINE_DIPS + LEGAL_PAD_MARGIN_GAP_DIPS,
+                                          LEGAL_PAD_BINDING_HEIGHT_DIPS, 0, 0 };
+            case BackgroundStyle::Blueprint:
+                return BackgroundMargins{ BLUEPRINT_CONTENT_INSET_DIPS,
+                                          BLUEPRINT_CONTENT_INSET_DIPS,
+                                          BLUEPRINT_CONTENT_INSET_DIPS,
+                                          BLUEPRINT_CONTENT_INSET_DIPS };
+            case BackgroundStyle::Chalkboard:
+                return BackgroundMargins{ CHALKBOARD_CONTENT_INSET_DIPS,
+                                          CHALKBOARD_CONTENT_INSET_DIPS,
+                                          CHALKBOARD_CONTENT_INSET_DIPS,
+                                          CHALKBOARD_CONTENT_INSET_DIPS };
+            case BackgroundStyle::Default:
+                [[fallthrough]];
+            case BackgroundStyle::GraphPaper:
+                [[fallthrough]];
+            case BackgroundStyle::DotGrid:
+                [[fallthrough]];
+            default:
+                return BackgroundMargins{};
+                }
+            }
+
+        /// @returns The (scaled) area of the canvas that content can be placed in,
+        ///     which excludes the background style's margins.
+        /// @param dc The measuring DC.
+        [[nodiscard]]
+        wxRect GetContentAreaRect(const wxReadOnlyDC& dc) const
+            {
+            const auto margins = GetBackgroundMarginsDIPs();
+            const auto leftPx = static_cast<wxCoord>(ScaleToScreenAndCanvas(margins.m_left, dc));
+            const auto topPx = static_cast<wxCoord>(ScaleToScreenAndCanvas(margins.m_top, dc));
+            const auto rightPx = static_cast<wxCoord>(ScaleToScreenAndCanvas(margins.m_right, dc));
+            const auto bottomPx =
+                static_cast<wxCoord>(ScaleToScreenAndCanvas(margins.m_bottom, dc));
+            const wxRect canvasRect{ GetCanvasRect(dc) };
+            return wxRect{ canvasRect.GetLeft() + leftPx, canvasRect.GetTop() + topPx,
+                           canvasRect.GetWidth() - leftPx - rightPx,
+                           canvasRect.GetHeight() - topPx - bottomPx };
+            }
+
         /** @brief Draws the left titles.
             @returns How much of the left margin of the plot those title take up.
             @param dc DC to measure with.
@@ -1223,6 +1548,28 @@ namespace Wisteria
         bool m_bgColorUseLinearGradient{ false };
         wxBitmapBundle m_bgImage;
         wxString m_bgImagePath;
+        BackgroundStyle m_bgStyle{ BackgroundStyle::Default };
+        // the chalkboard background's smudges, rebuilt when the slate's size changes
+        mutable wxBitmap m_chalkboardSmudges;
+        constexpr static int DOT_MATRIX_BAND_HEIGHT_DIPS{ 18 };
+        constexpr static int DOT_MATRIX_STRIP_WIDTH_DIPS{ 22 };
+        constexpr static int DOT_MATRIX_HOLE_DIAMETER_DIPS{ 9 };
+        constexpr static int GRAPH_PAPER_CELL_SIZE_DIPS{ 14 };
+        constexpr static int SCHOOL_PAPER_LINE_SPACING_DIPS{ 28 };
+        constexpr static int SCHOOL_PAPER_MARGIN_LINE_DIPS{ 70 };
+        constexpr static int SCHOOL_PAPER_HOLE_DIAMETER_DIPS{ 18 };
+        constexpr static int DOT_GRID_SPACING_DIPS{ 14 };
+        constexpr static int DOT_GRID_DOT_DIAMETER_DIPS{ 2 };
+        constexpr static int LEGAL_PAD_LINE_SPACING_DIPS{ 28 };
+        constexpr static int LEGAL_PAD_MARGIN_LINE_DIPS{ 80 };
+        constexpr static int LEGAL_PAD_MARGIN_GAP_DIPS{ 4 };
+        constexpr static int LEGAL_PAD_BINDING_HEIGHT_DIPS{ 24 };
+        constexpr static int BLUEPRINT_CELL_SIZE_DIPS{ 14 };
+        constexpr static int BLUEPRINT_CELLS_PER_MAJOR_LINE{ 5 };
+        constexpr static int BLUEPRINT_BORDER_INSET_DIPS{ 10 };
+        constexpr static int BLUEPRINT_CONTENT_INSET_DIPS{ 16 };
+        constexpr static int CHALKBOARD_FRAME_WIDTH_DIPS{ 20 };
+        constexpr static int CHALKBOARD_CONTENT_INSET_DIPS{ 28 };
         bool m_resetPageNumbering{ false };
 
         // resize state variables

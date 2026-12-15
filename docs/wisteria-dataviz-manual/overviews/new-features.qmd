@@ -18,6 +18,14 @@
 - Added undo/redo support
 - Pivoting longer now supports categorical columns
 - Choropleth now supports median
+- Added page background styles:
+  - Dot matrix printout
+  - Graph paper
+  - School paper
+  - Dot grid
+  - Legal pad
+  - Blueprint
+  - Chalkboard
 
 ## {{< var PROGRAM_NAME >}} 1.2.2 {-}
 ***

@@ -87,12 +87,28 @@ namespace Wisteria::UI
                 m_backgroundColor = bgColor;
                 }
             m_backgroundImageOpacity = m_canvas->GetBackgroundImageOpacity();
+            m_backgroundStyle = static_cast<int>(m_canvas->GetBackgroundStyle());
             m_resetPageNumbering = m_canvas->IsResettingPageNumbering();
             m_layer = m_canvas->GetLayer();
             }
         CreateControls();
         GetSizer()->SetSizeHints(this);
         Centre();
+        }
+
+    //-------------------------------------------
+    void InsertPageDlg::UpdateBackgroundControls()
+        {
+        const bool isDefaultStyle{ m_backgroundStyle ==
+                                   static_cast<int>(Canvas::BackgroundStyle::Default) };
+        for (auto* control : std::initializer_list<wxWindow*>{ m_bgColorPicker, m_bgThumbnail,
+                                                               m_bgClearButton, m_bgOpacitySlider })
+            {
+            if (control != nullptr)
+                {
+                control->Enable(isDefaultStyle);
+                }
+            }
         }
 
     //-------------------------------------------
@@ -666,6 +682,26 @@ namespace Wisteria::UI
             new wxColourPickerCtrl(appearanceBox->GetStaticBox(), wxID_ANY, m_watermarkColor);
         appearanceGrid->Add(m_watermarkColorPicker, wxSizerFlags{}.CenterVertical());
 
+        // background style
+        appearanceGrid->Add(
+            new wxStaticText(appearanceBox->GetStaticBox(), wxID_STATIC, _(L"Background style:")),
+            wxSizerFlags{}.CenterVertical());
+        // items are in the same order as Canvas::BackgroundStyle
+        const wxArrayString bgStyleChoices{ _(L"Default"),     _(L"Dot matrix printout"),
+                                            _(L"Graph paper"), _(L"School paper"),
+                                            _(L"Dot grid"),    _(L"Legal pad"),
+                                            _(L"Blueprint"),   _(L"Chalkboard") };
+        auto* bgStyleChoice = new wxChoice(appearanceBox->GetStaticBox(), wxID_ANY,
+                                           wxDefaultPosition, wxDefaultSize, bgStyleChoices);
+        bgStyleChoice->SetValidator(wxGenericValidator{ &m_backgroundStyle });
+        bgStyleChoice->Bind(wxEVT_CHOICE,
+                            [this]([[maybe_unused]] wxCommandEvent&)
+                            {
+                                TransferDataFromWindow();
+                                UpdateBackgroundControls();
+                            });
+        appearanceGrid->Add(bgStyleChoice, wxSizerFlags{}.CenterVertical());
+
         // background color
         appearanceGrid->Add(
             new wxStaticText(appearanceBox->GetStaticBox(), wxID_STATIC, _(L"Background color:")),
@@ -681,12 +717,12 @@ namespace Wisteria::UI
         m_bgThumbnail = new Thumbnail(
             appearanceBox->GetStaticBox(), wxNullBitmap, ClickMode::BrowseForImageFile, true,
             wxID_ANY, wxDefaultPosition, wxDefaultSize, wxFULL_REPAINT_ON_RESIZE | wxBORDER_SIMPLE);
-        auto* bgClearBtn = new wxButton(appearanceBox->GetStaticBox(), wxID_ANY, _(L"Clear"));
-        bgClearBtn->Bind(wxEVT_BUTTON, [this]([[maybe_unused]] wxCommandEvent&)
-                         { m_bgThumbnail->SetBitmap(wxNullBitmap); });
+        m_bgClearButton = new wxButton(appearanceBox->GetStaticBox(), wxID_ANY, _(L"Clear"));
+        m_bgClearButton->Bind(wxEVT_BUTTON, [this]([[maybe_unused]] wxCommandEvent&)
+                              { m_bgThumbnail->SetBitmap(wxNullBitmap); });
         auto* bgImgHBox = new wxBoxSizer(wxHORIZONTAL);
         bgImgHBox->Add(m_bgThumbnail, wxSizerFlags{}.Border(wxTOP | wxBOTTOM));
-        bgImgHBox->Add(bgClearBtn, wxSizerFlags{}.Top().Border());
+        bgImgHBox->Add(m_bgClearButton, wxSizerFlags{}.Top().Border());
         appearanceGrid->Add(bgImgHBox, wxSizerFlags{}.Expand());
 
         // background image opacity
@@ -694,14 +730,14 @@ namespace Wisteria::UI
             new wxStaticText(appearanceBox->GetStaticBox(), wxID_STATIC, _(L"Image opacity:")),
             wxSizerFlags{}.CenterVertical());
         auto* bgOpacitySizer = new wxBoxSizer(wxHORIZONTAL);
-        auto* bgOpacitySlider =
+        m_bgOpacitySlider =
             new wxSlider(appearanceBox->GetStaticBox(), wxID_ANY, m_backgroundImageOpacity, 0, 255,
                          wxDefaultPosition, wxDefaultSize, wxSL_HORIZONTAL);
-        bgOpacitySlider->SetValidator(wxGenericValidator{ &m_backgroundImageOpacity });
+        m_bgOpacitySlider->SetValidator(wxGenericValidator{ &m_backgroundImageOpacity });
         m_bgOpacityLabel = new wxStaticText(
             appearanceBox->GetStaticBox(), wxID_STATIC, std::to_wstring(m_backgroundImageOpacity),
             wxDefaultPosition, FromDIP(wxSize{ 30, wxDefaultCoord }));
-        bgOpacitySizer->Add(bgOpacitySlider, wxSizerFlags{ 1 }.CenterVertical());
+        bgOpacitySizer->Add(m_bgOpacitySlider, wxSizerFlags{ 1 }.CenterVertical());
         bgOpacitySizer->Add(m_bgOpacityLabel, wxSizerFlags{}.CenterVertical().Border(wxLEFT));
         appearanceGrid->Add(bgOpacitySizer, wxSizerFlags{}.Expand());
 
@@ -726,17 +762,19 @@ namespace Wisteria::UI
                 }
             }
 
+        UpdateBackgroundControls();
+
         // opacity slider: keep the label in sync
-        bgOpacitySlider->Bind(wxEVT_SLIDER,
-                              [this]([[maybe_unused]] wxCommandEvent&)
-                              {
-                                  TransferDataFromWindow();
-                                  if (m_bgOpacityLabel != nullptr)
-                                      {
-                                      m_bgOpacityLabel->SetLabel(
-                                          std::to_wstring(m_backgroundImageOpacity));
-                                      }
-                              });
+        m_bgOpacitySlider->Bind(wxEVT_SLIDER,
+                                [this]([[maybe_unused]] wxCommandEvent&)
+                                {
+                                    TransferDataFromWindow();
+                                    if (m_bgOpacityLabel != nullptr)
+                                        {
+                                        m_bgOpacityLabel->SetLabel(
+                                            std::to_wstring(m_backgroundImageOpacity));
+                                        }
+                                });
 
         // preview panel
         const int previewWidth = FromDIP(400);

@@ -989,7 +989,6 @@ namespace Wisteria
         [[nodiscard]]
         static std::optional<NumberDisplay> ConvertNumberDisplay(const wxString& value)
             {
-            // use standard string, wxString should not be constructed globally
             static const std::map<std::wstring, NumberDisplay> bDisplayValues = {
                 { L"percentage", NumberDisplay::Percentage },
                 { L"value", NumberDisplay::Value },
@@ -1009,7 +1008,6 @@ namespace Wisteria
         static std::optional<Graphs::Roadmap::LaneSeparatorStyle>
         ConvertLaneSeparatorStyle(const wxString& value)
             {
-            // use standard string, wxString should not be constructed globally
             static const std::map<std::wstring, Graphs::Roadmap::LaneSeparatorStyle>
                 bDisplayValues = {
                     { L"single-line", Graphs::Roadmap::LaneSeparatorStyle::SingleLine },
@@ -1028,7 +1026,6 @@ namespace Wisteria
         static std::optional<Graphs::Roadmap::RoadStopTheme>
         ConvertRoadStopTheme(const wxString& value)
             {
-            // use standard string, wxString should not be constructed globally
             static const std::map<std::wstring, Graphs::Roadmap::RoadStopTheme> bDisplayValues = {
                 { L"location-markers", Graphs::Roadmap::RoadStopTheme::LocationMarkers },
                 { L"road-signs", Graphs::Roadmap::RoadStopTheme::RoadSigns }
@@ -1045,7 +1042,6 @@ namespace Wisteria
         static std::optional<Graphs::Roadmap::MarkerLabelDisplay>
         ConvertMarkerLabelDisplay(const wxString& value)
             {
-            // use standard string, wxString should not be constructed globally
             static const std::map<std::wstring, Graphs::Roadmap::MarkerLabelDisplay>
                 bDisplayValues = { { L"name", Graphs::Roadmap::MarkerLabelDisplay::Name },
                                    { L"name-and-absolute-value",
@@ -1063,7 +1059,6 @@ namespace Wisteria
         [[nodiscard]]
         static std::optional<AxisType> ConvertAxisType(const wxString& value)
             {
-            // use standard string, wxString should not be constructed globally
             static const std::map<std::wstring, AxisType> axisValues = {
                 { L"bottom-x", AxisType::BottomXAxis },
                 { L"top-x", AxisType::TopXAxis },
@@ -1081,7 +1076,6 @@ namespace Wisteria
         [[nodiscard]]
         static std::optional<Graphs::BarChart::BarShape> ConvertBarShape(const wxString& value)
             {
-            // use standard string, wxString should not be constructed globally
             static const std::map<std::wstring, Graphs::BarChart::BarShape> barShapeValues = {
                 { L"rectangle", Graphs::BarChart::BarShape::Rectangle },
                 { L"arrow", Graphs::BarChart::BarShape::Arrow },
@@ -1102,6 +1096,47 @@ namespace Wisteria
                 { Graphs::BarChart::BarShape::Rectangle, L"rectangle" },
                 { Graphs::BarChart::BarShape::Arrow, L"arrow" },
                 { Graphs::BarChart::BarShape::ReverseArrow, L"reverse-arrow" }
+            };
+
+            const auto foundValue = values.find(value);
+            return ((foundValue != values.cend()) ? std::optional<wxString>(foundValue->second) :
+                                                    std::nullopt);
+            }
+
+        //---------------------------------------------------
+        [[nodiscard]]
+        static std::optional<Canvas::BackgroundStyle> ConvertBackgroundStyle(const wxString& value)
+            {
+            static const std::map<std::wstring, Canvas::BackgroundStyle> styleValues = {
+                { L"default", Canvas::BackgroundStyle::Default },
+                { L"dot-matrix", Canvas::BackgroundStyle::DotMatrix },
+                { L"graph-paper", Canvas::BackgroundStyle::GraphPaper },
+                { L"school-paper", Canvas::BackgroundStyle::SchoolPaper },
+                { L"dot-grid", Canvas::BackgroundStyle::DotGrid },
+                { L"legal-pad", Canvas::BackgroundStyle::LegalPad },
+                { L"blueprint", Canvas::BackgroundStyle::Blueprint },
+                { L"chalkboard", Canvas::BackgroundStyle::Chalkboard }
+            };
+
+            const auto foundValue = styleValues.find(value.Lower().ToStdWstring());
+            return ((foundValue != styleValues.cend()) ?
+                        std::optional<Canvas::BackgroundStyle>(foundValue->second) :
+                        std::nullopt);
+            }
+
+        //---------------------------------------------------
+        [[nodiscard]]
+        static std::optional<wxString> ConvertBackgroundStyleToString(Canvas::BackgroundStyle value)
+            {
+            static const std::map<Canvas::BackgroundStyle, wxString> values = {
+                { Canvas::BackgroundStyle::Default, L"default" },
+                { Canvas::BackgroundStyle::DotMatrix, L"dot-matrix" },
+                { Canvas::BackgroundStyle::GraphPaper, L"graph-paper" },
+                { Canvas::BackgroundStyle::SchoolPaper, L"school-paper" },
+                { Canvas::BackgroundStyle::DotGrid, L"dot-grid" },
+                { Canvas::BackgroundStyle::LegalPad, L"legal-pad" },
+                { Canvas::BackgroundStyle::Blueprint, L"blueprint" },
+                { Canvas::BackgroundStyle::Chalkboard, L"chalkboard" }
             };
 
             const auto foundValue = values.find(value);

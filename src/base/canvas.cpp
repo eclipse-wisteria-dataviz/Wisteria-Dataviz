@@ -16,6 +16,7 @@
 #include "../ui/dialogs/pdfexportdlg.h"
 #include "axis.h"
 #include "colorbrewer.h"
+#include <array>
 #include <memory>
 #include <set>
 #include <utility>
@@ -880,23 +881,23 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
     void Canvas::ContrastTitleLabel(GraphItems::Label & title) const
         {
         const wxColour contrastingColor{ Colors::ColorContrast::BlackOrWhiteContrast(
-            GetBackgroundColor()) };
+            GetContrastColor()) };
         if (title.GetFontBackgroundColor().IsOk() &&
             !title.GetFontBackgroundColor().IsTransparent())
             {
-            if (title.GetFontBackgroundColor() == GetBackgroundColor())
+            if (title.GetFontBackgroundColor() == GetContrastColor())
                 {
                 title.SetFontBackgroundColor(contrastingColor);
                 }
             }
         else if (title.GetFontColor().IsOk() && !title.GetFontColor().IsTransparent() &&
-                 title.GetFontColor() == GetBackgroundColor())
+                 title.GetFontColor() == GetContrastColor())
             {
             title.SetFontColor(contrastingColor);
             }
         if (title.GetHeaderInfo().IsEnabled() && title.GetHeaderInfo().GetFontColor().IsOk() &&
             !title.GetHeaderInfo().GetFontColor().IsTransparent() &&
-            title.GetHeaderInfo().GetFontColor() == GetBackgroundColor() &&
+            title.GetHeaderInfo().GetFontColor() == GetContrastColor() &&
             // if a font background color is valid, then don't adjust the font color
             !(title.GetFontBackgroundColor().IsOk() &&
               !title.GetFontBackgroundColor().IsTransparent()))
@@ -908,6 +909,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
     //----------------------------------------------------------------
     long Canvas::CalcLeftTitles(wxDC & dc, const long spacingWidth)
         {
+        const wxRect contentRect{ GetContentAreaRect(dc) };
+        const auto minHeightDIPs = static_cast<wxCoord>(
+            safe_divide<double>(GetCanvasRectDIPs().GetHeight(), GetScaling()) -
+            GetBackgroundMarginsDIPs().GetVertical());
         long leftMarginWidth{ 0 };
         // add the left titles
         for (auto& title : m_leftTitles)
@@ -915,11 +920,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
             title.SetDPIScaleFactor(dc.FromDIP(1));
             title.SetScaling(GetScaling());
             title.SetTextOrientation(Orientation::Vertical);
-            title.SetAnchorPoint(wxPoint(leftMarginWidth, GetCanvasRect(dc).GetHeight()));
+            title.SetAnchorPoint(wxPoint(contentRect.GetLeft() + leftMarginWidth,
+                                         contentRect.GetTop() + contentRect.GetHeight()));
             title.SetAnchoring(Anchoring::TopLeftCorner);
-            title.SetMinimumUserSizeDIPs(std::nullopt,
-                                         static_cast<wxCoord>(safe_divide<double>(
-                                             GetCanvasRectDIPs().GetHeight(), GetScaling())));
+            title.SetMinimumUserSizeDIPs(std::nullopt, minHeightDIPs);
             title.SetPageVerticalAlignment(
                 (title.GetRelativeAlignment() == RelativeAlignment::Centered) ?
                     PageVerticalAlignment::Centered :
@@ -938,19 +942,21 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
     //----------------------------------------------------------------
     long Canvas::CalcRightTitles(wxDC & dc, const long spacingWidth)
         {
+        const wxRect contentRect{ GetContentAreaRect(dc) };
+        const auto minHeightDIPs = static_cast<wxCoord>(
+            safe_divide<double>(GetCanvasRectDIPs().GetHeight(), GetScaling()) -
+            GetBackgroundMarginsDIPs().GetVertical());
         long rightMarginWidth{ 0 };
-        long position = GetCanvasRect(dc).GetWidth() - spacingWidth;
+        long position = contentRect.GetLeft() + contentRect.GetWidth() - spacingWidth;
         // add the right titles
         for (auto& title : m_rightTitles)
             {
             title.SetDPIScaleFactor(dc.FromDIP(1));
             title.SetScaling(GetScaling());
             title.SetTextOrientation(Orientation::Vertical);
-            title.SetAnchorPoint(wxPoint(position, GetCanvasRect(dc).GetHeight()));
+            title.SetAnchorPoint(wxPoint(position, contentRect.GetTop() + contentRect.GetHeight()));
             title.SetAnchoring(Anchoring::BottomLeftCorner);
-            title.SetMinimumUserSizeDIPs(std::nullopt,
-                                         static_cast<wxCoord>(safe_divide<double>(
-                                             GetCanvasRectDIPs().GetHeight(), GetScaling())));
+            title.SetMinimumUserSizeDIPs(std::nullopt, minHeightDIPs);
             title.SetPageVerticalAlignment(
                 (title.GetRelativeAlignment() == RelativeAlignment::Centered) ?
                     PageVerticalAlignment::Centered :
@@ -968,17 +974,20 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
     //----------------------------------------------------------------
     long Canvas::CalcTopTitles(wxDC & dc, const long spacingWidth)
         {
+        const wxRect contentRect{ GetContentAreaRect(dc) };
+        const auto minWidthDIPs =
+            static_cast<wxCoord>(safe_divide<double>(GetCanvasRectDIPs().GetWidth(), GetScaling()) -
+                                 GetBackgroundMarginsDIPs().GetHorizontal());
         long topMarginHeight{ 0 };
         // add the top titles
         for (auto& title : m_topTitles)
             {
             title.SetDPIScaleFactor(dc.FromDIP(1));
             title.SetScaling(GetScaling());
-            title.SetAnchorPoint(wxPoint(0, topMarginHeight));
+            title.SetAnchorPoint(
+                wxPoint(contentRect.GetLeft(), contentRect.GetTop() + topMarginHeight));
             title.SetAnchoring(Anchoring::TopLeftCorner);
-            title.SetMinimumUserSizeDIPs(static_cast<wxCoord>(safe_divide<double>(
-                                             GetCanvasRectDIPs().GetWidth(), GetScaling())),
-                                         std::nullopt);
+            title.SetMinimumUserSizeDIPs(minWidthDIPs, std::nullopt);
             title.SetPageHorizontalAlignment(
                 (title.GetRelativeAlignment() == RelativeAlignment::Centered) ?
                     PageHorizontalAlignment::Centered :
@@ -995,18 +1004,20 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
     //----------------------------------------------------------------
     long Canvas::CalcBottomTitles(wxDC & dc, const long spacingWidth)
         {
+        const wxRect contentRect{ GetContentAreaRect(dc) };
+        const auto minWidthDIPs =
+            static_cast<wxCoord>(safe_divide<double>(GetCanvasRectDIPs().GetWidth(), GetScaling()) -
+                                 GetBackgroundMarginsDIPs().GetHorizontal());
         long bottomMarginHeight{ 0 };
-        long position = GetCanvasRect(dc).GetHeight() - spacingWidth;
+        long position = contentRect.GetTop() + contentRect.GetHeight() - spacingWidth;
         // add the bottom titles
         for (auto& title : m_bottomTitles)
             {
             title.SetDPIScaleFactor(dc.FromDIP(1));
             title.SetScaling(GetScaling());
-            title.SetAnchorPoint(wxPoint(0, position));
+            title.SetAnchorPoint(wxPoint(contentRect.GetLeft(), position));
             title.SetAnchoring(Anchoring::BottomLeftCorner);
-            title.SetMinimumUserSizeDIPs(static_cast<wxCoord>(safe_divide<double>(
-                                             GetCanvasRectDIPs().GetWidth(), GetScaling())),
-                                         std::nullopt);
+            title.SetMinimumUserSizeDIPs(minWidthDIPs, std::nullopt);
             title.SetPageHorizontalAlignment(
                 (title.GetRelativeAlignment() == RelativeAlignment::Centered) ?
                     PageHorizontalAlignment::Centered :
@@ -1107,7 +1118,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
         const long bottomBorder = CalcBottomTitles(dc, titleSpacingWidth);
         const long rightBorder = CalcRightTitles(dc, titleSpacingWidth);
 
-        wxRect fixedObjectRect = GetCanvasRect(dc);
+        wxRect fixedObjectRect = GetContentAreaRect(dc);
         fixedObjectRect.x += leftBorder;
         fixedObjectRect.y += topBorder;
         fixedObjectRect.SetWidth(fixedObjectRect.GetWidth() - (leftBorder + rightBorder));
@@ -1162,7 +1173,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
             const auto rowHeightGridArea = static_cast<size_t>(
                 isRowFitToContent ? std::ceil(rowHeightGridAreaRaw) : rowHeightGridAreaRaw);
             const size_t rowHeightFullCanvas =
-                (GetCanvasRect(dc).GetHeight() *
+                (GetContentAreaRect(dc).GetHeight() *
                  GetRowInfo(currentRowIndex).GetHeightProportion()) +
                 (!currentRow.empty() && currentRow.at(0) ?
                      ScaleToScreenAndCanvas(currentRow.at(0)->GetTopCanvasMargin(), dc) +
@@ -2171,9 +2182,428 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
         }
 
     //-------------------------------------------
-    void Canvas::OnDraw(wxDC & dc)
+    void Canvas::DrawBackground(wxDC & dc)
         {
-        dc.Clear();
+        switch (m_bgStyle)
+            {
+        case BackgroundStyle::DotMatrix:
+            DrawDotMatrixBackground(dc);
+            break;
+        case BackgroundStyle::GraphPaper:
+            DrawGraphPaperBackground(dc);
+            break;
+        case BackgroundStyle::SchoolPaper:
+            DrawSchoolPaperBackground(dc);
+            break;
+        case BackgroundStyle::DotGrid:
+            DrawDotGridBackground(dc);
+            break;
+        case BackgroundStyle::LegalPad:
+            DrawLegalPadBackground(dc);
+            break;
+        case BackgroundStyle::Blueprint:
+            DrawBlueprintBackground(dc);
+            break;
+        case BackgroundStyle::Chalkboard:
+            DrawChalkboardBackground(dc);
+            break;
+        case BackgroundStyle::Default:
+            [[fallthrough]];
+        default:
+            DrawDefaultBackground(dc);
+            }
+        }
+
+    //-------------------------------------------
+    void Canvas::DrawDotGridBackground(wxDC & dc) const
+        {
+        const wxRect canvasRect{ GetCanvasRect(dc) };
+        const auto spacing = std::max<wxCoord>(
+            1, static_cast<wxCoord>(ScaleToScreenAndCanvas(DOT_GRID_SPACING_DIPS, dc)));
+        const auto dotRadius = std::max<wxCoord>(
+            1, static_cast<wxCoord>(ScaleToScreenAndCanvas(DOT_GRID_DOT_DIAMETER_DIPS, dc) / 2));
+
+        const wxDCPenChanger pc{ dc, *wxTRANSPARENT_PEN };
+            // paper
+            {
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetDotGridPaperColor() } };
+            dc.DrawRectangle(canvasRect);
+            }
+
+        // dots at the grid's intersections
+        const wxDCBrushChanger bc{ dc, wxBrush{ GetDotGridDotColor() } };
+        for (wxCoord yPos = canvasRect.GetTop() + spacing; yPos < canvasRect.GetBottom();
+             yPos += spacing)
+            {
+            for (wxCoord xPos = canvasRect.GetLeft() + spacing; xPos < canvasRect.GetRight();
+                 xPos += spacing)
+                {
+                dc.DrawCircle(xPos, yPos, dotRadius);
+                }
+            }
+        }
+
+    //-------------------------------------------
+    void Canvas::DrawLegalPadBackground(wxDC & dc) const
+        {
+        const wxRect canvasRect{ GetCanvasRect(dc) };
+        const auto lineSpacing = std::max<wxCoord>(
+            1, static_cast<wxCoord>(ScaleToScreenAndCanvas(LEGAL_PAD_LINE_SPACING_DIPS, dc)));
+        const auto bindingHeight =
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(LEGAL_PAD_BINDING_HEIGHT_DIPS, dc));
+        const auto marginX =
+            canvasRect.GetLeft() +
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(LEGAL_PAD_MARGIN_LINE_DIPS, dc));
+        const auto marginGap =
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(LEGAL_PAD_MARGIN_GAP_DIPS, dc));
+        const auto lineWidth = static_cast<int>(std::max(1.0, ScaleToScreenAndCanvas(1, dc)));
+
+            // paper and the bound top edge
+            {
+            const wxDCPenChanger pc{ dc, *wxTRANSPARENT_PEN };
+                {
+                const wxDCBrushChanger bc{ dc, wxBrush{ GetLegalPadPaperColor() } };
+                dc.DrawRectangle(canvasRect);
+                }
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetLegalPadBindingColor() } };
+            dc.DrawRectangle(wxRect{ canvasRect.GetLeft(), canvasRect.GetTop(),
+                                     canvasRect.GetWidth(), bindingHeight });
+            }
+
+            // ruled lines, starting one line below the binding
+            {
+            const wxDCPenChanger pc{ dc, wxPen{ GetLegalPadRuleColor(), lineWidth } };
+            for (wxCoord yPos = canvasRect.GetTop() + bindingHeight + lineSpacing;
+                 yPos < canvasRect.GetBottom(); yPos += lineSpacing)
+                {
+                dc.DrawLine(canvasRect.GetLeft(), yPos, canvasRect.GetRight(), yPos);
+                }
+            }
+
+        // double margin line, below the binding
+        const wxDCPenChanger pc{ dc, wxPen{ GetLegalPadMarginColor(), lineWidth } };
+        const auto marginTop = canvasRect.GetTop() + bindingHeight;
+        dc.DrawLine(marginX, marginTop, marginX, canvasRect.GetBottom());
+        dc.DrawLine(marginX + marginGap, marginTop, marginX + marginGap, canvasRect.GetBottom());
+        }
+
+    //-------------------------------------------
+    void Canvas::DrawBlueprintBackground(wxDC & dc) const
+        {
+        const wxRect canvasRect{ GetCanvasRect(dc) };
+        const auto cellSize = std::max<wxCoord>(
+            1, static_cast<wxCoord>(ScaleToScreenAndCanvas(BLUEPRINT_CELL_SIZE_DIPS, dc)));
+        const auto lineWidth = static_cast<int>(std::max(1.0, ScaleToScreenAndCanvas(1, dc)));
+
+            // paper
+            {
+            const wxDCPenChanger pc{ dc, *wxTRANSPARENT_PEN };
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetBlueprintPaperColor() } };
+            dc.DrawRectangle(canvasRect);
+            }
+
+        // grid, with the major lines drawn after (and on top of) the minor lines
+        const auto drawGridLines = [&dc, &canvasRect, cellSize](const bool majorLines)
+        {
+            int lineIndex{ 1 };
+            for (wxCoord xPos = canvasRect.GetLeft() + cellSize; xPos < canvasRect.GetRight();
+                 xPos += cellSize, ++lineIndex)
+                {
+                if ((lineIndex % BLUEPRINT_CELLS_PER_MAJOR_LINE == 0) == majorLines)
+                    {
+                    dc.DrawLine(xPos, canvasRect.GetTop(), xPos, canvasRect.GetBottom());
+                    }
+                }
+            lineIndex = 1;
+            for (wxCoord yPos = canvasRect.GetTop() + cellSize; yPos < canvasRect.GetBottom();
+                 yPos += cellSize, ++lineIndex)
+                {
+                if ((lineIndex % BLUEPRINT_CELLS_PER_MAJOR_LINE == 0) == majorLines)
+                    {
+                    dc.DrawLine(canvasRect.GetLeft(), yPos, canvasRect.GetRight(), yPos);
+                    }
+                }
+        };
+            {
+            const wxDCPenChanger pc{ dc, wxPen{ GetBlueprintMinorLineColor(), lineWidth } };
+            drawGridLines(false);
+            }
+            {
+            const wxDCPenChanger pc{ dc, wxPen{ GetBlueprintMajorLineColor(), lineWidth } };
+            drawGridLines(true);
+            }
+
+        // border
+        const auto borderInset =
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(BLUEPRINT_BORDER_INSET_DIPS, dc));
+        const wxDCPenChanger pc{ dc, wxPen{ GetBlueprintMajorLineColor(), lineWidth * 2 } };
+        const wxDCBrushChanger bc{ dc, *wxTRANSPARENT_BRUSH };
+        wxRect borderRect{ canvasRect };
+        borderRect.Deflate(borderInset);
+        dc.DrawRectangle(borderRect);
+        }
+
+    //-------------------------------------------
+    void Canvas::DrawChalkboardBackground(wxDC & dc) const
+        {
+        const wxRect canvasRect{ GetCanvasRect(dc) };
+        const auto frameWidth =
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(CHALKBOARD_FRAME_WIDTH_DIPS, dc));
+        const auto lineWidth = static_cast<int>(std::max(1.0, ScaleToScreenAndCanvas(1, dc)));
+        wxRect slateRect{ canvasRect };
+        slateRect.Deflate(frameWidth);
+
+            // wooden frame and slate
+            {
+            const wxDCPenChanger pc{ dc, *wxTRANSPARENT_PEN };
+                {
+                const wxDCBrushChanger bc{ dc, wxBrush{ GetChalkboardFrameColor() } };
+                dc.DrawRectangle(canvasRect);
+                }
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetChalkboardSlateColor() } };
+            dc.DrawRectangle(slateRect);
+            }
+
+            // darker edges along the outside and inside of the frame
+            {
+            const wxDCPenChanger pc{ dc, wxPen{ GetChalkboardFrameColor().ChangeLightness(65),
+                                                lineWidth * 2 } };
+            const wxDCBrushChanger bc{ dc, *wxTRANSPARENT_BRUSH };
+            dc.DrawRectangle(canvasRect);
+            dc.DrawRectangle(slateRect);
+            }
+
+        // faint eraser smudges, drawn as chalk dust that fades out smoothly from each
+        // smudge's center and is streaked along the direction it was wiped
+        if (slateRect.GetWidth() <= 0 || slateRect.GetHeight() <= 0)
+            {
+            return;
+            }
+        if (m_chalkboardSmudges.IsOk() && m_chalkboardSmudges.GetSize() == slateRect.GetSize())
+            {
+            dc.DrawBitmap(m_chalkboardSmudges, slateRect.GetTopLeft(), true);
+            return;
+            }
+        // the dust is rendered at a lower resolution and scaled up, which softens it
+        constexpr int SMUDGE_DOWNSCALE{ 4 };
+        const int smudgeWidth{ std::max(1, slateRect.GetWidth() / SMUDGE_DOWNSCALE) };
+        const int smudgeHeight{ std::max(1, slateRect.GetHeight() / SMUDGE_DOWNSCALE) };
+        // center x, center y, horizontal radius, vertical radius
+        // (as proportions of the slate), and rotation (in radians)
+        constexpr std::array<std::array<double, 5>, 8> SMUDGES{ {
+            { 0.24, 0.22, 0.19, 0.06, -0.06 },
+            { 0.34, 0.26, 0.11, 0.05, -0.11 },
+            { 0.72, 0.17, 0.17, 0.05, 0.04 },
+            { 0.80, 0.20, 0.08, 0.04, 0.09 },
+            { 0.47, 0.57, 0.23, 0.07, 0.03 },
+            { 0.60, 0.61, 0.10, 0.05, -0.12 },
+            { 0.81, 0.76, 0.11, 0.08, 0.15 },
+            { 0.17, 0.81, 0.15, 0.05, -0.03 },
+        } };
+        // the strongest opacity of the dust, where smudges overlap at their centers
+        constexpr double PEAK_OPACITY{ 34 };
+        // how tightly the streaks are packed (in radians per low-resolution pixel)
+        constexpr double STREAK_FREQUENCY{ 2.3 };
+
+        wxImage smudgeImage{ smudgeWidth, smudgeHeight };
+        const wxColour& dustColor{ GetChalkboardSmudgeColor() };
+        smudgeImage.SetRGB(wxRect{ 0, 0, smudgeWidth, smudgeHeight }, dustColor.Red(),
+                           dustColor.Green(), dustColor.Blue());
+        smudgeImage.InitAlpha();
+        for (int yPos = 0; yPos < smudgeHeight; ++yPos)
+            {
+            for (int xPos = 0; xPos < smudgeWidth; ++xPos)
+                {
+                double opacity{ 0 };
+                for (size_t smudgeIndex = 0; smudgeIndex < SMUDGES.size(); ++smudgeIndex)
+                    {
+                    const auto& smudge = SMUDGES[smudgeIndex];
+                    const double xDiff{ xPos - (smudge[0] * smudgeWidth) };
+                    const double yDiff{ yPos - (smudge[1] * smudgeHeight) };
+                    // position relative to the smudge's (rotated) axes
+                    const double alongWipe{ (xDiff * std::cos(smudge[4])) +
+                                            (yDiff * std::sin(smudge[4])) };
+                    const double acrossWipe{ (yDiff * std::cos(smudge[4])) -
+                                             (xDiff * std::sin(smudge[4])) };
+                    const double distance{
+                        std::pow(safe_divide(alongWipe, smudge[2] * smudgeWidth), 2) +
+                        std::pow(safe_divide(acrossWipe, smudge[3] * smudgeHeight), 2)
+                    };
+                    if (distance < 1)
+                        {
+                        const double falloff{ std::pow(1 - distance, 2) };
+                        // streaks run along the wipe, so they vary across it
+                        const double streak{ 0.65 +
+                                             (0.35 * std::sin((acrossWipe * STREAK_FREQUENCY) +
+                                                              static_cast<double>(smudgeIndex))) };
+                        opacity += PEAK_OPACITY * falloff * streak;
+                        }
+                    }
+                smudgeImage.SetAlpha(xPos, yPos,
+                                     static_cast<unsigned char>(std::clamp(opacity, 0.0, 255.0)));
+                }
+            }
+        smudgeImage.Rescale(slateRect.GetWidth(), slateRect.GetHeight(), wxIMAGE_QUALITY_BILINEAR);
+        m_chalkboardSmudges = wxBitmap{ smudgeImage };
+        dc.DrawBitmap(m_chalkboardSmudges, slateRect.GetTopLeft(), true);
+        }
+
+    //-------------------------------------------
+    void Canvas::DrawSchoolPaperBackground(wxDC & dc) const
+        {
+        const wxRect canvasRect{ GetCanvasRect(dc) };
+        const auto lineSpacing = std::max<wxCoord>(
+            1, static_cast<wxCoord>(ScaleToScreenAndCanvas(SCHOOL_PAPER_LINE_SPACING_DIPS, dc)));
+        const auto marginX =
+            canvasRect.GetLeft() +
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(SCHOOL_PAPER_MARGIN_LINE_DIPS, dc));
+        const auto holeRadius =
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(SCHOOL_PAPER_HOLE_DIAMETER_DIPS, dc) / 2);
+        const auto lineWidth = static_cast<int>(std::max(1.0, ScaleToScreenAndCanvas(1, dc)));
+
+            // paper
+            {
+            const wxDCPenChanger pc{ dc, *wxTRANSPARENT_PEN };
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetSchoolPaperColor() } };
+            dc.DrawRectangle(canvasRect);
+            }
+
+            // ruled lines, starting one line down from the top
+            {
+            const wxDCPenChanger pc{ dc, wxPen{ GetSchoolPaperRuleColor(), lineWidth } };
+            for (wxCoord yPos = canvasRect.GetTop() + lineSpacing; yPos < canvasRect.GetBottom();
+                 yPos += lineSpacing)
+                {
+                dc.DrawLine(canvasRect.GetLeft(), yPos, canvasRect.GetRight(), yPos);
+                }
+            }
+
+            // margin line
+            {
+            const wxDCPenChanger pc{ dc, wxPen{ GetSchoolPaperMarginColor(), lineWidth } };
+            dc.DrawLine(marginX, canvasRect.GetTop(), marginX, canvasRect.GetBottom());
+            }
+
+            // three punched holes, centered in the margin and placed
+            // like a standard 8.5" x 11" page (1.25", 5.5", and 9.75" from the top)
+            {
+            constexpr std::array<double, 3> HOLE_POSITIONS{ 1.25 / 11, 0.5, 9.75 / 11 };
+            const wxDCPenChanger pc{ dc, wxPen{ GetSchoolPaperHoleColor().ChangeLightness(80),
+                                                lineWidth } };
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetSchoolPaperHoleColor() } };
+            const auto holeX =
+                canvasRect.GetLeft() + safe_divide(marginX - canvasRect.GetLeft(), 2);
+            for (const auto position : HOLE_POSITIONS)
+                {
+                dc.DrawCircle(holeX,
+                              canvasRect.GetTop() +
+                                  static_cast<wxCoord>(canvasRect.GetHeight() * position),
+                              holeRadius);
+                }
+            }
+        }
+
+    //-------------------------------------------
+    void Canvas::DrawGraphPaperBackground(wxDC & dc) const
+        {
+        const wxRect canvasRect{ GetCanvasRect(dc) };
+        const auto cellSize = std::max<wxCoord>(
+            1, static_cast<wxCoord>(ScaleToScreenAndCanvas(GRAPH_PAPER_CELL_SIZE_DIPS, dc)));
+
+            // paper
+            {
+            const wxDCPenChanger pc{ dc, *wxTRANSPARENT_PEN };
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetGraphPaperColor() } };
+            dc.DrawRectangle(canvasRect);
+            }
+
+        // grid lines
+        const wxDCPenChanger pc{ dc, wxPen{ GetGraphPaperLineColor(),
+                                            static_cast<int>(
+                                                std::max(1.0, ScaleToScreenAndCanvas(1, dc))) } };
+        for (wxCoord xPos = canvasRect.GetLeft() + cellSize; xPos < canvasRect.GetRight();
+             xPos += cellSize)
+            {
+            dc.DrawLine(xPos, canvasRect.GetTop(), xPos, canvasRect.GetBottom());
+            }
+        for (wxCoord yPos = canvasRect.GetTop() + cellSize; yPos < canvasRect.GetBottom();
+             yPos += cellSize)
+            {
+            dc.DrawLine(canvasRect.GetLeft(), yPos, canvasRect.GetRight(), yPos);
+            }
+        }
+
+    //-------------------------------------------
+    void Canvas::DrawDotMatrixBackground(wxDC & dc) const
+        {
+        const wxRect canvasRect{ GetCanvasRect(dc) };
+        const auto bandHeight = std::max<wxCoord>(
+            1, static_cast<wxCoord>(ScaleToScreenAndCanvas(DOT_MATRIX_BAND_HEIGHT_DIPS, dc)));
+        const auto stripWidth =
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(DOT_MATRIX_STRIP_WIDTH_DIPS, dc));
+        const auto holeDiameter =
+            static_cast<wxCoord>(ScaleToScreenAndCanvas(DOT_MATRIX_HOLE_DIAMETER_DIPS, dc));
+
+            // paper
+            {
+            const wxDCPenChanger pc{ dc, *wxTRANSPARENT_PEN };
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetDotMatrixPaperColor() } };
+            dc.DrawRectangle(canvasRect);
+            }
+
+            // every other band is a bar, drawn between the hole strips
+            {
+            const wxDCPenChanger pc{ dc, *wxTRANSPARENT_PEN };
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetDotMatrixBarColor() } };
+            for (wxCoord bandTop = canvasRect.GetTop() + bandHeight;
+                 bandTop < canvasRect.GetBottom(); bandTop += bandHeight * 2)
+                {
+                dc.DrawRectangle(
+                    wxRect{ canvasRect.GetLeft() + stripWidth, bandTop,
+                            canvasRect.GetWidth() - (stripWidth * 2),
+                            std::min(bandHeight, canvasRect.GetBottom() - bandTop + 1) });
+                }
+            }
+
+            // perforation lines along the inner edges of the hole strips
+            {
+            const wxDCPenChanger pc{ dc, wxPen{ GetDotMatrixPaperColor().ChangeLightness(80),
+                                                static_cast<int>(
+                                                    std::max(1.0, ScaleToScreenAndCanvas(1, dc))),
+                                                wxPENSTYLE_SHORT_DASH } };
+            const auto leftX = canvasRect.GetLeft() + stripWidth;
+            const auto rightX = canvasRect.GetRight() - stripWidth;
+            dc.DrawLine(leftX, canvasRect.GetTop(), leftX, canvasRect.GetBottom());
+            dc.DrawLine(rightX, canvasRect.GetTop(), rightX, canvasRect.GetBottom());
+            }
+
+            // tractor-feed holes, one per band
+            {
+            const wxDCPenChanger pc{
+                dc, wxPen{ GetDotMatrixHoleColor().ChangeLightness(80),
+                           static_cast<int>(std::max(1.0, ScaleToScreenAndCanvas(1, dc))) }
+            };
+            const wxDCBrushChanger bc{ dc, wxBrush{ GetDotMatrixHoleColor() } };
+            const auto leftCenterX = canvasRect.GetLeft() + safe_divide(stripWidth, 2);
+            const auto rightCenterX = canvasRect.GetRight() - safe_divide(stripWidth, 2);
+            const auto holeRadius = safe_divide(holeDiameter, 2);
+            for (wxCoord bandTop = canvasRect.GetTop(); bandTop < canvasRect.GetBottom();
+                 bandTop += bandHeight)
+                {
+                const auto centerY = bandTop + safe_divide(bandHeight, 2);
+                if (centerY + holeRadius > canvasRect.GetBottom())
+                    {
+                    break;
+                    }
+                dc.DrawCircle(leftCenterX, centerY, holeRadius);
+                dc.DrawCircle(rightCenterX, centerY, holeRadius);
+                }
+            }
+        }
+
+    //-------------------------------------------
+    void Canvas::DrawDefaultBackground(wxDC & dc)
+        {
         // fill in the background color with a linear gradient (if there is a user defined color)
         if (m_bgColorUseLinearGradient && GetBackgroundColor().IsOk())
             {
@@ -2209,6 +2639,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
             img.SetOpacity(m_bgOpacity);
             img.Draw(dc);
             }
+        }
+
+    //-------------------------------------------
+    void Canvas::OnDraw(wxDC & dc)
+        {
+        dc.Clear();
+        DrawBackground(dc);
 
         // draw the actual objects on the canvas
         for (const auto& fixedObjectsRow : GetFixedObjects())
@@ -2346,8 +2783,9 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
                 std::min<int>(Settings::GetTranslucencyValue() * 2, wxALPHA_OPAQUE)));
 
             img.SetAnchoring(Anchoring::BottomRightCorner);
-            img.SetAnchorPoint(
-                wxPoint(GetCanvasRect(dc).GetWidth(), GetCanvasRect(dc).GetHeight()));
+            const wxRect contentRect{ GetContentAreaRect(dc) };
+            img.SetAnchorPoint(wxPoint{ contentRect.GetLeft() + contentRect.GetWidth(),
+                                        contentRect.GetTop() + contentRect.GetHeight() });
             img.Draw(dc);
             }
         }
@@ -2979,12 +3417,15 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
             waffle != nullptr && item.IsFittingCanvasRowHeightToContent())
             {
             const auto [gridRows, gridCols] = waffle->GetGridSize();
+            const auto bgMargins = GetBackgroundMarginsDIPs();
             const double widthDIPs{ std::max(
-                0.0, (GetCanvasMinWidthDIPs() * item.GetCanvasWidthProportion()) -
+                0.0, ((GetCanvasMinWidthDIPs() - bgMargins.GetHorizontal()) *
+                      item.GetCanvasWidthProportion()) -
                          item.GetLeftCanvasMargin() - item.GetRightCanvasMargin()) };
             const double heightDIPs{ safe_divide<double>(widthDIPs, gridCols) * gridRows +
                                      item.GetTopCanvasMargin() + item.GetBottomCanvasMargin() };
-            return std::min(1.0, safe_divide<double>(heightDIPs, GetCanvasMinHeightDIPs()));
+            return std::min(1.0, safe_divide<double>(heightDIPs, GetCanvasMinHeightDIPs() -
+                                                                     bgMargins.GetVertical()));
             }
 
         wxGCDC gdc(this);
@@ -3027,7 +3468,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
         if (item.IsKindOf(wxCLASSINFO(GraphItems::Image)) &&
             item.IsFittingCanvasRowHeightToContent())
             {
-            const auto canvasWidth = GetCanvasRect(gdc).GetWidth();
+            const auto canvasWidth = GetContentAreaRect(gdc).GetWidth();
             if (bBox.GetWidth() > canvasWidth)
                 {
                 bBoxHeight *= (safe_divide<double>(canvasWidth, bBox.GetWidth()));
@@ -3036,6 +3477,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Canvas, wxScrolledWindow)
         return std::min(1.0,
                         safe_divide<double>(bBoxHeight + gdc.FromDIP(item.GetTopCanvasMargin()) +
                                                 gdc.FromDIP(item.GetBottomCanvasMargin()),
-                                            gdc.FromDIP(GetCanvasMinHeightDIPs())));
+                                            gdc.FromDIP(GetCanvasMinHeightDIPs() -
+                                                        GetBackgroundMarginsDIPs().GetVertical())));
         }
     } // namespace Wisteria
