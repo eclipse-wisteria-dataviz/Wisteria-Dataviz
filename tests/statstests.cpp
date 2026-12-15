@@ -1175,15 +1175,13 @@ TEST_CASE("regularized_incomplete_beta bad shapes", "[stats][beta]")
 
 TEST_CASE("regularized_incomplete_beta non-finite inputs", "[stats][beta]")
     {
-    constexpr double QUIET_NAN{ std::numeric_limits<double>::quiet_NaN() };
-    constexpr double INF{ std::numeric_limits<double>::infinity() };
-    CHECK(std::isnan(regularized_incomplete_beta(QUIET_NAN, 2.0, 3.0)));
-    CHECK(std::isnan(regularized_incomplete_beta(INF, 2.0, 3.0)));
-    CHECK(std::isnan(regularized_incomplete_beta(-INF, 2.0, 3.0)));
-    CHECK(std::isnan(regularized_incomplete_beta(0.5, QUIET_NAN, 3.0)));
-    CHECK(std::isnan(regularized_incomplete_beta(0.5, 2.0, QUIET_NAN)));
-    CHECK(std::isnan(regularized_incomplete_beta(0.5, INF, 3.0)));
-    CHECK(std::isnan(regularized_incomplete_beta(0.5, 2.0, INF)));
+    CHECK(std::isnan(regularized_incomplete_beta(std::numeric_limits<double>::quiet_NaN(), 2.0, 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(std::numeric_limits<double>::infinity(), 2.0, 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(-std::numeric_limits<double>::infinity(), 2.0, 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, std::numeric_limits<double>::quiet_NaN(), 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, 2.0, std::numeric_limits<double>::quiet_NaN())));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, std::numeric_limits<double>::infinity(), 3.0)));
+    CHECK(std::isnan(regularized_incomplete_beta(0.5, 2.0, std::numeric_limits<double>::infinity())));
     }
 
 TEST_CASE("regularized_incomplete_beta closed forms", "[stats][beta]")
@@ -1646,8 +1644,6 @@ TEST_CASE("contingency table: complete association", "[stats][contingency]")
 
 TEST_CASE("expected_counts invalid tables", "[stats][contingency]")
     {
-    constexpr double QUIET_NAN{ std::numeric_limits<double>::quiet_NaN() };
-    constexpr double INF{ std::numeric_limits<double>::infinity() };
     // fewer than two rows or columns
     CHECK(expected_counts({}).empty());
     CHECK(expected_counts({ { 1, 2 } }).empty());
@@ -1657,8 +1653,8 @@ TEST_CASE("expected_counts invalid tables", "[stats][contingency]")
     CHECK(expected_counts({ { 1, 2 }, { 3, 4, 5 } }).empty());
     // negative or non-finite counts
     CHECK(expected_counts({ { 1, -2 }, { 3, 4 } }).empty());
-    CHECK(expected_counts({ { 1, QUIET_NAN }, { 3, 4 } }).empty());
-    CHECK(expected_counts({ { 1, INF }, { 3, 4 } }).empty());
+    CHECK(expected_counts({ { 1, std::numeric_limits<double>::quiet_NaN() }, { 3, 4 } }).empty());
+    CHECK(expected_counts({ { 1, std::numeric_limits<double>::infinity() }, { 3, 4 } }).empty());
     // a row or column of zeros
     CHECK(expected_counts({ { 0, 0 }, { 3, 4 } }).empty());
     CHECK(expected_counts({ { 0, 2 }, { 0, 4 } }).empty());
@@ -1677,18 +1673,62 @@ TEST_CASE("chi-square statistics of invalid tables", "[stats][contingency]")
 
 TEST_CASE("cramers_v invalid inputs", "[stats][contingency]")
     {
-    constexpr double QUIET_NAN{ std::numeric_limits<double>::quiet_NaN() };
-    constexpr double INF{ std::numeric_limits<double>::infinity() };
     CHECK(std::isnan(cramers_v(-1.0, 10, 2, 2)));
-    CHECK(std::isnan(cramers_v(QUIET_NAN, 10, 2, 2)));
-    CHECK(std::isnan(cramers_v(INF, 10, 2, 2)));
+    CHECK(std::isnan(cramers_v(std::numeric_limits<double>::quiet_NaN(), 10, 2, 2)));
+    CHECK(std::isnan(cramers_v(std::numeric_limits<double>::infinity(), 10, 2, 2)));
     CHECK(std::isnan(cramers_v(1.0, 0, 2, 2)));
     CHECK(std::isnan(cramers_v(1.0, -5, 2, 2)));
-    CHECK(std::isnan(cramers_v(1.0, INF, 2, 2)));
+    CHECK(std::isnan(cramers_v(1.0, std::numeric_limits<double>::infinity(), 2, 2)));
     CHECK(std::isnan(cramers_v(1.0, 10, 1, 2)));
     CHECK(std::isnan(cramers_v(1.0, 10, 2, 1)));
     }
 
+// ---------------- solve_linear_system tests ----------------
+TEST_CASE("solve_linear_system", "[stats][linear]")
+    {
+    SECTION("A 3x3 system")
+        {
+        // R:
+        // solve(matrix(c(4, -2, 1, -2, 4, -2, 1, -2, 4), nrow = 3, byrow = TRUE), c(11, -16, 17))
+        // 1 -2 3
+        const auto solution =
+            solve_linear_system({ { 4, -2, 1 }, { -2, 4, -2 }, { 1, -2, 4 } }, { 11, -16, 17 });
+        REQUIRE(solution.size() == 3);
+        CHECK_THAT(solution[0], WithinAbs(1, 1e-12));
+        CHECK_THAT(solution[1], WithinAbs(-2, 1e-12));
+        CHECK_THAT(solution[2], WithinAbs(3, 1e-12));
+        }
+
+    SECTION("A zero on the diagonal needs a row swap")
+        {
+        // y = 2 and x + y = 3
+        // R: solve(matrix(c(0, 1, 1, 1), nrow = 2, byrow = TRUE), c(2, 3))
+        // 1 2
+        const auto solution = solve_linear_system({ { 0, 1 }, { 1, 1 } }, { 2, 3 });
+        REQUIRE(solution.size() == 2);
+        CHECK_THAT(solution[0], WithinAbs(1, 1e-12));
+        CHECK_THAT(solution[1], WithinAbs(2, 1e-12));
+        }
+
+    SECTION("Invalid systems")
+        {
+        // empty
+        CHECK(solve_linear_system({}, {}).empty());
+        // not square
+        CHECK(solve_linear_system({ { 1, 2 }, { 3 } }, { 1, 2 }).empty());
+        CHECK(solve_linear_system({ { 1, 2, 3 }, { 4, 5, 6 } }, { 1, 2 }).empty());
+        // sizes don't match
+        CHECK(solve_linear_system({ { 1, 0 }, { 0, 1 } }, { 1 }).empty());
+        // not finite
+        CHECK(solve_linear_system({ { 1, std::numeric_limits<double>::quiet_NaN() }, { 0, 1 } }, { 1, 2 }).empty());
+        CHECK(solve_linear_system({ { 1, 0 }, { 0, 1 } }, { 1, std::numeric_limits<double>::quiet_NaN() }).empty());
+        // singular
+        CHECK(solve_linear_system({ { 0, 0 }, { 0, 0 } }, { 1, 2 }).empty());
+        CHECK(solve_linear_system({ { 1, 2 }, { 2, 4 } }, { 1, 2 }).empty());
+        CHECK(solve_linear_system({ { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } }, { 1, 2, 3 })
+                  .empty());
+        }
+    }
 // ---------------- t_distribution_quantile tests ----------------
 // Reference: Standard t-distribution tables and R's qt() function
 // R verification: qt(0.975, 10) = 2.228139, qt(0.95, 10) = 1.812461

@@ -217,11 +217,10 @@ namespace Wisteria::Analyses
             counts.push_back(std::move(rowCounts));
             }
 
-        constexpr auto NAN_VALUE = std::numeric_limits<double>::quiet_NaN();
-        double pearson{ NAN_VALUE };
-        double gSquare{ NAN_VALUE };
-        double degreesOfFreedom{ NAN_VALUE };
-        double cramersV{ NAN_VALUE };
+        double pearson{ std::numeric_limits<double>::quiet_NaN() };
+        double gSquare{ std::numeric_limits<double>::quiet_NaN() };
+        double degreesOfFreedom{ std::numeric_limits<double>::quiet_NaN() };
+        double cramersV{ std::numeric_limits<double>::quiet_NaN() };
         if (testRows.size() < 2 || testColumns.size() < 2)
             {
             warnings.push_back(wxString::Format(
@@ -288,8 +287,11 @@ namespace Wisteria::Analyses
         addTestRow(TestRow::LikelihoodRatio,
                    { gSquare, degreesOfFreedom,
                      statistics::chi_square_p_value(gSquare, degreesOfFreedom) });
-        addTestRow(TestRow::CramersV, { cramersV, NAN_VALUE, NAN_VALUE });
-        addTestRow(TestRow::ValidCases, { observationCount, NAN_VALUE, NAN_VALUE });
+        addTestRow(TestRow::CramersV, { cramersV, std::numeric_limits<double>::quiet_NaN(),
+                                        std::numeric_limits<double>::quiet_NaN() });
+        addTestRow(TestRow::ValidCases,
+                   { observationCount, std::numeric_limits<double>::quiet_NaN(),
+                     std::numeric_limits<double>::quiet_NaN() });
 
         constexpr int TESTS_PRECISION{ 4 };
         return AnalysisResultTable{

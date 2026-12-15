@@ -933,7 +933,7 @@ namespace statistics
 
     /** @brief Calculates Pearson's chi-square statistic of a contingency table.
         @param table The observed counts, indexed by row and then column.
-        @returns The sum of (observed - expected)² / expected over the cells, or NaN if
+        @returns The sum of (observed - expected)^2 / expected over the cells, or NaN if
             the table is invalid (see expected_counts()).\n
             The degrees of freedom are (rows - 1) × (columns - 1).
         @par Citations:
@@ -958,7 +958,7 @@ namespace statistics
         return chiSquare;
         }
 
-    /** @brief Calculates the likelihood-ratio chi-square statistic (G²) of a contingency table.
+    /** @brief Calculates the likelihood-ratio chi-square statistic (G^2) of a contingency table.
         @param table The observed counts, indexed by row and then column.
         @returns 2 × the sum of observed × ln(observed / expected) over the cells
             (empty cells add nothing), or NaN if the table is invalid
@@ -1017,6 +1017,93 @@ namespace statistics
         const auto smallerDimension{ static_cast<double>(std::min(rowCount, columnCount)) };
         return std::min(1.0, std::sqrt(safe_divide<double>(chiSquare, observationCount *
                                                                           (smallerDimension - 1))));
+        }
+
+    /** @brief Solves a system of linear equations (A × x = b).
+        @details Uses Gaussian elimination with partial pivoting.
+        @param matrix The square matrix of coefficients (A), indexed by row and then column.
+        @param values The right-hand side (b), with a value for each row of @p matrix.
+        @returns The solution (x), or empty if:
+            - @p matrix is empty or not square
+            - @p values is a different size than @p matrix
+            - a value is not finite
+            - or @p matrix is singular (or nearly so)
+        @par Citations:
+            Golub, Gene H., and Charles F. Van Loan. *Matrix Computations*.
+            4th ed., Johns Hopkins University Press, 2013.*/
+    [[nodiscard]]
+    inline std::vector<double> solve_linear_system(std::vector<std::vector<double>> matrix,
+                                                   std::vector<double> values)
+        {
+        const size_t dimension{ matrix.size() };
+        if (dimension == 0 || values.size() != dimension)
+            {
+            return {};
+            }
+        const auto isFinite = [](const double value) { return std::isfinite(value); };
+        double largestValue{ 0 };
+        for (const auto& row : matrix)
+            {
+            if (row.size() != dimension || !std::ranges::all_of(row, isFinite))
+                {
+                return {};
+                }
+            for (const auto value : row)
+                {
+                largestValue = std::max(largestValue, std::abs(value));
+                }
+            }
+        if (!std::ranges::all_of(values, isFinite) || largestValue == 0)
+            {
+            return {};
+            }
+        // a pivot this small, compared to the matrix's values, is rounding error
+        // left over from a singular matrix
+        constexpr double RELATIVE_TOLERANCE{ 1e-10 };
+        const double tolerance{ largestValue * RELATIVE_TOLERANCE };
+
+        for (size_t col = 0; col < dimension; ++col)
+            {
+            // the row with the largest value in this column is the pivot
+            size_t pivotRow{ col };
+            for (size_t row = col + 1; row < dimension; ++row)
+                {
+                if (std::abs(matrix[row][col]) > std::abs(matrix[pivotRow][col]))
+                    {
+                    pivotRow = row;
+                    }
+                }
+            if (std::abs(matrix[pivotRow][col]) <= tolerance)
+                {
+                return {};
+                }
+            std::swap(matrix[col], matrix[pivotRow]);
+            std::swap(values[col], values[pivotRow]);
+
+            for (size_t row = col + 1; row < dimension; ++row)
+                {
+                const double factor{ safe_divide<double>(matrix[row][col], matrix[col][col]) };
+                for (size_t inner = col; inner < dimension; ++inner)
+                    {
+                    matrix[row][inner] -= factor * matrix[col][inner];
+                    }
+                values[row] -= factor * values[col];
+                }
+            }
+
+        // back substitution, from the last row up
+        std::vector<double> solution(dimension, 0.0);
+        for (size_t step = 0; step < dimension; ++step)
+            {
+            const size_t row{ dimension - 1 - step };
+            double sum{ values[row] };
+            for (size_t col = row + 1; col < dimension; ++col)
+                {
+                sum -= matrix[row][col] * solution[col];
+                }
+            solution[row] = safe_divide<double>(sum, matrix[row][row]);
+            }
+        return solution;
         }
 
     /** @brief Calculates the quantile (inverse CDF) for a t-distribution.
