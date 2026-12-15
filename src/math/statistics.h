@@ -23,6 +23,7 @@
 #include <map>
 #include <numeric>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 /// @brief Namespace for statistics classes.
@@ -868,6 +869,30 @@ namespace statistics
             return std::numeric_limits<double>::quiet_NaN();
             }
         return regularized_upper_incomplete_gamma(df * 0.5, chiSquare * 0.5);
+        }
+
+    /** @returns The stars that mark how significant a p-value is:
+            - @c "***" if below 0.001
+            - @c "**" if below 0.01
+            - @c "*" if below 0.05
+            - or empty if not significant (or NaN)
+        @param pValue The p-value.*/
+    [[nodiscard]]
+    inline std::wstring significance_stars(const double pValue)
+        {
+        if (pValue < 0.001)
+            {
+            return L"***";
+            }
+        if (pValue < 0.01)
+            {
+            return L"**";
+            }
+        if (pValue < 0.05)
+            {
+            return L"*";
+            }
+        return {};
         }
 
     /** @brief Calculates the expected counts of a contingency table if its rows and
