@@ -61,6 +61,8 @@ namespace Wisteria::UI
         static bool IsTabulatable(const Data::Dataset& dataset, const wxString& column);
         [[nodiscard]]
         static bool IsWeight(const Data::Dataset& dataset, const wxString& column);
+        [[nodiscard]]
+        static bool IsLayer(const Data::Dataset& dataset, const wxString& column);
 
         const ReportBuilder* m_reportBuilder{ nullptr };
         std::unique_ptr<Analyses::CrossTabulation> m_analysis;
@@ -70,6 +72,8 @@ namespace Wisteria::UI
         wxString m_columnColumn;
         // empty if each row is counted once
         wxString m_weightColumn;
+        // empty if there is no Cochran–Mantel–Haenszel test
+        wxString m_layerColumn;
 
         // DDX values
         int m_datasetIndex{ 0 };
@@ -80,11 +84,13 @@ namespace Wisteria::UI
         int m_minRowTotal{ 0 };
         int m_minColumnTotal{ 0 };
         int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
+        bool m_includeTests{ false };
 
         wxChoice* m_datasetChoice{ nullptr };
         wxStaticText* m_rowLabel{ nullptr };
         wxStaticText* m_columnLabel{ nullptr };
         wxStaticText* m_weightLabel{ nullptr };
+        wxStaticText* m_layerLabel{ nullptr };
         };
     } // namespace Wisteria::UI
 

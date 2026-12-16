@@ -38,7 +38,7 @@ Enrollment
 :   Cross-tabulating where students come from and where they go, such as feeder high schools and changes of major (@sec-matriculation).
 
 Student Success
-:   Credit-hour milestones and completion (@sec-credit-hour-completion), students' sense of belonging over time (@sec-student-experience), and presenting retention models (@sec-retention-regression).
+:   Credit-hour milestones and completion (@sec-credit-hour-completion), testing whether pass rates differ by modality (@sec-pass-rates-modality), students' sense of belonging over time (@sec-student-experience), and presenting retention models (@sec-retention-regression).
 
 Surveys
 :   Reporting student survey results (@sec-student-surveys).

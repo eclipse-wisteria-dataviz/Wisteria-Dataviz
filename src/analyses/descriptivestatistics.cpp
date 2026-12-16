@@ -209,7 +209,7 @@ namespace Wisteria::Analyses
             }
 
         return { AnalysisResultTable{
-            GetDisplayTypeName(), results, {}, {}, std::nullopt, {}, {} } };
+            GetDisplayTypeName(), results, {}, {}, std::nullopt, {}, {}, {} } };
         }
 
     //-------------------------------------------

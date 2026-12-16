@@ -567,6 +567,150 @@ TEST_CASE("CrossTabulation: chi-square test warnings", "[analyses][cross-tabulat
         }
     }
 
+/* Expected values for the Cochran–Mantel–Haenszel tests are from this R code:
+
+sections <- data.frame(
+  term = c(rep(c("Fall 2023", "Spring 2024", "Fall 2024", "Spring 2025"), each = 6),
+           NA, "Summer 2025"),
+  modality = c(rep(c("Face-to-Face", "Face-to-Face", "Hybrid", "Hybrid", "Online", "Online"), 4),
+               "Face-to-Face", "Online"),
+  result = c(rep(c("Fail", "Pass"), 12), "Pass", "Pass"),
+  students = c(10, 53, 5, 18, 11, 25,
+               9, 51, 6, 20, 13, 26,
+               10, 53, 4, 17, 19, 45,
+               5, 29, 6, 22, 15, 27,
+               7, 1))
+
+report <- function(label, tab) {
+  test <- mantelhaen.test(tab, correct = FALSE)
+  cat("====", label, "====\n")
+  print(sprintf("CMH     = %.17g", test$statistic))
+  print(sprintf("df      = %d", as.integer(test$parameter)))
+  print(sprintf("p       = %.17g", test$p.value))
+  if (!is.null(test$estimate)) {
+    print(sprintf("MH OR   = %.17g", test$estimate))
+  }
+}
+
+# xtabs() drops the missing term, and mantelhaen.test() needs at least 2 per term
+tab <- xtabs(students ~ modality + result + term, data = sections)
+cat("left out (missing term):", sum(sections$students[is.na(sections$term)]), "\n")
+cat("layers with fewer than 2:", names(which(apply(tab, 3, sum) < 2)), "\n")
+tab <- tab[, , apply(tab, 3, sum) >= 2]
+print(addmargins(xtabs(students ~ modality + result, data = sections)))
+report("pass rates by term", tab)
+# a minimum row total of 100 removes Hybrid
+report("2x2 pass rates by term", tab[c("Face-to-Face", "Online"), , ])
+*/
+TEST_CASE("CrossTabulation: Cochran-Mantel-Haenszel tests", "[analyses][cross-tabulation]")
+    {
+    const Data::ColumnWithStringTable::StringTableType TERMS{
+        { 0, L"Fall 2023" },   { 1, L"Spring 2024" }, { 2, L"Fall 2024" },
+        { 3, L"Spring 2025" }, { 4, L"Summer 2025" }, { 9, L"" }
+    };
+    const Data::ColumnWithStringTable::StringTableType MODALITIES{
+        { 0, L"Face-to-Face" }, { 1, L"Hybrid" }, { 2, L"Online" }, { 9, L"" }
+    };
+    const Data::ColumnWithStringTable::StringTableType RESULTS{
+        { 0, L"Fail" }, { 1, L"Pass" }, { 9, L"" }
+    };
+    Data::Dataset dataset;
+    dataset.AddContinuousColumn(L"students");
+    dataset.AddCategoricalColumn(L"term", TERMS);
+    dataset.AddCategoricalColumn(L"modality", MODALITIES);
+    dataset.AddCategoricalColumn(L"result", RESULTS);
+    // Face-to-Face, Hybrid, and Online (Fail, then Pass) for each term
+    const std::vector<std::vector<double>> termCounts{
+        { 10, 53, 5, 18, 11, 25 }, // Fall 2023
+        { 9, 51, 6, 20, 13, 26 },  // Spring 2024
+        { 10, 53, 4, 17, 19, 45 }, // Fall 2024
+        { 5, 29, 6, 22, 15, 27 }   // Spring 2025
+    };
+    for (size_t term = 0; term < termCounts.size(); ++term)
+        {
+        for (size_t cell = 0; cell < termCounts[term].size(); ++cell)
+            {
+            dataset.AddRow(Data::RowInfo{}
+                               .Continuous({ termCounts[term][cell] })
+                               .Categoricals({ static_cast<Data::GroupIdType>(term),
+                                               static_cast<Data::GroupIdType>(cell / 2),
+                                               static_cast<Data::GroupIdType>(cell % 2) }));
+            }
+        }
+    // a missing term, and a term with one student, which the test leaves out
+    dataset.AddRow(Data::RowInfo{}.Continuous({ 7 }).Categoricals({ 9, 0, 1 }));
+    dataset.AddRow(Data::RowInfo{}.Continuous({ 1 }).Categoricals({ 4, 2, 1 }));
+
+    CrossTabulation analysis;
+    analysis.SetName(L"Pass Rates");
+    analysis.SetSourceDatasetName(L"Sections");
+    analysis.SetRowColumn(L"modality");
+    analysis.SetColumnColumn(L"result");
+    analysis.SetWeightColumn(L"students");
+    analysis.SetLayerColumn(L"term");
+    analysis.m_includeTests = true;
+    std::vector<wxString> warnings;
+
+    const auto checkWarnings = [&warnings]()
+    {
+        REQUIRE(warnings.size() == 2);
+        CHECK(warnings[0].Contains(L"Pass Rates"));
+        CHECK(warnings[0].Contains(L"7 observations"));
+        CHECK(warnings[0].Contains(L"term"));
+        CHECK(warnings[1].Contains(L"Pass Rates"));
+        CHECK(warnings[1].Contains(L"1 layer"));
+        CHECK(warnings[1].Contains(L"term"));
+    };
+
+    SECTION("Pass rates by term")
+        {
+        const auto results = analysis.Run(dataset, warnings);
+        checkWarnings();
+        REQUIRE(results.size() == 2);
+        const auto& table = *results[1].m_data;
+        REQUIRE(table.GetRowCount() == 5);
+        CHECK(GetRowLabel(table, L"Statistic", 3) == L"Cochran–Mantel–Haenszel");
+        CHECK(GetRowLabel(table, L"Statistic", 4) == L"N of Valid Cases");
+        // CMH
+        CHECK_THAT(GetValue(table, L"Value", 3), WithinAbs(15.366356829700901, 1e-9));
+        CHECK_THAT(GetValue(table, L"df", 3), WithinAbs(2, 1e-9));
+        CHECK_THAT(GetValue(table, L"p-value", 3), WithinAbs(0.00046050888194185629, 1e-12));
+        // N, which includes the missing and small terms
+        CHECK_THAT(GetValue(table, L"Value", 4), WithinAbs(507, 1e-9));
+        }
+
+    SECTION("2x2 pass rates by term")
+        {
+        analysis.m_minRowTotal = 100;
+        const auto results = analysis.Run(dataset, warnings);
+        checkWarnings();
+        REQUIRE(results.size() == 2);
+        const auto& table = *results[1].m_data;
+        REQUIRE(table.GetRowCount() == 6);
+        CHECK(GetRowLabel(table, L"Statistic", 3) == L"Cochran–Mantel–Haenszel");
+        CHECK(GetRowLabel(table, L"Statistic", 4) == L"Mantel–Haenszel Common Odds Ratio");
+        CHECK(GetRowLabel(table, L"Statistic", 5) == L"N of Valid Cases");
+        // CMH
+        CHECK_THAT(GetValue(table, L"Value", 3), WithinAbs(14.831881588490468, 1e-9));
+        CHECK_THAT(GetValue(table, L"df", 3), WithinAbs(1, 1e-9));
+        CHECK_THAT(GetValue(table, L"p-value", 3), WithinAbs(0.00011753172190792367, 1e-12));
+        // MH OR, which has no df or p-value
+        CHECK_THAT(GetValue(table, L"Value", 4), WithinAbs(0.38906351487686719, 1e-9));
+        CHECK(std::isnan(GetValue(table, L"df", 4)));
+        CHECK(std::isnan(GetValue(table, L"p-value", 4)));
+        // N, without Hybrid
+        CHECK_THAT(GetValue(table, L"Value", 5), WithinAbs(409, 1e-9));
+        }
+
+    SECTION("No layer rows without a layer")
+        {
+        analysis.SetLayerColumn(wxString{});
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(results.size() == 2);
+        CHECK(results[1].m_data->GetRowCount() == 4);
+        }
+    }
+
 TEST_CASE("CrossTabulation: errors", "[analyses][cross-tabulation]")
     {
     const auto dataset = MakeDataset();
@@ -592,6 +736,15 @@ TEST_CASE("CrossTabulation: errors", "[analyses][cross-tabulation]")
         analysis.SetWeightColumn(L"nope");
         CHECK_THROWS_AS(analysis.Run(dataset, warnings), std::runtime_error);
         analysis.SetWeightColumn(L"college");
+        CHECK_THROWS_AS(analysis.Run(dataset, warnings), std::runtime_error);
+        }
+
+    SECTION("A missing or continuous layer column throws")
+        {
+        auto analysis = MakeAnalysis();
+        analysis.SetLayerColumn(L"nope");
+        CHECK_THROWS_AS(analysis.Run(dataset, warnings), std::runtime_error);
+        analysis.SetLayerColumn(L"year");
         CHECK_THROWS_AS(analysis.Run(dataset, warnings), std::runtime_error);
         }
 
@@ -642,6 +795,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         analysis.m_minRowTotal = 5;
         analysis.m_minColumnTotal = 2;
         analysis.SetWeightColumn(L"year");
+        analysis.SetLayerColumn(L"hs");
         analysis.m_includeTests = true;
 
         auto node = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
@@ -652,6 +806,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(loaded.GetRowColumn() == L"hs");
         CHECK(loaded.GetColumnColumn() == L"college");
         CHECK(loaded.GetWeightColumn() == L"year");
+        CHECK(loaded.GetLayerColumn() == L"hs");
         CHECK(loaded.m_cellValues == CrossTabValue::ColumnPercentage);
         CHECK_FALSE(loaded.m_showTotals);
         CHECK(loaded.m_minRowTotal == 5);
@@ -667,6 +822,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         loaded.LoadOptions(node);
         CHECK(loaded.GetRowColumn().empty());
         CHECK(loaded.GetWeightColumn().empty());
+        CHECK(loaded.GetLayerColumn().empty());
         CHECK(loaded.m_cellValues == CrossTabValue::Count);
         CHECK(loaded.m_showTotals);
         CHECK(loaded.m_minRowTotal == 0);
@@ -822,4 +978,81 @@ TEST_CASE("ReportBuilder page tables show chi-square tests",
     CHECK(table->GetCell(4, 1).GetDisplayValue() == L"5");
     // Cramér's V has no df
     CHECK(table->GetCell(3, 2).GetDisplayValue().empty());
+    // Pearson's p-value (about 0.136) isn't significant, so it has no stars
+    CHECK(table->GetCell(1, 3).GetDisplayValue() == L"0.1360");
+    }
+
+TEST_CASE("ReportBuilder page tables show tiny p-values as a bound",
+          "[reportbuilder][analyses][cross-tabulation]")
+    {
+    wxLogNull noLog;
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-crosstab-tiny-p-test.csv" };
+    const wxString configPath{ tempDir + L"wisteria-crosstab-tiny-p-test.json" };
+
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"School,College,Students\nCentral,State U,100\nCentral,Tech,5\n"
+                      "West,State U,5\nWest,Tech,100\n");
+        }
+        {
+        wxFile configFile{ configPath, wxFile::write };
+        REQUIRE(configFile.IsOpened());
+        configFile.Write(LR"({
+  "name": "Cross tab tiny p-value test",
+  "datasets": [
+    {
+      "name": "Students",
+      "path": "wisteria-crosstab-tiny-p-test.csv",
+      "categorical-columns": [ { "name": "School" }, { "name": "College" } ],
+      "continuous-columns": [ "Students" ]
+    }
+  ],
+  "analyses": [
+    {
+      "type": "cross-tabulation",
+      "name": "Colleges by school",
+      "dataset": "Students",
+      "variables": { "row": "School", "column": "College", "weight": "Students" },
+      "tests": true
+    }
+  ],
+  "pages": [
+    {
+      "rows": [
+        {
+          "items": [
+            {
+              "type": "table",
+              "dataset": "Colleges by school - Chi-Square Tests",
+              "variables": "{{Everything()}}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+})");
+        }
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfigurationFile(configPath, wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    wxRemoveFile(configPath);
+
+    REQUIRE(pages.size() == 1);
+    auto* table = dynamic_cast<Graphs::Table*>(pages.front()->GetFixedObject(0, 0).get());
+    REQUIRE(table != nullptr);
+    REQUIRE(table->GetRowCount() == 5);
+    REQUIRE(table->GetColumnCount() == 4);
+
+    // the p-values (about 1e-39) are below what 4 decimal places can show,
+    // and are significant below 0.001
+    CHECK(table->GetCell(1, 3).GetDisplayValue() == L"< 0.0001 ***");
+    CHECK(table->GetCell(2, 3).GetDisplayValue() == L"< 0.0001 ***");
+    // the other values are shown as numbers
+    CHECK(table->GetCell(1, 2).GetDisplayValue() == L"1");
+    // Cramér's V has no p-value
+    CHECK(table->GetCell(3, 3).GetDisplayValue().empty());
     }

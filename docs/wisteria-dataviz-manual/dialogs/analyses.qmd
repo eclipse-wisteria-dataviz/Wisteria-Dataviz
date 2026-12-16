@@ -123,6 +123,8 @@ To open it, click `r menu(c("Analyses", "Basic Statistics", "Cross Tab"))`.
 - **Columns**: The column whose values run across the columns.
 - **Weight**: A continuous column with how many observations each row of the dataset represents.
   This is optional.
+- **Layer**: A categorical column (such as term) to control for in the chi-square tests.
+  This is optional, and is only used when **Include chi-square tests** is checked.
 
 The rows and columns can be categorical or continuous.
 A continuous column should have a small number of distinct values, such as years.
@@ -150,11 +152,48 @@ Rows with a weight of zero are still shown, with counts of zero.
   The totals and percentages are then of the remaining cells.
 - **Show totals**: Adds a *Total* row and a *Total* column.
   The totals are always counts, so with percentages they show what each percentage is out of.
+- **Include chi-square tests**: Adds a second table, *Chi-Square Tests*, which tests whether the rows and columns are related.
+  See [Chi-square tests](#sec-cross-tabulation-tests) below.
 
 **Output name**: Enter the name of the analysis, as shown in the sidebar.
 
 The values are sorted alphabetically (or numerically, for continuous columns).
 Missing values are counted as a *Missing* row (or column), which is listed after the other values.
+
+### Chi-square tests {#sec-cross-tabulation-tests}
+
+The chi-square tests check whether the rows and columns are independent.
+For example, they can test whether pass rates differ by modality (face-to-face, hybrid, and online).
+Because the tests use counts, a section with 40 students counts more than a section with 3.
+
+The *Chi-Square Tests* table shows:
+
+- **Pearson Chi-Square**: The sum of each cell's squared difference between its observed and expected count, divided by its expected count [@agresti].
+  A small p-value (e.g., below 0.05) means that the rows and columns are related.
+- **Likelihood Ratio**: The likelihood-ratio chi-square (G^2^), which usually agrees with the Pearson chi-square [@agresti].
+- **Cramér's V**: How strongly the rows and columns are related, from 0 (not related) to 1 (completely related) [@cramer].
+  This is an effect size, so it has no df or p-value.
+- **Cochran–Mantel–Haenszel**: With a layer, tests whether the rows and columns are related within each of the layer's values, combined [@mantel-haenszel; @landis-heyman-koch].
+  For example, with *Term* as the layer, it tests whether pass rates differ by modality within each term.
+  This keeps a difference between terms (such as more online sections in a term with lower pass rates) from looking like a difference between modalities.
+- **Mantel–Haenszel Common Odds Ratio**: With a layer and two rows and two columns, the odds ratio combined over the layer's values [@mantel-haenszel].
+  For example, an odds ratio of 0.5 means that the first row's odds of being in the first column are half of the second row's.
+- **N of Valid Cases**: The number of observations that are tested.
+
+The tests leave out missing values, along with rows and columns that have no observations.
+Rows and columns removed by the minimum totals are also left out.
+The tests need at least two rows and two columns, and a warning is shown if they are skipped.
+
+The p-values are less accurate if over 20% of the expected counts are below 5, and a warning is shown if so.
+A p-value too small to show with four decimal places is shown as *< 0.0001*.
+A significant p-value is followed by stars:
+
+- `*`: below 0.05
+- `**`: below 0.01
+- `***`: below 0.001
+
+For the Cochran–Mantel–Haenszel test, observations with a missing layer value are left out, and a warning says how many.
+A layer value with fewer than two observations is also left out, with a warning.
 
 To split the rows or columns into groups (such as public and private high schools), use a [matrix heat map](#sec-matrix-heat-map-dlg) instead.
 

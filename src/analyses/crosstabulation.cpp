@@ -11,7 +11,10 @@
 #include "../math/statistics.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <limits>
+#include <numeric>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -48,6 +51,15 @@ namespace Wisteria::Analyses
                 // TRANSLATORS: %s are a column name and a dataset name
                 wxString::Format(_(L"'%s': continuous column not found in dataset '%s'."),
                                  m_weightColumn, GetSourceDatasetName())
+                    .utf8_string());
+            }
+        if (!m_layerColumn.empty() &&
+            source.GetCategoricalColumn(m_layerColumn) == source.GetCategoricalColumns().cend())
+            {
+            throw std::runtime_error(
+                // TRANSLATORS: %s are a column name and a dataset name
+                wxString::Format(_(L"'%s': categorical column not found in dataset '%s'."),
+                                 m_layerColumn, GetSourceDatasetName())
                     .utf8_string());
             }
 
@@ -103,7 +115,7 @@ namespace Wisteria::Analyses
                 }
         };
         AnalysisResultTable resultTable{ GetDisplayTypeName(), results, {}, {},
-                                         m_numericPrecision,   {},      {} };
+                                         m_numericPrecision,   {},      {}, {} };
         // the cells are percentages, unless they are counts
         const bool isShowingPercentages{ m_cellValues != CrossTabValue::Count };
         for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)
@@ -160,13 +172,14 @@ namespace Wisteria::Analyses
         resultTables.push_back(std::move(resultTable));
         if (m_includeTests)
             {
-            resultTables.push_back(BuildTestsTable(crossTab, warnings));
+            resultTables.push_back(BuildTestsTable(source, crossTab, warnings));
             }
         return resultTables;
         }
 
     //-------------------------------------------
-    AnalysisResultTable CrossTabulation::BuildTestsTable(const Data::CrossTabulation& crossTab,
+    AnalysisResultTable CrossTabulation::BuildTestsTable(const Data::Dataset& source,
+                                                         const Data::CrossTabulation& crossTab,
                                                          std::vector<wxString>& warnings) const
         {
         // the Missing row and column are left out, and so are rows and columns with no counts
@@ -261,16 +274,43 @@ namespace Wisteria::Analyses
                 }
             }
 
+        // the stratified tests, which need a layer
+        const bool isLayered{ !m_layerColumn.empty() };
+        const bool isTwoByTwo{ testRows.size() == 2 && testColumns.size() == 2 };
+        double cmh{ std::numeric_limits<double>::quiet_NaN() };
+        double oddsRatio{ std::numeric_limits<double>::quiet_NaN() };
+        if (isLayered && std::isfinite(degreesOfFreedom))
+            {
+            const auto strata = BuildStrata(source, crossTab, testRows, testColumns, warnings);
+            cmh = statistics::cochran_mantel_haenszel(strata);
+            if (isTwoByTwo)
+                {
+                oddsRatio = statistics::mantel_haenszel_odds_ratio(strata);
+                }
+            }
+
+        Data::ColumnWithStringTable::StringTableType testLabels{
+            { static_cast<Data::GroupIdType>(TestRow::Pearson), _(L"Pearson Chi-Square") },
+            { static_cast<Data::GroupIdType>(TestRow::LikelihoodRatio), _(L"Likelihood Ratio") },
+            { static_cast<Data::GroupIdType>(TestRow::CramersV), _(L"Cramér's V") },
+            // TRANSLATORS: the number of observations used in the tests
+            { static_cast<Data::GroupIdType>(TestRow::ValidCases), _(L"N of Valid Cases") }
+        };
+        if (isLayered)
+            {
+            testLabels.insert(
+                std::make_pair(static_cast<Data::GroupIdType>(TestRow::CochranMantelHaenszel),
+                               _(L"Cochran–Mantel–Haenszel")));
+            if (isTwoByTwo)
+                {
+                testLabels.insert(
+                    std::make_pair(static_cast<Data::GroupIdType>(TestRow::MantelHaenszelOddsRatio),
+                                   _(L"Mantel–Haenszel Common Odds Ratio")));
+                }
+            }
+
         auto results = std::make_shared<Data::Dataset>();
-        results->AddCategoricalColumn(
-            _(L"Statistic"),
-            Data::ColumnWithStringTable::StringTableType{
-                { static_cast<Data::GroupIdType>(TestRow::Pearson), _(L"Pearson Chi-Square") },
-                { static_cast<Data::GroupIdType>(TestRow::LikelihoodRatio),
-                  _(L"Likelihood Ratio") },
-                { static_cast<Data::GroupIdType>(TestRow::CramersV), _(L"Cramér's V") },
-                // TRANSLATORS: the number of observations used in the tests
-                { static_cast<Data::GroupIdType>(TestRow::ValidCases), _(L"N of Valid Cases") } });
+        results->AddCategoricalColumn(_(L"Statistic"), testLabels);
         results->AddContinuousColumn(_(L"Value"));
         // TRANSLATORS: abbreviation for "degrees of freedom"
         results->AddContinuousColumn(_(L"df"));
@@ -289,14 +329,151 @@ namespace Wisteria::Analyses
                      statistics::chi_square_p_value(gSquare, degreesOfFreedom) });
         addTestRow(TestRow::CramersV, { cramersV, std::numeric_limits<double>::quiet_NaN(),
                                         std::numeric_limits<double>::quiet_NaN() });
+        if (isLayered)
+            {
+            addTestRow(
+                TestRow::CochranMantelHaenszel,
+                { cmh, degreesOfFreedom, statistics::chi_square_p_value(cmh, degreesOfFreedom) });
+            if (isTwoByTwo)
+                {
+                addTestRow(TestRow::MantelHaenszelOddsRatio,
+                           { oddsRatio, std::numeric_limits<double>::quiet_NaN(),
+                             std::numeric_limits<double>::quiet_NaN() });
+                }
+            }
         addTestRow(TestRow::ValidCases,
                    { observationCount, std::numeric_limits<double>::quiet_NaN(),
                      std::numeric_limits<double>::quiet_NaN() });
 
         constexpr int TESTS_PRECISION{ 4 };
-        return AnalysisResultTable{
-            _(L"Chi-Square Tests"), results, {}, {}, TESTS_PRECISION, {}, {}
-        };
+        AnalysisResultTable testsTable{ _(L"Chi-Square Tests"), results, {}, {},
+                                        TESTS_PRECISION,        {},      {}, {} };
+        testsTable.m_pValueColumns.insert(_(L"p-value"));
+        return testsTable;
+        }
+
+    //-------------------------------------------
+    std::vector<std::vector<std::vector<double>>>
+    CrossTabulation::BuildStrata(const Data::Dataset& source, const Data::CrossTabulation& crossTab,
+                                 const std::vector<size_t>& testRows,
+                                 const std::vector<size_t>& testColumns,
+                                 std::vector<wxString>& warnings) const
+        {
+        // the rows grouped by layer, so each row is a layer value and a row value
+        Data::CrossTabulation layeredCrossTab;
+        layeredCrossTab.IncludeMissing(true);
+        layeredCrossTab.SetData(source, m_rowColumn, m_columnColumn, m_layerColumn, {},
+                                m_weightColumn);
+
+        // each tested column's position in the layered tally, matched by label
+        std::vector<std::optional<size_t>> layeredColumns;
+        layeredColumns.reserve(testColumns.size());
+        for (const auto col : testColumns)
+            {
+            std::optional<size_t> layeredColumn;
+            for (size_t layeredCol = 0; layeredCol < layeredCrossTab.GetColumnCount(); ++layeredCol)
+                {
+                if (!layeredCrossTab.IsColumnMissing(layeredCol) &&
+                    layeredCrossTab.GetColumnLabel(layeredCol) == crossTab.GetColumnLabel(col))
+                    {
+                    layeredColumn = layeredCol;
+                    break;
+                    }
+                }
+            layeredColumns.push_back(layeredColumn);
+            }
+
+        // the layers are sorted, so each one's rows are together
+        std::vector<std::vector<std::vector<double>>> strata;
+        wxString currentLayer;
+        size_t missingLayerCount{ 0 };
+        for (size_t layeredRow = 0; layeredRow < layeredCrossTab.GetRowCount(); ++layeredRow)
+            {
+            if (layeredCrossTab.IsRowMissing(layeredRow))
+                {
+                continue;
+                }
+            const wxString rowLabel{ layeredCrossTab.GetRowLabel(layeredRow) };
+            const auto testRow =
+                std::ranges::find_if(testRows, [&crossTab, &rowLabel](const size_t row)
+                                     { return crossTab.GetRowLabel(row) == rowLabel; });
+            if (testRow == testRows.cend())
+                {
+                continue;
+                }
+            const auto testRowIndex =
+                static_cast<size_t>(std::ranges::distance(testRows.cbegin(), testRow));
+
+            // missing layer values are an unlabeled group
+            const wxString layerLabel{ layeredCrossTab.GetRowGroupLabel(layeredRow) };
+            if (layerLabel.empty())
+                {
+                for (const auto& layeredColumn : layeredColumns)
+                    {
+                    if (layeredColumn)
+                        {
+                        missingLayerCount +=
+                            layeredCrossTab.GetCount(layeredRow, layeredColumn.value());
+                        }
+                    }
+                continue;
+                }
+            if (strata.empty() || layerLabel != currentLayer)
+                {
+                currentLayer = layerLabel;
+                strata.emplace_back(testRows.size(), std::vector<double>(testColumns.size(), 0.0));
+                }
+            for (size_t col = 0; col < layeredColumns.size(); ++col)
+                {
+                if (layeredColumns[col])
+                    {
+                    strata.back()[testRowIndex][col] = static_cast<double>(
+                        layeredCrossTab.GetCount(layeredRow, layeredColumns[col].value()));
+                    }
+                }
+            }
+
+        if (missingLayerCount > 0)
+            {
+            warnings.push_back(wxString::Format(
+                // TRANSLATORS: %s is an analysis name, %zu is a number of observations,
+                // and the last %s is a column name
+                wxPLURAL(L"The '%s' analysis left %zu observation out of the "
+                         "Cochran–Mantel–Haenszel test because its layer ('%s') was missing.",
+                         L"The '%s' analysis left %zu observations out of the "
+                         "Cochran–Mantel–Haenszel test because their layers ('%s') were missing.",
+                         missingLayerCount),
+                GetName(), missingLayerCount, m_layerColumn));
+            }
+
+        // the test skips strata with fewer than two observations
+        const auto skippedStrataCount = static_cast<size_t>(std::ranges::count_if(
+            strata,
+            [](const auto& stratum)
+            {
+                double stratumTotal{ 0 };
+                for (const auto& row : stratum)
+                    {
+                    stratumTotal = std::accumulate(row.cbegin(), row.cend(), stratumTotal);
+                    }
+                return stratumTotal < 2;
+            }));
+        if (skippedStrataCount > 0)
+            {
+            warnings.push_back(wxString::Format(
+                // TRANSLATORS: %s is an analysis name, %zu is a number of layer values,
+                // and the last %s is a column name
+                wxPLURAL(L"The '%s' analysis left %zu layer ('%s') out of the "
+                         "Cochran–Mantel–Haenszel test because it has fewer than two "
+                         "observations.",
+                         L"The '%s' analysis left %zu layers ('%s') out of the "
+                         "Cochran–Mantel–Haenszel test because they have fewer than two "
+                         "observations.",
+                         skippedStrataCount),
+                GetName(), skippedStrataCount, m_layerColumn));
+            }
+
+        return strata;
         }
 
     //-------------------------------------------
@@ -342,6 +519,10 @@ namespace Wisteria::Analyses
             {
             variablesNode->Add(L"weight", m_weightColumn);
             }
+        if (!m_layerColumn.empty())
+            {
+            variablesNode->Add(L"layer", m_layerColumn);
+            }
         node->Add(L"variables", variablesNode);
 
         node->Add(L"cell-values", CellValuesToString(m_cellValues));
@@ -361,6 +542,7 @@ namespace Wisteria::Analyses
             m_rowColumn = variablesNode->GetProperty(L"row")->AsString();
             m_columnColumn = variablesNode->GetProperty(L"column")->AsString();
             m_weightColumn = variablesNode->GetProperty(L"weight")->AsString();
+            m_layerColumn = variablesNode->GetProperty(L"layer")->AsString();
             }
 
         m_cellValues = CellValuesFromString(node->GetProperty(L"cell-values")->AsString())

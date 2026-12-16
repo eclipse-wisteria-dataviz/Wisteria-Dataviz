@@ -143,6 +143,9 @@ The following properties are available:
       Without it, each row is counted once. \
       Weights are rounded to whole numbers. \
       Rows with a missing, negative, or too large weight are removed, so they add no rows or columns.
+    - `"layer"`: A categorical column to control for with the Cochran–Mantel–Haenszel test. \
+      This is optional, and is only used when `"tests"` is `true`. \
+      Observations with a missing layer value are left out of this test.
 
     Missing values are counted as a *Missing* row (or column), which is listed after the other values.
   - `"cell-values"`: A string specifying which value each cell holds. \
@@ -165,6 +168,12 @@ The following properties are available:
   - `"numeric-precision"`: A number specifying how many decimal places the percentages in the cells are shown with, in the results and in tables on pages. \
     This only changes how the cells are shown, not how the data is counted. \
     The default is `0` and the most is `6`.
+  - `"tests"`: A boolean specifying whether to include a second table with chi-square tests of independence. \
+    The default is `false`. \
+    The table is named after the analysis, followed by " - Chi-Square Tests" (e.g., `"Pass rates - Chi-Square Tests"`), which is how a page table refers to it. \
+    It shows the Pearson chi-square, the likelihood-ratio chi-square, Cramér's V, and the number of observations tested. \
+    With a `"layer"`, it also shows the Cochran–Mantel–Haenszel test, and for two rows and two columns, the Mantel–Haenszel common odds ratio. \
+    The tests leave out missing values and rows or columns with no observations.
 
   A `"compare-means"` analysis also contains the following properties:
   - `"variable"`: The continuous column to summarize.

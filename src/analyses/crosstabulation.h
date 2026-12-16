@@ -104,6 +104,21 @@ namespace Wisteria::Analyses
         ///     or too large weight are removed, so they add no rows or columns.
         void SetWeightColumn(const wxString& column) { m_weightColumn = column; }
 
+        /// @returns The categorical column that splits the data into strata for the
+        ///     Cochran–Mantel–Haenszel test, or empty if there is no test.
+        [[nodiscard]]
+        const wxString& GetLayerColumn() const noexcept
+            {
+            return m_layerColumn;
+            }
+
+        /// @brief Sets the categorical column that splits the data into strata for the
+        ///     Cochran–Mantel–Haenszel test.
+        /// @param column The column name, or empty to not run the test.
+        /// @details The test is only included with the other tests (see m_includeTests).
+        ///     Observations with a missing layer are left out of it.
+        void SetLayerColumn(const wxString& column) { m_layerColumn = column; }
+
         /// @brief Which value each cell holds.
         CrossTabValue m_cellValues{ CrossTabValue::Count };
         /// @brief Whether to include a Total row and column.
@@ -116,6 +131,7 @@ namespace Wisteria::Analyses
         int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
         /// @brief Whether to add a second table with chi-square tests of independence.
         /// @details The tests leave out missing values and rows or columns with no observations.
+        ///     With a layer column, the Cochran–Mantel–Haenszel test is also included.
         bool m_includeTests{ false };
 
       private:
@@ -125,15 +141,31 @@ namespace Wisteria::Analyses
             Pearson,
             LikelihoodRatio,
             CramersV,
+            CochranMantelHaenszel,
+            MantelHaenszelOddsRatio,
             ValidCases
             };
 
         /// @returns The chi-square tests of a cross tabulation's counts.
+        /// @param source The data that was tallied.
         /// @param crossTab The tallied cross tabulation.
         /// @param[out] warnings Problems with the tests.
         [[nodiscard]]
-        AnalysisResultTable BuildTestsTable(const Data::CrossTabulation& crossTab,
+        AnalysisResultTable BuildTestsTable(const Data::Dataset& source,
+                                            const Data::CrossTabulation& crossTab,
                                             std::vector<wxString>& warnings) const;
+
+        /// @returns The counts of each layer value, indexed by stratum, row, and then column.
+        /// @param source The data that was tallied.
+        /// @param crossTab The tallied cross tabulation.
+        /// @param testRows The rows of @p crossTab that are tested.
+        /// @param testColumns The columns of @p crossTab that are tested.
+        /// @param[out] warnings Problems with the strata.
+        [[nodiscard]]
+        std::vector<std::vector<std::vector<double>>>
+        BuildStrata(const Data::Dataset& source, const Data::CrossTabulation& crossTab,
+                    const std::vector<size_t>& testRows, const std::vector<size_t>& testColumns,
+                    std::vector<wxString>& warnings) const;
 
         /// @returns The project file string for a cell value type.
         [[nodiscard]]
@@ -147,6 +179,7 @@ namespace Wisteria::Analyses
         wxString m_rowColumn;
         wxString m_columnColumn;
         wxString m_weightColumn;
+        wxString m_layerColumn;
         };
     } // namespace Wisteria::Analyses
 

@@ -1472,6 +1472,19 @@ TEST_CASE("chi_square_p_value boundaries and invalid inputs", "[stats][chisquare
     CHECK(std::isnan(chi_square_p_value(1.0, std::numeric_limits<double>::quiet_NaN())));
     }
 
+TEST_CASE("significance_stars", "[stats]")
+    {
+    CHECK(significance_stars(0.0) == L"***");
+    CHECK(significance_stars(0.0009) == L"***");
+    CHECK(significance_stars(0.001) == L"**");
+    CHECK(significance_stars(0.009) == L"**");
+    CHECK(significance_stars(0.01) == L"*");
+    CHECK(significance_stars(0.049) == L"*");
+    CHECK(significance_stars(0.05).empty());
+    CHECK(significance_stars(0.8).empty());
+    CHECK(significance_stars(std::numeric_limits<double>::quiet_NaN()).empty());
+    }
+
 // ---------------- contingency table tests ----------------
 /*
 library(DescTools)

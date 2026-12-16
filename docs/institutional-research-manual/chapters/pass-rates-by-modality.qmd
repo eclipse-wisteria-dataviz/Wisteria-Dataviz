@@ -1,0 +1,20 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Pass Rates by Modality {#sec-pass-rates-modality}
+
+## Comparing Pass Rates {#sec-pass-rates-question}
+
+## Counts, Not Rates {#sec-pass-rates-counts}
+
+## Shaping the Data {#sec-pass-rates-data}
+
+## Testing for a Difference {#sec-pass-rates-tests}
+
+## Controlling for Term {#sec-pass-rates-term}
+
+## Reading the Results {#sec-pass-rates-reading}
