@@ -1525,7 +1525,12 @@ report <- function(label, tab) {
     print(sprintf("G2      = %.17g", gTest$statistic))
     print(sprintf("G2 p    = %.17g", gTest$p.value))
     print(sprintf("V       = %.17g", CramerV(tab)))
+    cat("adjusted residuals\n")
+    print(pearson$stdres, digits = 17)
 }
+
+# R's matrices are 1-based, so expected[row][col] and residuals[row][col] in the tests
+# are [row + 1, col + 1] in the output (e.g., residuals[0][1] is [1,2])
 
 report("pass rates", matrix(c(34, 186, 21, 77, 58, 123), nrow = 3, byrow = TRUE))
 report("2x2", matrix(c(10, 20, 30, 40), nrow = 2, byrow = TRUE))
@@ -1564,6 +1569,17 @@ TEST_CASE("contingency table: pass rates", "[stats][contingency]")
     CHECK_THAT(chi_square_p_value(gSquare, 2), WithinRel(0.00041507304931887035, 1e-10));
     // V (N = 499)
     CHECK_THAT(cramers_v(pearson, 499, 3, 2), WithinRel(0.17740378760499353, 1e-12));
+
+    // adjusted residuals
+    const auto residuals = adjusted_residuals(table);
+    REQUIRE(residuals.size() == 3);
+    REQUIRE(residuals[0].size() == 2);
+    CHECK_THAT(residuals[0][0], WithinRel(-3.40801171316628926, 1e-12));
+    CHECK_THAT(residuals[0][1], WithinRel(3.40801171316628748, 1e-12));
+    CHECK_THAT(residuals[1][0], WithinRel(-0.32103260312062393, 1e-12));
+    CHECK_THAT(residuals[1][1], WithinRel(0.32103260312062293, 1e-12));
+    CHECK_THAT(residuals[2][0], WithinRel(3.78460958456585894, 1e-12));
+    CHECK_THAT(residuals[2][1], WithinRel(-3.78460958456585583, 1e-12));
     }
 
 TEST_CASE("contingency table: 2x2", "[stats][contingency]")
@@ -1591,6 +1607,15 @@ TEST_CASE("contingency table: 2x2", "[stats][contingency]")
     CHECK_THAT(chi_square_p_value(gSquare, 1), WithinRel(0.36979636792989634, 1e-10));
     // V (N = 100)
     CHECK_THAT(cramers_v(pearson, 100, 2, 2), WithinRel(0.089087080637474794, 1e-12));
+
+    // adjusted residuals
+    const auto residuals = adjusted_residuals(table);
+    REQUIRE(residuals.size() == 2);
+    REQUIRE(residuals[0].size() == 2);
+    CHECK_THAT(residuals[0][0], WithinRel(-0.89087080637474791, 1e-12));
+    CHECK_THAT(residuals[0][1], WithinRel(0.89087080637474791, 1e-12));
+    CHECK_THAT(residuals[1][0], WithinRel(0.89087080637474791, 1e-12));
+    CHECK_THAT(residuals[1][1], WithinRel(-0.89087080637474791, 1e-12));
     }
 
 TEST_CASE("contingency table: sparse", "[stats][contingency]")
@@ -1621,6 +1646,17 @@ TEST_CASE("contingency table: sparse", "[stats][contingency]")
     CHECK_THAT(chi_square_p_value(gSquare, 2), WithinRel(0.047291891295945465, 1e-10));
     // V (N = 11)
     CHECK_THAT(cramers_v(pearson, 11, 2, 3), WithinRel(0.66592220337842845, 1e-12));
+
+    // adjusted residuals
+    const auto residuals = adjusted_residuals(table);
+    REQUIRE(residuals.size() == 2);
+    REQUIRE(residuals[0].size() == 3);
+    CHECK_THAT(residuals[0][0], WithinRel(-0.12794157892978963, 1e-12));
+    CHECK_THAT(residuals[0][1], WithinRel(-1.8952141659173716, 1e-12));
+    CHECK_THAT(residuals[0][2], WithinRel(2.013665051287207, 1e-12));
+    CHECK_THAT(residuals[1][0], WithinRel(0.12794157892978963, 1e-12));
+    CHECK_THAT(residuals[1][1], WithinRel(1.8952141659173716, 1e-12));
+    CHECK_THAT(residuals[1][2], WithinRel(-2.013665051287207, 1e-12));
     }
 
 TEST_CASE("contingency table: independent", "[stats][contingency]")
@@ -1650,6 +1686,15 @@ TEST_CASE("contingency table: independent", "[stats][contingency]")
     CHECK_THAT(chi_square_p_value(gSquare, 1), WithinRel(1.0, 1e-10));
     // V (N = 15)
     CHECK_THAT(cramers_v(pearson, 15, 2, 2), WithinAbs(0.0, 1e-12));
+
+    // adjusted residuals
+    const auto residuals = adjusted_residuals(table);
+    REQUIRE(residuals.size() == 2);
+    REQUIRE(residuals[0].size() == 2);
+    CHECK_THAT(residuals[0][0], WithinAbs(0.0, 1e-12));
+    CHECK_THAT(residuals[0][1], WithinAbs(0.0, 1e-12));
+    CHECK_THAT(residuals[1][0], WithinAbs(0.0, 1e-12));
+    CHECK_THAT(residuals[1][1], WithinAbs(0.0, 1e-12));
     }
 
 TEST_CASE("contingency table: complete association", "[stats][contingency]")
@@ -1678,6 +1723,15 @@ TEST_CASE("contingency table: complete association", "[stats][contingency]")
     CHECK_THAT(chi_square_p_value(gSquare, 1), WithinRel(5.4045740885855231e-05, 1e-10));
     // V (N = 12)
     CHECK_THAT(cramers_v(pearson, 12, 2, 2), WithinRel(1.0, 1e-12));
+
+    // adjusted residuals
+    const auto residuals = adjusted_residuals(table);
+    REQUIRE(residuals.size() == 2);
+    REQUIRE(residuals[0].size() == 2);
+    CHECK_THAT(residuals[0][0], WithinRel(3.4641016151377539, 1e-12));
+    CHECK_THAT(residuals[0][1], WithinRel(-3.4641016151377539, 1e-12));
+    CHECK_THAT(residuals[1][0], WithinRel(-3.4641016151377539, 1e-12));
+    CHECK_THAT(residuals[1][1], WithinRel(3.4641016151377544, 1e-12));
     }
 
 TEST_CASE("expected_counts invalid tables", "[stats][contingency]")
@@ -1707,6 +1761,10 @@ TEST_CASE("chi-square statistics of invalid tables", "[stats][contingency]")
     CHECK(std::isnan(likelihood_ratio_chi_square({ { 1, 2 } })));
     CHECK(std::isnan(likelihood_ratio_chi_square({ { 1, -2 }, { 3, 4 } })));
     CHECK(std::isnan(likelihood_ratio_chi_square({ { 0, 2 }, { 0, 4 } })));
+    CHECK(adjusted_residuals({ { 1, 2 } }).empty());
+    CHECK(adjusted_residuals({ { 1, 2 }, { 3 } }).empty());
+    CHECK(adjusted_residuals({ { 1, -2 }, { 3, 4 } }).empty());
+    CHECK(adjusted_residuals({ { 0, 2 }, { 0, 4 } }).empty());
     }
 
 TEST_CASE("cramers_v invalid inputs", "[stats][contingency]")

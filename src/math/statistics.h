@@ -1029,6 +1029,62 @@ namespace statistics
         return std::max(0.0, 2 * gSquare);
         }
 
+    /** @brief Calculates the adjusted standardized residuals of a contingency table.
+        @details These show which cells have more (positive) or fewer (negative) observations
+            than expected if the rows and columns were unrelated.\n
+            They are z-scores, meaning how many standard errors a cell's count is from its
+            expected count.\n
+            A value beyond ~±1.96 is significant at the 0.05 level.
+        @param table The observed counts, indexed by row and then column.
+        @returns Each cell's (observed - expected) /
+            sqrt(expected × (1 - row total / N) × (1 - column total / N)).\n
+            Under independence, these roughly follow a standard normal distribution.\n
+            Empty if the table is invalid (see expected_counts()).
+        @par Citations:
+            Agresti, Alan. *Categorical Data Analysis*. 3rd ed., Wiley, 2013.*/
+    [[nodiscard]]
+    inline std::vector<std::vector<double>>
+    adjusted_residuals(const std::vector<std::vector<double>>& table)
+        {
+        const auto expected = expected_counts(table);
+        if (expected.empty())
+            {
+            return {};
+            }
+        const size_t columnCount{ table.front().size() };
+        std::vector<double> rowTotals(table.size(), 0.0);
+        std::vector<double> columnTotals(columnCount, 0.0);
+        double grandTotal{ 0 };
+        for (size_t row = 0; row < table.size(); ++row)
+            {
+            for (size_t col = 0; col < columnCount; ++col)
+                {
+                rowTotals[row] += table[row][col];
+                columnTotals[col] += table[row][col];
+                grandTotal += table[row][col];
+                }
+            }
+
+        std::vector<std::vector<double>> residuals(
+            table.size(),
+            std::vector<double>(columnCount, std::numeric_limits<double>::quiet_NaN()));
+        for (size_t row = 0; row < table.size(); ++row)
+            {
+            for (size_t col = 0; col < columnCount; ++col)
+                {
+                const double variance{ expected[row][col] *
+                                       (1 - safe_divide<double>(rowTotals[row], grandTotal)) *
+                                       (1 - safe_divide<double>(columnTotals[col], grandTotal)) };
+                if (variance > 0)
+                    {
+                    residuals[row][col] = safe_divide<double>(table[row][col] - expected[row][col],
+                                                              std::sqrt(variance));
+                    }
+                }
+            }
+        return residuals;
+        }
+
     /** @brief Calculates Cramér's V, the strength of association in a contingency table.
         @param chiSquare Pearson's chi-square statistic of the table.
         @param observationCount The number of observations (the table's grand total).
