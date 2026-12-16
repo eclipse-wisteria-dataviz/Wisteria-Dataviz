@@ -174,6 +174,11 @@ The following properties are available:
     It shows the Pearson chi-square, the likelihood-ratio chi-square, Cramér's V, and the number of observations tested. \
     With a `"layer"`, it also shows the Cochran–Mantel–Haenszel test, and for two rows and two columns, the Mantel–Haenszel common odds ratio. \
     The tests leave out missing values and rows or columns with no observations.
+  - `"residuals"`: A boolean specifying whether to include a table with the adjusted standardized residuals. \
+    The default is `false`. \
+    The table is named after the analysis, followed by " - Adjusted Residuals" (e.g., `"Pass rates - Adjusted Residuals"`). \
+    Each cell is a z-score showing whether the cell has more (positive) or fewer (negative) observations than expected if the rows and columns were unrelated. \
+    Like the tests, the residuals leave out missing values and rows or columns with no observations.
 
   A `"compare-means"` analysis also contains the following properties:
   - `"variable"`: The continuous column to summarize.

@@ -29,7 +29,7 @@ namespace Wisteria::UI
           m_outputName(analysis.GetName()),
           m_cellValuesIndex(static_cast<int>(analysis.m_cellValues)),
           m_showTotals(analysis.m_showTotals), m_numericPrecision(analysis.m_numericPrecision),
-          m_includeTests(analysis.m_includeTests)
+          m_includeTests(analysis.m_includeTests), m_includeResiduals(analysis.m_includeResiduals)
         {
         // the spin controls can't go above the largest int
         const auto toSpinValue = [](const size_t minTotal)
@@ -193,6 +193,10 @@ namespace Wisteria::UI
         optionsBox->Add(new wxCheckBox(optionsBox->GetStaticBox(), wxID_ANY,
                                        _(L"Include chi-square tests"), wxDefaultPosition,
                                        wxDefaultSize, 0, wxGenericValidator{ &m_includeTests }),
+                        wxSizerFlags{}.Border(wxLEFT | wxRIGHT | wxBOTTOM));
+        optionsBox->Add(new wxCheckBox(optionsBox->GetStaticBox(), wxID_ANY,
+                                       _(L"Include adjusted residuals"), wxDefaultPosition,
+                                       wxDefaultSize, 0, wxGenericValidator{ &m_includeResiduals }),
                         wxSizerFlags{}.Border(wxLEFT | wxRIGHT | wxBOTTOM));
         mainSizer->Add(optionsBox, wxSizerFlags{}.Expand().Border());
 
@@ -398,6 +402,7 @@ namespace Wisteria::UI
         analysis->SetWeightColumn(m_weightColumn);
         analysis->SetLayerColumn(m_layerColumn);
         analysis->m_includeTests = m_includeTests;
+        analysis->m_includeResiduals = m_includeResiduals;
         analysis->m_cellValues = static_cast<CrossTabValue>(m_cellValuesIndex);
         analysis->m_showTotals = m_showTotals;
         analysis->m_minRowTotal = static_cast<size_t>(std::max(0, m_minRowTotal));

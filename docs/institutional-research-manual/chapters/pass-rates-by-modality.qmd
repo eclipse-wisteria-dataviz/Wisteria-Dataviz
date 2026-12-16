@@ -15,6 +15,8 @@ source('../R/appdown.r')
 
 ## Testing for a Difference {#sec-pass-rates-tests}
 
+## Finding Which Modalities Differ {#sec-pass-rates-residuals}
+
 ## Controlling for Term {#sec-pass-rates-term}
 
 ## Reading the Results {#sec-pass-rates-reading}

@@ -133,8 +133,25 @@ namespace Wisteria::Analyses
         /// @details The tests leave out missing values and rows or columns with no observations.
         ///     With a layer column, the Cochran–Mantel–Haenszel test is also included.
         bool m_includeTests{ false };
+        /// @brief Whether to add a table with the adjusted standardized residuals.
+        /// @details These show which cells have more (positive) or fewer (negative) observations
+        ///     than expected if the rows and columns were unrelated. Like the tests, they leave
+        ///     out missing values and rows or columns with no observations.
+        bool m_includeResiduals{ false };
 
       private:
+        /// @brief The counts that the tests and residuals use.
+        struct TestedCounts
+            {
+            /// @brief The rows of the cross tabulation that are tested.
+            std::vector<size_t> m_rows;
+            /// @brief The columns of the cross tabulation that are tested.
+            std::vector<size_t> m_columns;
+            /// @brief The counts, indexed by tested row and then tested column.
+            std::vector<std::vector<double>> m_counts;
+            /// @brief The sum of the counts.
+            double m_observationCount{ 0 };
+            };
         /// @brief The rows of the chi-square tests table, in order.
         enum class TestRow : Data::GroupIdType
             {
@@ -145,6 +162,19 @@ namespace Wisteria::Analyses
             MantelHaenszelOddsRatio,
             ValidCases
             };
+
+        /// @returns The counts of a cross tabulation without the Missing row and column,
+        ///     or rows and columns with no observations.
+        /// @param crossTab The tallied cross tabulation.
+        [[nodiscard]]
+        static TestedCounts GetTestedCounts(const Data::CrossTabulation& crossTab);
+
+        /// @returns The adjusted standardized residuals of a cross tabulation's counts.
+        /// @param crossTab The tallied cross tabulation.
+        /// @param[out] warnings Problems with the residuals.
+        [[nodiscard]]
+        AnalysisResultTable BuildResidualsTable(const Data::CrossTabulation& crossTab,
+                                                std::vector<wxString>& warnings) const;
 
         /// @returns The chi-square tests of a cross tabulation's counts.
         /// @param source The data that was tallied.

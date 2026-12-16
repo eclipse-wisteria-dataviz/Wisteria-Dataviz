@@ -154,6 +154,8 @@ Rows with a weight of zero are still shown, with counts of zero.
   The totals are always counts, so with percentages they show what each percentage is out of.
 - **Include chi-square tests**: Adds a second table, *Chi-Square Tests*, which tests whether the rows and columns are related.
   See [Chi-square tests](#sec-cross-tabulation-tests) below.
+- **Include adjusted residuals**: Adds an *Adjusted Residuals* table, which shows which cells have more or fewer observations than expected.
+  See [Adjusted residuals](#sec-cross-tabulation-residuals) below.
 
 **Output name**: Enter the name of the analysis, as shown in the sidebar.
 
@@ -194,6 +196,35 @@ A significant p-value is followed by stars:
 
 For the Cochran–Mantel–Haenszel test, observations with a missing layer value are left out, and a warning says how many.
 A layer value with fewer than two observations is also left out, with a warning.
+
+### Adjusted residuals {#sec-cross-tabulation-residuals}
+
+The chi-square tests show whether the rows and columns are related, but not where.
+The adjusted residuals show which cells differ from what is expected if the rows and columns were unrelated [@agresti].
+For example, if pass rates differ by modality, they show which modalities passed more or less often than expected.
+
+Each value in the *Adjusted Residuals* table is a z-score.
+This is how many standard errors a cell's count is from its expected count:
+
+- A positive value means that the cell has more observations than expected.
+- A negative value means that it has fewer.
+- A value near 0 means that the cell is about as expected.
+
+A value beyond ±1.96 is significant at the 0.05 level, and is followed by stars:
+
+- `*`: beyond ±1.96 (p below 0.05)
+- `**`: beyond ±2.58 (p below 0.01)
+- `***`: beyond ±3.29 (p below 0.001)
+
+With many cells, a few may pass ±1.96 by chance.
+For a table with many rows and columns, look for values well beyond ±2.
+
+With two columns (such as *Pass* and *Fail*), each row's two values are the same, with opposite signs.
+This is because each observation that isn't in one column is in the other.
+
+Like the tests, the residuals leave out missing values, along with rows and columns that have no observations.
+Rows and columns removed by the minimum totals are also excluded.
+They need at least two rows and two columns, and a warning is shown if not.
 
 To split the rows or columns into groups (such as public and private high schools), use a [matrix heat map](#sec-matrix-heat-map-dlg) instead.
 

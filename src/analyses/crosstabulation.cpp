@@ -160,16 +160,19 @@ namespace Wisteria::Analyses
             {
             resultTables.push_back(BuildTestsTable(source, crossTab, warnings));
             }
+        if (m_includeResiduals)
+            {
+            resultTables.push_back(BuildResidualsTable(crossTab, warnings));
+            }
         return resultTables;
         }
 
     //-------------------------------------------
-    AnalysisResultTable CrossTabulation::BuildTestsTable(const Data::Dataset& source,
-                                                         const Data::CrossTabulation& crossTab,
-                                                         std::vector<wxString>& warnings) const
+    CrossTabulation::TestedCounts
+    CrossTabulation::GetTestedCounts(const Data::CrossTabulation& crossTab)
         {
+        TestedCounts tested;
         // the Missing row and column are left out, and so are rows and columns with no counts
-        std::vector<size_t> testRows;
         for (size_t row = 0; row < crossTab.GetRowCount(); ++row)
             {
             size_t rowTotal{ 0 };
@@ -182,10 +185,9 @@ namespace Wisteria::Analyses
                 }
             if (!crossTab.IsRowMissing(row) && rowTotal > 0)
                 {
-                testRows.push_back(row);
+                tested.m_rows.push_back(row);
                 }
             }
-        std::vector<size_t> testColumns;
         for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)
             {
             size_t columnTotal{ 0 };
@@ -198,23 +200,82 @@ namespace Wisteria::Analyses
                 }
             if (!crossTab.IsColumnMissing(col) && columnTotal > 0)
                 {
-                testColumns.push_back(col);
+                tested.m_columns.push_back(col);
                 }
             }
 
-        std::vector<std::vector<double>> counts;
-        double observationCount{ 0 };
-        for (const auto row : testRows)
+        for (const auto row : tested.m_rows)
             {
             std::vector<double> rowCounts;
-            rowCounts.reserve(testColumns.size());
-            for (const auto col : testColumns)
+            rowCounts.reserve(tested.m_columns.size());
+            for (const auto col : tested.m_columns)
                 {
                 rowCounts.push_back(static_cast<double>(crossTab.GetCount(row, col)));
-                observationCount += rowCounts.back();
+                tested.m_observationCount += rowCounts.back();
                 }
-            counts.push_back(std::move(rowCounts));
+            tested.m_counts.push_back(std::move(rowCounts));
             }
+        return tested;
+        }
+
+    //-------------------------------------------
+    AnalysisResultTable CrossTabulation::BuildResidualsTable(const Data::CrossTabulation& crossTab,
+                                                             std::vector<wxString>& warnings) const
+        {
+        const auto tested = GetTestedCounts(crossTab);
+        const auto residuals = statistics::adjusted_residuals(tested.m_counts);
+        if (residuals.empty())
+            {
+            warnings.push_back(wxString::Format(
+                // TRANSLATORS: %s is an analysis name
+                _(L"The '%s' analysis skipped the adjusted residuals because they need at least "
+                  "two rows and two columns with observations (excluding missing values)."),
+                GetName()));
+            }
+
+        Data::ColumnWithStringTable::StringTableType rowLabels;
+        for (size_t row = 0; row < tested.m_rows.size(); ++row)
+            {
+            rowLabels.insert(std::make_pair(static_cast<Data::GroupIdType>(row),
+                                            crossTab.GetRowLabel(tested.m_rows[row])));
+            }
+        auto results = std::make_shared<Data::Dataset>();
+        results->AddCategoricalColumn(m_rowColumn, rowLabels);
+
+        constexpr int RESIDUALS_PRECISION{ 2 };
+        AnalysisResultTable residualsTable{ .m_name = _(L"Adjusted Residuals"),
+                                            .m_data = results,
+                                            .m_precision = RESIDUALS_PRECISION };
+        for (const auto col : tested.m_columns)
+            {
+            const wxString columnName{ results->GetUniqueColumnName(crossTab.GetColumnLabel(col)) };
+            results->AddContinuousColumn(columnName);
+            residualsTable.m_zScoreColumns.insert(columnName);
+            }
+
+        for (size_t row = 0; row < tested.m_rows.size(); ++row)
+            {
+            results->AddRow(
+                Data::RowInfo{}
+                    .Categoricals({ static_cast<Data::GroupIdType>(row) })
+                    .Continuous(residuals.empty() ?
+                                    std::vector<double>(tested.m_columns.size(),
+                                                        std::numeric_limits<double>::quiet_NaN()) :
+                                    residuals[row]));
+            }
+        return residualsTable;
+        }
+
+    //-------------------------------------------
+    AnalysisResultTable CrossTabulation::BuildTestsTable(const Data::Dataset& source,
+                                                         const Data::CrossTabulation& crossTab,
+                                                         std::vector<wxString>& warnings) const
+        {
+        const auto tested = GetTestedCounts(crossTab);
+        const auto& testRows = tested.m_rows;
+        const auto& testColumns = tested.m_columns;
+        const auto& counts = tested.m_counts;
+        const double observationCount{ tested.m_observationCount };
 
         double pearson{ std::numeric_limits<double>::quiet_NaN() };
         double gSquare{ std::numeric_limits<double>::quiet_NaN() };
@@ -517,6 +578,7 @@ namespace Wisteria::Analyses
         node->Add(L"min-column-total", static_cast<double>(m_minColumnTotal));
         node->Add(L"numeric-precision", static_cast<double>(m_numericPrecision));
         node->Add(L"tests", m_includeTests);
+        node->Add(L"residuals", m_includeResiduals);
         }
 
     //-------------------------------------------
@@ -551,5 +613,6 @@ namespace Wisteria::Analyses
                            ->AsDouble(Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION),
                        0.0, static_cast<double>(Data::CrossTabulation::MAX_NUMERIC_PRECISION)));
         m_includeTests = node->GetProperty(L"tests")->AsBool(false);
+        m_includeResiduals = node->GetProperty(L"residuals")->AsBool(false);
         }
     } // namespace Wisteria::Analyses

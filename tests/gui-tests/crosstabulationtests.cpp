@@ -12,6 +12,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
 #include <limits>
+#include <set>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -420,6 +421,9 @@ cat("== chi-square tests (with the missing values) ==\n")
 print(addmargins(xtabs(students ~ modality + result, data = sections, addNA = TRUE)))
 cat("\n== chi-square tests (what is tested) ==\n")
 report(testTable(xtabs(students ~ modality + result, data = sections)))
+cat("\n== adjusted residuals ==\n")
+print(chisq.test(testTable(xtabs(students ~ modality + result, data = sections)),
+                 correct = FALSE)$stdres, digits = 17)
 
 # "CrossTabulation: chi-square test warnings"
 hs <- c(rep("Central", 3), rep("St. Agnes", 3), rep("West", 2))
@@ -517,6 +521,41 @@ TEST_CASE("CrossTabulation: chi-square tests", "[analyses][cross-tabulation]")
         CHECK(GetRowLabel(crossTab, L"modality", 3) == L"Missing");
         CHECK(GetContinuousColumnNames(crossTab).size() == 5);
         }
+
+    SECTION("Residuals match R")
+        {
+        analysis.m_includeResiduals = true;
+        const auto results = analysis.Run(dataset, warnings);
+        CHECK(warnings.empty());
+        // without the tests, the residuals are the second table
+        REQUIRE(results.size() == 2);
+        CHECK(results[1].m_name == L"Adjusted Residuals");
+        CHECK(results[1].m_zScoreColumns == std::set<wxString>{ L"Fail", L"Pass" });
+        const auto& table = *results[1].m_data;
+        // no Missing row, Missing column, or empty Incomplete column
+        REQUIRE(table.GetRowCount() == 3);
+        CHECK(GetContinuousColumnNames(table) == std::vector<wxString>{ L"Fail", L"Pass" });
+        CHECK(GetRowLabel(table, L"modality", 0) == L"Face-to-Face");
+        CHECK(GetRowLabel(table, L"modality", 1) == L"Hybrid");
+        CHECK(GetRowLabel(table, L"modality", 2) == L"Online");
+
+        CHECK_THAT(GetValue(table, L"Fail", 0), WithinAbs(-3.40801171316628926, 1e-9));
+        CHECK_THAT(GetValue(table, L"Pass", 0), WithinAbs(3.40801171316628748, 1e-9));
+        CHECK_THAT(GetValue(table, L"Fail", 1), WithinAbs(-0.32103260312062393, 1e-9));
+        CHECK_THAT(GetValue(table, L"Pass", 1), WithinAbs(0.32103260312062293, 1e-9));
+        CHECK_THAT(GetValue(table, L"Fail", 2), WithinAbs(3.78460958456585894, 1e-9));
+        CHECK_THAT(GetValue(table, L"Pass", 2), WithinAbs(-3.78460958456585583, 1e-9));
+        }
+
+    SECTION("Residuals come after the tests")
+        {
+        analysis.m_includeTests = true;
+        analysis.m_includeResiduals = true;
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(results.size() == 3);
+        CHECK(results[1].m_name == L"Chi-Square Tests");
+        CHECK(results[2].m_name == L"Adjusted Residuals");
+        }
     }
 
 TEST_CASE("CrossTabulation: chi-square test warnings", "[analyses][cross-tabulation]")
@@ -565,6 +604,26 @@ TEST_CASE("CrossTabulation: chi-square test warnings", "[analyses][cross-tabulat
         CHECK(std::isnan(GetValue(table, L"Value", 2)));
         CHECK_THAT(GetValue(table, L"Value", 3), WithinAbs(4, 1e-9));
         }
+
+    SECTION("Residuals with fewer than two columns")
+        {
+        analysis.m_includeTests = false;
+        analysis.m_includeResiduals = true;
+        analysis.m_minColumnTotal = 4;
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(results.size() == 2);
+        REQUIRE(warnings.size() == 1);
+        CHECK(warnings.front().Contains(L"Colleges"));
+        CHECK(warnings.front().Contains(L"adjusted residuals"));
+        // the tested rows and column are still shown, without values
+        // (West has no Ivy College students, so it isn't tested)
+        const auto& table = *results[1].m_data;
+        REQUIRE(table.GetRowCount() == 2);
+        CHECK(GetRowLabel(table, L"hs", 0) == L"Central");
+        CHECK(GetRowLabel(table, L"hs", 1) == L"St. Agnes");
+        CHECK(GetContinuousColumnNames(table) == std::vector<wxString>{ L"Ivy College" });
+        CHECK(std::isnan(GetValue(table, L"Ivy College", 0)));
+        }
     }
 
 /* Expected values for the Cochran–Mantel–Haenszel tests are from this R code:
@@ -611,9 +670,9 @@ TEST_CASE("CrossTabulation: Cochran-Mantel-Haenszel tests", "[analyses][cross-ta
     const Data::ColumnWithStringTable::StringTableType MODALITIES{
         { 0, L"Face-to-Face" }, { 1, L"Hybrid" }, { 2, L"Online" }, { 9, L"" }
     };
-    const Data::ColumnWithStringTable::StringTableType RESULTS{
-        { 0, L"Fail" }, { 1, L"Pass" }, { 9, L"" }
-    };
+    const Data::ColumnWithStringTable::StringTableType RESULTS{ { 0, L"Fail" },
+                                                                { 1, L"Pass" },
+                                                                { 9, L"" } };
     Data::Dataset dataset;
     dataset.AddContinuousColumn(L"students");
     dataset.AddCategoricalColumn(L"term", TERMS);
@@ -785,6 +844,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(analysis.m_minRowTotal == 0);
         CHECK(analysis.m_minColumnTotal == 0);
         CHECK_FALSE(analysis.m_includeTests);
+        CHECK_FALSE(analysis.m_includeResiduals);
         }
 
     SECTION("Options are saved and loaded")
@@ -797,6 +857,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         analysis.SetWeightColumn(L"year");
         analysis.SetLayerColumn(L"hs");
         analysis.m_includeTests = true;
+        analysis.m_includeResiduals = true;
 
         auto node = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
         analysis.SaveOptions(node);
@@ -812,6 +873,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(loaded.m_minRowTotal == 5);
         CHECK(loaded.m_minColumnTotal == 2);
         CHECK(loaded.m_includeTests);
+        CHECK(loaded.m_includeResiduals);
         }
 
     SECTION("Missing and unknown options load as the defaults")
@@ -828,6 +890,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(loaded.m_minRowTotal == 0);
         CHECK(loaded.m_minColumnTotal == 0);
         CHECK_FALSE(loaded.m_includeTests);
+        CHECK_FALSE(loaded.m_includeResiduals);
         }
 
     SECTION("A clone keeps the GUID and options")
@@ -1055,4 +1118,82 @@ TEST_CASE("ReportBuilder page tables show tiny p-values as a bound",
     CHECK(table->GetCell(1, 2).GetDisplayValue() == L"1");
     // Cramér's V has no p-value
     CHECK(table->GetCell(3, 3).GetDisplayValue().empty());
+    }
+
+TEST_CASE("ReportBuilder page tables show adjusted residuals with stars",
+          "[reportbuilder][analyses][cross-tabulation]")
+    {
+    wxLogNull noLog;
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-crosstab-residuals-test.csv" };
+    const wxString configPath{ tempDir + L"wisteria-crosstab-residuals-test.json" };
+
+        {
+        // the same counts as the "Residuals match R" section above
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"Modality,Result,Students\nFace-to-Face,Fail,34\nFace-to-Face,Pass,186\n"
+                      "Hybrid,Fail,21\nHybrid,Pass,77\nOnline,Fail,58\nOnline,Pass,123\n");
+        }
+        {
+        wxFile configFile{ configPath, wxFile::write };
+        REQUIRE(configFile.IsOpened());
+        configFile.Write(LR"({
+  "name": "Cross tab residuals test",
+  "datasets": [
+    {
+      "name": "Sections",
+      "path": "wisteria-crosstab-residuals-test.csv",
+      "categorical-columns": [ { "name": "Modality" }, { "name": "Result" } ],
+      "continuous-columns": [ "Students" ]
+    }
+  ],
+  "analyses": [
+    {
+      "type": "cross-tabulation",
+      "name": "Pass rates",
+      "dataset": "Sections",
+      "variables": { "row": "Modality", "column": "Result", "weight": "Students" },
+      "residuals": true
+    }
+  ],
+  "pages": [
+    {
+      "rows": [
+        {
+          "items": [
+            {
+              "type": "table",
+              "dataset": "Pass rates - Adjusted Residuals",
+              "variables": "{{Everything()}}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+})");
+        }
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfigurationFile(configPath, wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    wxRemoveFile(configPath);
+
+    REQUIRE(pages.size() == 1);
+    auto* table = dynamic_cast<Graphs::Table*>(pages.front()->GetFixedObject(0, 0).get());
+    REQUIRE(table != nullptr);
+    // the header row, then Face-to-Face, Hybrid, and Online
+    REQUIRE(table->GetRowCount() == 4);
+    // Modality, Fail, and Pass
+    REQUIRE(table->GetColumnCount() == 3);
+
+    // significant residuals (beyond ±3.29) are text with stars, using 2 decimal places
+    CHECK(table->GetCell(1, 1).GetDisplayValue() == L"-3.41 ***");
+    CHECK(table->GetCell(1, 2).GetDisplayValue() == L"3.41 ***");
+    CHECK(table->GetCell(3, 1).GetDisplayValue() == L"3.78 ***");
+    CHECK(table->GetCell(3, 2).GetDisplayValue() == L"-3.78 ***");
+    // Hybrid's residuals aren't significant, so they are numbers without stars
+    CHECK(table->GetCell(2, 1).GetDisplayValue() == L"-0.32");
+    CHECK(table->GetCell(2, 2).GetDisplayValue() == L"0.32");
     }
