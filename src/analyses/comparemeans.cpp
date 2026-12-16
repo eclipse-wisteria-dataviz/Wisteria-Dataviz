@@ -293,8 +293,7 @@ namespace Wisteria::Analyses
         std::vector<Data::GroupIdType> prefix;
         addGroupRows(addGroupRows, valuesByGroup.cbegin(), valuesByGroup.cend(), 0, prefix);
 
-        AnalysisResultTable resultTable{ column->GetName(), results, {}, {},
-                                         std::nullopt,      {},      {}, {} };
+        AnalysisResultTable resultTable{ .m_name = column->GetName(), .m_data = results };
         // the Total rows (subtotals and the grand total) are the ones
         // with "Total" in a layer column
         const auto& layerColumns = results->GetCategoricalColumns();

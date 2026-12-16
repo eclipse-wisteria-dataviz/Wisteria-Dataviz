@@ -291,6 +291,11 @@ namespace Wisteria::UI
         /// @param contColIndex The zero-based index into the continuous columns.
         void SetPValueColumn(const size_t contColIndex) { m_pValueColumns.insert(contColIndex); }
 
+        /// @brief Shows a continuous column's values as z-scores (e.g., adjusted residuals).
+        /// @details Significant z-scores are followed by stars.
+        /// @param contColIndex The zero-based index into the continuous columns.
+        void SetZScoreColumn(const size_t contColIndex) { m_zScoreColumns.insert(contColIndex); }
+
         /// @brief Shows rows (such as totals) with a highlighted background,
         ///     unless a cell has its own background color.
         /// @param rows The rows (by index) to highlight.
@@ -420,6 +425,12 @@ namespace Wisteria::UI
                 const wxString stars{ statistics::significance_stars(val) };
                 return stars.empty() ? pValue : pValue + L" " + stars;
                 }
+            if (m_zScoreColumns.contains(contIndex))
+                {
+                const wxString zScore{ wxNumberFormatter::ToString(val, m_precision) };
+                const wxString stars{ statistics::z_score_significance_stars(val) };
+                return stars.empty() ? zScore : zScore + L" " + stars;
+                }
             auto formatted =
                 wxNumberFormatter::ToString(val, m_precision,
                                             wxNumberFormatter::Style::Style_WithThousandsSep |
@@ -489,6 +500,7 @@ namespace Wisteria::UI
         // the percentage columns, and the rows in them that aren't percentages
         std::map<size_t, std::set<size_t>> m_percentageColumns;
         std::set<size_t> m_pValueColumns;
+        std::set<size_t> m_zScoreColumns;
         std::set<size_t> m_highlightedRows;
         std::set<size_t> m_highlightedColumns;
         std::vector<ColumnMapping> m_columnOrder;

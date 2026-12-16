@@ -2684,6 +2684,18 @@ namespace Wisteria
                         continue;
                         }
                     }
+                // significant z-scores are followed by stars
+                if (precision.has_value() && std::isfinite(value) &&
+                    result.m_zScoreColumns.contains(columns[col]))
+                    {
+                    const wxString stars{ statistics::z_score_significance_stars(value) };
+                    if (!stars.empty())
+                        {
+                        cell.SetValue(wxNumberFormatter::ToString(value, precision.value()) + L" " +
+                                      stars);
+                        continue;
+                        }
+                    }
                 if (result.IsPercentage(row, columns[col]))
                     {
                     cell.SetValue(value / PERCENT_TO_FRACTION);

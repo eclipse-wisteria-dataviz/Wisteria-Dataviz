@@ -40,6 +40,10 @@ wxGrid* AnalysisResultsWindow::CreateGrid(wxWindow* parent,
                 {
                 table->SetPValueColumn(i);
                 }
+            if (result.m_zScoreColumns.contains(continuousColumns[i].GetName()))
+                {
+                table->SetZScoreColumn(i);
+                }
             }
         }
     // the totals are highlighted

@@ -114,8 +114,9 @@ namespace Wisteria::Analyses
                     }
                 }
         };
-        AnalysisResultTable resultTable{ GetDisplayTypeName(), results, {}, {},
-                                         m_numericPrecision,   {},      {}, {} };
+        AnalysisResultTable resultTable{ .m_name = GetDisplayTypeName(),
+                                         .m_data = results,
+                                         .m_precision = m_numericPrecision };
         // the cells are percentages, unless they are counts
         const bool isShowingPercentages{ m_cellValues != CrossTabValue::Count };
         for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)
@@ -346,10 +347,10 @@ namespace Wisteria::Analyses
                      std::numeric_limits<double>::quiet_NaN() });
 
         constexpr int TESTS_PRECISION{ 4 };
-        AnalysisResultTable testsTable{ _(L"Chi-Square Tests"), results, {}, {},
-                                        TESTS_PRECISION,        {},      {}, {} };
-        testsTable.m_pValueColumns.insert(_(L"p-value"));
-        return testsTable;
+        return AnalysisResultTable{ .m_name = _(L"Chi-Square Tests"),
+                                    .m_data = results,
+                                    .m_precision = TESTS_PRECISION,
+                                    .m_pValueColumns = { _(L"p-value") } };
         }
 
     //-------------------------------------------
