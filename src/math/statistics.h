@@ -21,6 +21,7 @@
 #include <iterator>
 #include <limits>
 #include <map>
+#include <numbers>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -893,6 +894,18 @@ namespace statistics
             return L"*";
             }
         return {};
+        }
+
+    /** @returns The stars that mark how significant a z-score is (two-sided),
+            using the same levels as significance_stars().\n
+            For example, @c "*" if beyond ~±1.96 and @c "***" if beyond ~±3.29.
+        @param zScore The z-score (e.g., an adjusted residual).
+        @sa https://en.wikipedia.org/wiki/Normal_distribution#Standard_deviation_and_coverage*/
+    [[nodiscard]]
+    inline std::wstring z_score_significance_stars(const double zScore)
+        {
+        // two-sided p-value from the standard normal distribution
+        return significance_stars(std::erfc(std::abs(zScore) / std::numbers::sqrt2));
         }
 
     /** @brief Calculates the expected counts of a contingency table if its rows and

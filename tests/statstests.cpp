@@ -1485,6 +1485,31 @@ TEST_CASE("significance_stars", "[stats]")
     CHECK(significance_stars(std::numeric_limits<double>::quiet_NaN()).empty());
     }
 
+TEST_CASE("z_score_significance_stars", "[stats][significance]")
+    {
+    // R: 2 * pnorm(-abs(z)), with cutoffs at qnorm(c(0.975, 0.995, 0.9995)):
+    // 1.9599639845400536 2.5758293035488999 3.2905267314919255
+    // z = 1.95 p = 0.051176119043277263
+    CHECK(z_score_significance_stars(1.95).empty());
+    // z = 1.96 p = 0.049995790296440856
+    CHECK(z_score_significance_stars(1.96) == L"*");
+    // z = 2.57 p = 0.010169851497982082
+    CHECK(z_score_significance_stars(2.57) == L"*");
+    // z = 2.58 p = 0.0098800315155412877
+    CHECK(z_score_significance_stars(2.58) == L"**");
+    // z = 3.29 p = 0.0010018738275714442
+    CHECK(z_score_significance_stars(3.29) == L"**");
+    // z = 3.30 p = 0.00096684828476755488
+    CHECK(z_score_significance_stars(3.30) == L"***");
+    // negative z-scores are just as significant
+    CHECK(z_score_significance_stars(-1.95).empty());
+    CHECK(z_score_significance_stars(-1.96) == L"*");
+    CHECK(z_score_significance_stars(-3.30) == L"***");
+    CHECK(z_score_significance_stars(0.0).empty());
+    CHECK(z_score_significance_stars(std::numeric_limits<double>::infinity()) == L"***");
+    CHECK(z_score_significance_stars(std::numeric_limits<double>::quiet_NaN()).empty());
+    }
+
 // ---------------- contingency table tests ----------------
 /*
 library(DescTools)
@@ -1584,7 +1609,7 @@ TEST_CASE("contingency table: sparse", "[stats][contingency]")
     CHECK_THAT(expected[1][1], WithinRel(2.5454545454545454, 1e-12));
     CHECK_THAT(expected[1][2], WithinRel(2.5454545454545454, 1e-12));
 
-    // Ppearson
+    // Pearson
     const double pearson{ pearson_chi_square(table) };
     CHECK_THAT(pearson, WithinRel(4.8779761904761907, 1e-12));
     // df = 2, p
