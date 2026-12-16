@@ -98,30 +98,15 @@ namespace Wisteria::Analyses
             }
         results->AddCategoricalColumn(m_rowColumn, rowLabels);
 
-        // a column isn't added if its name is taken, so clashing names get a number
-        const auto makeUniqueName = [&results](const wxString& name) -> wxString
-        {
-            if (!results->ContainsColumn(name))
-                {
-                return name;
-                }
-            for (size_t suffix = 2;; ++suffix)
-                {
-                const wxString candidate{ wxString::Format(L"%s (%zu)", name, suffix) };
-                if (!results->ContainsColumn(candidate))
-                    {
-                    return candidate;
-                    }
-                }
-        };
         AnalysisResultTable resultTable{ .m_name = GetDisplayTypeName(),
                                          .m_data = results,
                                          .m_precision = m_numericPrecision };
         // the cells are percentages, unless they are counts
         const bool isShowingPercentages{ m_cellValues != CrossTabValue::Count };
+        // a column isn't added if its name is taken, so clashing names get a number
         for (size_t col = 0; col < crossTab.GetColumnCount(); ++col)
             {
-            const wxString columnName{ makeUniqueName(crossTab.GetColumnLabel(col)) };
+            const wxString columnName{ results->GetUniqueColumnName(crossTab.GetColumnLabel(col)) };
             results->AddContinuousColumn(columnName);
             if (isShowingPercentages)
                 {
@@ -130,7 +115,7 @@ namespace Wisteria::Analyses
             }
         if (m_showTotals)
             {
-            const wxString totalColumnName{ makeUniqueName(_(L"Total")) };
+            const wxString totalColumnName{ results->GetUniqueColumnName(_(L"Total")) };
             results->AddContinuousColumn(totalColumnName);
             resultTable.m_totalColumns.insert(totalColumnName);
             }

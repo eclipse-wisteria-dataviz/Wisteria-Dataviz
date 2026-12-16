@@ -1571,6 +1571,12 @@ namespace Wisteria::Data
             @returns @c true if the column name is in the dataset.*/
         [[nodiscard]]
         bool ContainsColumn(const wxString& colName) const noexcept;
+
+        /** @returns A column name that isn't in the dataset yet, with a number added
+                if needed (e.g., "Total (2)").
+            @param colName The column name to start from.*/
+        [[nodiscard]]
+        wxString GetUniqueColumnName(const wxString& colName) const;
         /// @}
 
         /** @name Column Manipulation Functions

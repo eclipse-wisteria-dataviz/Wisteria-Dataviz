@@ -553,6 +553,23 @@ namespace Wisteria::Data
         }
 
     //----------------------------------------------
+    wxString Dataset::GetUniqueColumnName(const wxString& colName) const
+        {
+        if (!ContainsColumn(colName))
+            {
+            return colName;
+            }
+        for (size_t suffix = 2;; ++suffix)
+            {
+            const wxString candidate{ wxString::Format(L"%s (%zu)", colName, suffix) };
+            if (!ContainsColumn(candidate))
+                {
+                return candidate;
+                }
+            }
+        }
+
+    //----------------------------------------------
     RegExMap ImportInfo::DatasetToRegExMap(const std::shared_ptr<Dataset>& dataset,
                                            const wxString& regexColumnName,
                                            const wxString& replacementColumnName)

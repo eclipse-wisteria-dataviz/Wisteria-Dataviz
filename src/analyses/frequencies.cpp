@@ -58,27 +58,12 @@ namespace Wisteria::Analyses
             }
         results->AddCategoricalColumn(m_column, rowLabels);
 
-        // a column isn't added if its name is taken, so clashing names get a number
-        const auto makeUniqueName = [&results](const wxString& name) -> wxString
-        {
-            if (!results->ContainsColumn(name))
-                {
-                return name;
-                }
-            for (size_t suffix = 2;; ++suffix)
-                {
-                const wxString candidate{ wxString::Format(L"%s (%zu)", name, suffix) };
-                if (!results->ContainsColumn(candidate))
-                    {
-                    return candidate;
-                    }
-                }
-        };
         AnalysisResultTable resultTable{ .m_name = GetDisplayTypeName(),
                                          .m_data = results,
                                          .m_precision = m_numericPrecision };
-        results->AddContinuousColumn(makeUniqueName(_(L"Frequency")));
-        const wxString percentColumnName{ makeUniqueName(_(L"Percent")) };
+        // a column isn't added if its name is taken, so clashing names get a number
+        results->AddContinuousColumn(results->GetUniqueColumnName(_(L"Frequency")));
+        const wxString percentColumnName{ results->GetUniqueColumnName(_(L"Percent")) };
         results->AddContinuousColumn(percentColumnName);
         resultTable.m_percentageColumns.insert(percentColumnName);
 

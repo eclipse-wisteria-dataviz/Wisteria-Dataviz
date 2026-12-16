@@ -182,34 +182,19 @@ namespace Wisteria::Analyses
                 source.GetCategoricalColumn(m_groupColumns[layer])->GetName(), layerLabels[layer]);
             }
         // a statistic's name can match a layer's name, so clashing names get a number
-        const auto makeUniqueName = [&results](const wxString& name) -> wxString
-        {
-            if (!results->ContainsColumn(name))
-                {
-                return name;
-                }
-            for (size_t suffix = 2;; ++suffix)
-                {
-                const wxString candidate{ wxString::Format(L"%s (%zu)", name, suffix) };
-                if (!results->ContainsColumn(candidate))
-                    {
-                    return candidate;
-                    }
-                }
-        };
         if (m_includeN)
             {
             // TRANSLATORS: Column header for the number of observations (sample size)
-            results->AddContinuousColumn(makeUniqueName(_(L"N")));
+            results->AddContinuousColumn(results->GetUniqueColumnName(_(L"N")));
             }
         if (m_includeMean)
             {
-            results->AddContinuousColumn(makeUniqueName(_(L"Mean")));
+            results->AddContinuousColumn(results->GetUniqueColumnName(_(L"Mean")));
             }
         if (m_includeStdDev)
             {
             // TRANSLATORS: Abbreviation for "Standard Deviation."
-            results->AddContinuousColumn(makeUniqueName(_(L"Std. Dev.")));
+            results->AddContinuousColumn(results->GetUniqueColumnName(_(L"Std. Dev.")));
             }
 
         // Adds a row, showing a label only where a new group starts (i.e., it or a label to
