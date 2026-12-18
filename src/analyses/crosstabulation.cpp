@@ -339,7 +339,7 @@ namespace Wisteria::Analyses
         Data::ColumnWithStringTable::StringTableType testLabels{
             { static_cast<Data::GroupIdType>(TestRow::Pearson), _(L"Pearson Chi-Square") },
             { static_cast<Data::GroupIdType>(TestRow::LikelihoodRatio), _(L"Likelihood Ratio") },
-            { static_cast<Data::GroupIdType>(TestRow::CramersV), _(L"Cramér's V") },
+            { static_cast<Data::GroupIdType>(TestRow::CramersV), _DT(L"Cramér's V") },
             // TRANSLATORS: the number of observations used in the tests
             { static_cast<Data::GroupIdType>(TestRow::ValidCases), _(L"N of Valid Cases") }
         };
@@ -347,7 +347,7 @@ namespace Wisteria::Analyses
             {
             testLabels.insert(
                 std::make_pair(static_cast<Data::GroupIdType>(TestRow::CochranMantelHaenszel),
-                               _(L"Cochran–Mantel–Haenszel")));
+                               _DT(L"Cochran–Mantel–Haenszel")));
             if (isTwoByTwo)
                 {
                 testLabels.insert(

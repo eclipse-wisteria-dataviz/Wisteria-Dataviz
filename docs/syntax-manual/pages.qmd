@@ -24,7 +24,8 @@ A page can contain the following properties:
 - `"background-style"`: The style of the page's background. \
   `"background-color"` and `"background-image"` are only drawn with the `"default"` style.
   The values are:
-  - `"default"`: The page's background color and image. This is the default.
+  - `"default"`: The page's background color and image.
+    This is the default.
   - `"dot-matrix"`: Green-bar, tractor-feed printer paper.
     The page's content is kept clear of the hole strips along the left and right sides.
   - `"graph-paper"`: Paper with a grid of square cells.
