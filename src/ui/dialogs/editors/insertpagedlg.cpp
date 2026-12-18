@@ -87,7 +87,7 @@ namespace Wisteria::UI
                 m_backgroundColor = bgColor;
                 }
             m_backgroundImageOpacity = m_canvas->GetBackgroundImageOpacity();
-            m_backgroundStyle = static_cast<int>(m_canvas->GetBackgroundStyle());
+            m_backgroundStyle = static_cast<int>(m_canvas->GetPageBackgroundStyle());
             m_resetPageNumbering = m_canvas->IsResettingPageNumbering();
             m_layer = m_canvas->GetLayer();
             }

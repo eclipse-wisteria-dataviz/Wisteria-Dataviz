@@ -371,11 +371,11 @@ namespace Wisteria
         /// @brief Sets the style of the background.
         /// @param style The background style.
         /// @note The background color and image are only used by the default style.
-        void SetBackgroundStyle(const BackgroundStyle style) noexcept { m_bgStyle = style; }
+        void SetPageBackgroundStyle(const BackgroundStyle style) noexcept { m_bgStyle = style; }
 
         /// @returns The style of the background.
         [[nodiscard]]
-        BackgroundStyle GetBackgroundStyle() const noexcept
+        BackgroundStyle GetPageBackgroundStyle() const noexcept
             {
             return m_bgStyle;
             }

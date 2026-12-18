@@ -946,7 +946,7 @@ namespace Wisteria
                             page->GetProperty(L"background-style")->AsString());
                         bgStyle)
                         {
-                        canvas->SetBackgroundStyle(bgStyle.value());
+                        canvas->SetPageBackgroundStyle(bgStyle.value());
                         }
 
                     size_t rowCount{ 0 };

@@ -500,10 +500,10 @@ std::optional<wxString> WisteriaDoc::SerializeProject(const wxString& filePath) 
             }
 
         // per-page background style
-        if (canvas->GetBackgroundStyle() != Wisteria::Canvas::BackgroundStyle::Default)
+        if (canvas->GetPageBackgroundStyle() != Wisteria::Canvas::BackgroundStyle::Default)
             {
             const auto bgStyleStr = Wisteria::ReportEnumConvert::ConvertBackgroundStyleToString(
-                canvas->GetBackgroundStyle());
+                canvas->GetPageBackgroundStyle());
             if (bgStyleStr)
                 {
                 pageObj->Add(L"background-style", bgStyleStr.value());

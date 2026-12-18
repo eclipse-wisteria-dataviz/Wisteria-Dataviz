@@ -167,7 +167,7 @@ namespace Wisteria::UI
 
         /// @returns The page background style.
         [[nodiscard]]
-        Canvas::BackgroundStyle GetBackgroundStyle()
+        Canvas::BackgroundStyle GetPageBackgroundStyle()
             {
             TransferDataFromWindow();
             return static_cast<Canvas::BackgroundStyle>(m_backgroundStyle);

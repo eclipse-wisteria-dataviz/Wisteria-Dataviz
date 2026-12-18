@@ -3056,7 +3056,7 @@ void WisteriaView::OnInsertPage([[maybe_unused]] wxCommandEvent& event)
         newCanvas->SetWatermark(
             Wisteria::Canvas::Watermark{ dlg.GetWatermarkLabel(), dlg.GetWatermarkColor() });
         newCanvas->SetBackgroundColor(dlg.GetPageBackgroundColor());
-        newCanvas->SetBackgroundStyle(dlg.GetBackgroundStyle());
+        newCanvas->SetPageBackgroundStyle(dlg.GetPageBackgroundStyle());
         newCanvas->ResetsPageNumbering(dlg.GetResetPageNumbering());
         const auto bgImgPath = dlg.GetBackgroundImagePath();
         if (!bgImgPath.empty())
@@ -3113,7 +3113,7 @@ void WisteriaView::OnEditPage([[maybe_unused]] wxCommandEvent& event)
     canvas->SetWatermark(
         Wisteria::Canvas::Watermark{ dlg.GetWatermarkLabel(), dlg.GetWatermarkColor() });
     canvas->SetBackgroundColor(dlg.GetPageBackgroundColor());
-    canvas->SetBackgroundStyle(dlg.GetBackgroundStyle());
+    canvas->SetPageBackgroundStyle(dlg.GetPageBackgroundStyle());
     canvas->ResetsPageNumbering(dlg.GetResetPageNumbering());
     const auto bgImgPath = dlg.GetBackgroundImagePath();
     if (!bgImgPath.empty())
