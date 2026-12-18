@@ -110,11 +110,12 @@ namespace Wisteria::UI
                              { _(L"To"), _(L"To") },
                              { _(L"Enrolled"), _(L"To Weight") },
                              { _(L"County"), _(L"From Group") } };
-        feeder.m_rows = {
-            { _(L"Westland HS"), L"150", _(L"Miskatonic University"), L"13", _(L"Berkshire") },
-            { _(L"Lincoln HS"), L"175", _(L"Miskatonic University"), L"2", _(L"Franklin") },
-            { _(L"West HS"), L"197", _(L"Miskatonic University"), L"0", _(L"Berkshire") }
-        };
+        feeder.m_rows = { { _DT(L"Rydell High"), L"150", _DT(L"Miskatonic University"), L"13",
+                            _DT(L"Berkshire") },
+                          { _DT(L"Shermer High"), L"175", _DT(L"Miskatonic University"), L"2",
+                            _DT(L"Franklin") },
+                          { _DT(L"Hill Valley High"), L"197", _DT(L"Miskatonic University"), L"0",
+                            _DT(L"Berkshire") } };
 
         DataGuideExample counted;
         counted.m_title = _(L"Example: counting rows, with no weight columns");

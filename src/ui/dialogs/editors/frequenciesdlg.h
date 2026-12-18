@@ -13,8 +13,7 @@
 #define FREQUENCIES_DLG_H
 
 #include "../../analyses/frequencies.h"
-#include "../../reporting/reportbuilder.h"
-#include "../dialogwithhelp.h"
+#include "analysisdlg.h"
 #include <memory>
 #include <vector>
 #include <wx/wx.h>
@@ -22,7 +21,7 @@
 namespace Wisteria::UI
     {
     /// @brief Dialog for setting up a frequencies analysis.
-    class FrequenciesDlg final : public DialogWithHelp
+    class FrequenciesDlg final : public AnalysisDlg
         {
       public:
         /** @brief Constructor.
@@ -52,28 +51,27 @@ namespace Wisteria::UI
       private:
         void CreateControls();
         bool TransferDataFromWindow() final;
-        void OnDatasetChanged();
+        void OnDatasetChanged() final;
         void OnSelectVariable();
         void UpdateVariableLabel();
         [[nodiscard]]
-        std::shared_ptr<const Data::Dataset> GetSelectedDataset() const;
+        DataGuide GetDataGuide() const final;
+        /// @returns The variables of the analysis, in the order of the variable selection lists.
+        [[nodiscard]]
+        static std::vector<DataGuideParameter> GetParameters();
         [[nodiscard]]
         static bool IsTabulatable(const Data::Dataset& dataset, const wxString& column);
 
-        const ReportBuilder* m_reportBuilder{ nullptr };
         std::unique_ptr<Analyses::Frequencies> m_analysis;
 
-        std::vector<wxString> m_datasetNames;
         wxString m_column;
 
         // DDX values
-        int m_datasetIndex{ 0 };
         wxString m_outputName;
         bool m_showTotals{ true };
         int m_minFrequency{ 0 };
         int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
 
-        wxChoice* m_datasetChoice{ nullptr };
         wxStaticText* m_variableLabel{ nullptr };
         };
     } // namespace Wisteria::UI

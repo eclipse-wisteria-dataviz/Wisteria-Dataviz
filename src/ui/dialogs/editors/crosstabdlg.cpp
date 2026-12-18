@@ -22,7 +22,8 @@ namespace Wisteria::UI
                              const Analyses::CrossTabulation& analysis, wxWindow* parent,
                              const wxString& caption, const wxWindowID id, const wxPoint& pos,
                              const wxSize& size, const long style)
-        : DialogWithHelp(parent, id, caption, pos, size, style), m_reportBuilder(reportBuilder),
+        : AnalysisDlg(reportBuilder, analysis.GetSourceDatasetName(), parent, caption, id, pos,
+                      size, style),
           m_analysis(std::make_unique<Analyses::CrossTabulation>(analysis)),
           m_rowColumn(analysis.GetRowColumn()), m_columnColumn(analysis.GetColumnColumn()),
           m_weightColumn(analysis.GetWeightColumn()), m_layerColumn(analysis.GetLayerColumn()),
@@ -39,21 +40,6 @@ namespace Wisteria::UI
         };
         m_minRowTotal = toSpinValue(analysis.m_minRowTotal);
         m_minColumnTotal = toSpinValue(analysis.m_minColumnTotal);
-
-        // a new analysis starts on the first dataset, but an existing analysis whose
-        // dataset is gone starts with no dataset selected
-        m_datasetIndex = analysis.GetSourceDatasetName().empty() ? 0 : wxNOT_FOUND;
-        if (m_reportBuilder != nullptr)
-            {
-            for (const auto& [name, dataset] : m_reportBuilder->GetDatasets())
-                {
-                if (name.CmpNoCase(analysis.GetSourceDatasetName()) == 0)
-                    {
-                    m_datasetIndex = static_cast<int>(m_datasetNames.size());
-                    }
-                m_datasetNames.push_back(name);
-                }
-            }
 
         CreateControls();
         // drop the columns that are no longer in the dataset
@@ -75,11 +61,10 @@ namespace Wisteria::UI
             m_layerColumn.clear();
             }
         UpdateVariableLabels();
+        FinalizeControls();
 
         TransferDataToWindow();
 
-        SetMinSize(FromDIP(wxSize{ 450, 300 }));
-        Fit();
         Centre();
         }
 
@@ -103,38 +88,116 @@ namespace Wisteria::UI
         }
 
     //-------------------------------------------
+    std::vector<DataGuideParameter> CrossTabDlg::GetParameters()
+        {
+        const std::vector<Data::Dataset::ColumnImportType> tabulatedTypes{
+            Data::Dataset::ColumnImportType::String, Data::Dataset::ColumnImportType::Numeric
+        };
+
+        // the order here is the order of the lists in the variable selection dialog
+        return { { .m_name = _(L"Rows"),
+                   .m_types = tabulatedTypes,
+                   .m_requirement = DataGuideRequirement::Required,
+                   .m_description = _(L"The values shown down the rows, such as each "
+                                      "respondent's age group."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Columns"),
+                   .m_types = tabulatedTypes,
+                   .m_requirement = DataGuideRequirement::Required,
+                   .m_description = _(L"The values shown across the columns, such as each "
+                                      "respondent's answer."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Weight"),
+                   .m_types = { Data::Dataset::ColumnImportType::Numeric },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description = _(L"How many observations each row represents, such as a "
+                                      "count of respondents. Without it, each row is counted "
+                                      "once."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Layer"),
+                   .m_types = { Data::Dataset::ColumnImportType::String },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description = _(L"Splits the data into strata, such as regions, for the "
+                                      "Cochran–Mantel–Haenszel test. It is only used when the "
+                                      "chi-square tests are included."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
+                   .m_group = wxString{} } };
+        }
+
+    //-------------------------------------------
+    DataGuide CrossTabDlg::GetDataGuide() const
+        {
+        DataGuide guide;
+        guide.m_title = _(L"Cross Tabulation");
+        guide.m_iconName = L"images/crosstab.svg";
+        guide.m_summary = _(L"Counts how often each pairing of two columns' values occurs, "
+                            "with optional chi-square tests of whether the two are related.");
+        guide.m_requirements =
+            _(L"One row per observation, holding its row and column values and, optionally, "
+              "how many observations it represents. The order of the rows does not matter.");
+        guide.m_shape = DataGuideShape::Long;
+        guide.m_parameters = GetParameters();
+
+        DataGuideExample survey;
+        survey.m_title = _(L"Example: survey answers by age group");
+        survey.m_columns = { { _(L"Age Group"), _(L"Rows") },
+                             { _(L"Answer"), _(L"Columns") },
+                             { _(L"Respondents"), _(L"Weight") },
+                             { _(L"Region"), _(L"Layer") } };
+        survey.m_rows = {
+            { L"18–34", _(L"Yes"), L"42", _(L"North") }, { L"18–34", _(L"No"), L"17", _(L"North") },
+            { L"35+", _(L"Yes"), L"28", _(L"North") },   { L"35+", _(L"No"), L"35", _(L"North") },
+            { L"18–34", _(L"Yes"), L"36", _(L"South") }, { L"35+", _(L"No"), L"40", _(L"South") }
+        };
+        guide.m_examples = { std::move(survey) };
+
+        guide.m_missingData = {
+            _(L"Missing row or column values are counted in a Missing row (or column), shown "
+              "after the other values. The tests and residuals leave them out."),
+            _(L"Rows with a missing, negative, or too large weight are left out."),
+            _(L"Observations missing their layer are left out of the Cochran–Mantel–Haenszel "
+              "test.")
+        };
+        guide.m_notes = {
+            _(L"With a weight, each row is counted as many times as its weight (rounded to a "
+              "whole number)."),
+            _(L"The adjusted residuals show which cells have more (positive) or fewer "
+              "(negative) observations than expected if the rows and columns were unrelated.")
+        };
+        return guide;
+        }
+
+    //-------------------------------------------
     void CrossTabDlg::CreateControls()
         {
-        auto* mainSizer = new wxBoxSizer(wxVERTICAL);
+        AnalysisDlg::CreateControls(_(L"Cross Tabulation"));
 
-        // dataset selector
-        auto* choicesSizer = new wxFlexGridSizer(
-            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
-        choicesSizer->AddGrowableCol(1, 1);
-
-        choicesSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Dataset:")),
-                          wxSizerFlags{}.CenterVertical());
-        m_datasetChoice = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, 0, nullptr,
-                                       0, wxGenericValidator{ &m_datasetIndex });
-        for (const auto& name : m_datasetNames)
-            {
-            m_datasetChoice->Append(name);
-            }
-        choicesSizer->Add(m_datasetChoice, wxSizerFlags{}.Expand());
-        mainSizer->Add(choicesSizer, wxSizerFlags{}.Expand().Border());
+        auto* optionsPage = GetOptionsPage();
+        auto* optionsSizer = optionsPage->GetSizer();
 
         // row and column selection
-        auto* varButton = new wxButton(this, wxID_ANY, _(L"Select Variables..."));
-        mainSizer->Add(varButton, wxSizerFlags{}.Border(wxLEFT | wxRIGHT));
+        auto* varButton = new wxButton(optionsPage, wxID_ANY, _(L"Select Variables..."));
+        optionsSizer->Add(varButton, wxSizerFlags{}.Border(wxLEFT | wxRIGHT));
         auto* varsSizer = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder(), wxSizerFlags::GetDefaultBorder() });
         varsSizer->AddGrowableCol(1, 1);
-        const auto addVarLabel = [this, varsSizer](const wxString& header)
+        const auto addVarLabel = [optionsPage, varsSizer](const wxString& header)
         {
-            auto* headerLabel = new wxStaticText(this, wxID_ANY, header);
+            auto* headerLabel = new wxStaticText(optionsPage, wxID_ANY, header);
             headerLabel->SetFont(headerLabel->GetFont().Bold());
             varsSizer->Add(headerLabel);
-            auto* valueLabel = new wxStaticText(this, wxID_ANY, wxString{});
+            auto* valueLabel = new wxStaticText(optionsPage, wxID_ANY, wxString{});
             valueLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
             varsSizer->Add(valueLabel, wxSizerFlags{ 1 });
             return valueLabel;
@@ -143,10 +206,10 @@ namespace Wisteria::UI
         m_columnLabel = addVarLabel(_(L"Columns:"));
         m_weightLabel = addVarLabel(_(L"Weight:"));
         m_layerLabel = addVarLabel(_(L"Layer:"));
-        mainSizer->Add(varsSizer, wxSizerFlags{}.Expand().Border());
+        optionsSizer->Add(varsSizer, wxSizerFlags{}.Expand().Border());
 
         // cell values (in the same order as CrossTabValue) and totals
-        auto* optionsBox = new wxStaticBoxSizer(wxVERTICAL, this, _(L"Options"));
+        auto* optionsBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Options"));
         auto* optionsGrid = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
         optionsGrid->Add(new wxStaticText(optionsBox->GetStaticBox(), wxID_ANY, _(L"Cell values:")),
@@ -198,49 +261,25 @@ namespace Wisteria::UI
                                        _(L"Include adjusted residuals"), wxDefaultPosition,
                                        wxDefaultSize, 0, wxGenericValidator{ &m_includeResiduals }),
                         wxSizerFlags{}.Border(wxLEFT | wxRIGHT | wxBOTTOM));
-        mainSizer->Add(optionsBox, wxSizerFlags{}.Expand().Border());
+        optionsSizer->Add(optionsBox, wxSizerFlags{}.Border());
 
         // output name
         auto* nameSizer = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
-        nameSizer->AddGrowableCol(1, 1);
-        nameSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Output name:")),
+        nameSizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Output name:")),
                        wxSizerFlags{}.CenterVertical());
-        nameSizer->Add(new wxTextCtrl(this, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize,
-                                      0, wxGenericValidator{ &m_outputName }),
-                       wxSizerFlags{}.Expand());
-        mainSizer->Add(nameSizer, wxSizerFlags{}.Expand().Border());
+        nameSizer->Add(new wxTextCtrl(optionsPage, wxID_ANY, wxString{}, wxDefaultPosition,
+                                      FromDIP(wxSize{ 300, -1 }), 0,
+                                      wxGenericValidator{ &m_outputName }));
+        optionsSizer->Add(nameSizer, wxSizerFlags{}.Border());
 
-        mainSizer->AddStretchSpacer();
-        mainSizer->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL | wxHELP),
-                       wxSizerFlags{}.Expand().Border());
-
-        SetSizer(mainSizer);
-
-        m_datasetChoice->Bind(wxEVT_CHOICE,
-                              [this]([[maybe_unused]] wxCommandEvent&) { OnDatasetChanged(); });
         varButton->Bind(wxEVT_BUTTON,
                         [this]([[maybe_unused]] wxCommandEvent&) { OnSelectVariables(); });
         }
 
     //-------------------------------------------
-    std::shared_ptr<const Data::Dataset> CrossTabDlg::GetSelectedDataset() const
-        {
-        if (m_reportBuilder == nullptr || m_datasetIndex < 0 ||
-            std::cmp_greater_equal(m_datasetIndex, m_datasetNames.size()))
-            {
-            return nullptr;
-            }
-        const auto& datasets = m_reportBuilder->GetDatasets();
-        const auto foundDataset =
-            datasets.find(m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
-        return (foundDataset != datasets.cend()) ? foundDataset->second : nullptr;
-        }
-
-    //-------------------------------------------
     void CrossTabDlg::OnDatasetChanged()
         {
-        m_datasetChoice->GetValidator()->TransferFromWindow();
         m_rowColumn.clear();
         m_columnColumn.clear();
         m_weightColumn.clear();
@@ -274,35 +313,12 @@ namespace Wisteria::UI
         const auto asDefaults = [](const wxString& variable)
         { return variable.empty() ? std::vector<wxString>{} : std::vector<wxString>{ variable }; };
 
-        using VLI = VariableSelectDlg::VariableListInfo;
-        const std::vector<Data::Dataset::ColumnImportType> acceptedTypes{
-            Data::Dataset::ColumnImportType::String, Data::Dataset::ColumnImportType::Numeric
-        };
+        const auto params = GetParameters();
         VariableSelectDlg dlg(this, columnInfo,
-                              { VLI{}
-                                    .Label(_(L"Rows"))
-                                    .SingleSelection(true)
-                                    .Required(true)
-                                    .AcceptedTypes(acceptedTypes)
-                                    .DefaultVariables(asDefaults(m_rowColumn)),
-                                VLI{}
-                                    .Label(_(L"Columns"))
-                                    .SingleSelection(true)
-                                    .Required(true)
-                                    .AcceptedTypes(acceptedTypes)
-                                    .DefaultVariables(asDefaults(m_columnColumn)),
-                                VLI{}
-                                    .Label(_(L"Weight"))
-                                    .SingleSelection(true)
-                                    .Required(false)
-                                    .AcceptedTypes({ Data::Dataset::ColumnImportType::Numeric })
-                                    .DefaultVariables(asDefaults(m_weightColumn)),
-                                VLI{}
-                                    .Label(_(L"Layer"))
-                                    .SingleSelection(true)
-                                    .Required(false)
-                                    .AcceptedTypes({ Data::Dataset::ColumnImportType::String })
-                                    .DefaultVariables(asDefaults(m_layerColumn)) });
+                              { MakeVariableList(params[0], asDefaults(m_rowColumn)),
+                                MakeVariableList(params[1], asDefaults(m_columnColumn)),
+                                MakeVariableList(params[2], asDefaults(m_weightColumn)),
+                                MakeVariableList(params[3], asDefaults(m_layerColumn)) });
         if (dlg.ShowModal() != wxID_OK)
             {
             return;
@@ -334,7 +350,7 @@ namespace Wisteria::UI
     //-------------------------------------------
     bool CrossTabDlg::TransferDataFromWindow()
         {
-        if (!DialogWithHelp::TransferDataFromWindow())
+        if (!AnalysisDlg::TransferDataFromWindow())
             {
             return false;
             }
@@ -382,8 +398,7 @@ namespace Wisteria::UI
         m_outputName.Trim(true).Trim(false);
         if (m_outputName.empty())
             {
-            m_outputName = wxString::Format(_(L"%s (Cross Tabulation)"),
-                                            m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
+            m_outputName = wxString::Format(_(L"%s (Cross Tabulation)"), GetSelectedDatasetName());
             }
         return true;
         }
@@ -393,9 +408,9 @@ namespace Wisteria::UI
         {
         auto analysis = std::make_unique<Analyses::CrossTabulation>(*m_analysis);
         analysis->SetName(m_outputName);
-        if (m_datasetIndex >= 0 && std::cmp_less(m_datasetIndex, m_datasetNames.size()))
+        if (const wxString datasetName{ GetSelectedDatasetName() }; !datasetName.empty())
             {
-            analysis->SetSourceDatasetName(m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
+            analysis->SetSourceDatasetName(datasetName);
             }
         analysis->SetRowColumn(m_rowColumn);
         analysis->SetColumnColumn(m_columnColumn);

@@ -70,12 +70,15 @@ Dialog
 
 Create `src/ui/dialogs/editors/yourdlg.h/.cpp` (see `DescriptiveStatsDlg`):
 
-- Derive from `DialogWithHelp`.
+- Derive from `AnalysisDlg`, which provides the sidebar, the dataset selector, and the **Data Guide** page.
 - Take a `const ReportBuilder*` (for the dataset list), the analysis to edit, the parent, and a caption.
+- In the constructor, call `CreateControls()`, add the controls to `GetOptionsPage()`, and then call `FinalizeControls()`.
+- Override `GetDataGuide()` to describe the data that the analysis expects.
+- Override `OnDatasetChanged()` to clear the selected columns.
 - Return an edited copy of the analysis from `GetAnalysis()`.
 - Connect the controls with validators (`wxGenericValidator`).
 - Validate in `TransferDataFromWindow()` (call the base version first), so that the DDX values are current.
-- Use `VariableSelectDlg` for column selection.
+- Use `VariableSelectDlg` for column selection. Build its lists with `MakeVariableList()` from the same `GetParameters()` that the Data Guide uses.
 
 Application
 =============================

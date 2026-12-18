@@ -7,6 +7,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "comparemeansdlg.h"
+#include "../../../base/settings.h"
 #include "../variableselectdlg.h"
 #include <utility>
 #include <wx/valgen.h>
@@ -18,28 +19,14 @@ namespace Wisteria::UI
                                      const Analyses::CompareMeans& analysis, wxWindow* parent,
                                      const wxString& caption, const wxWindowID id,
                                      const wxPoint& pos, const wxSize& size, const long style)
-        : DialogWithHelp(parent, id, caption, pos, size, style), m_reportBuilder(reportBuilder),
+        : AnalysisDlg(reportBuilder, analysis.GetSourceDatasetName(), parent, caption, id, pos,
+                      size, style),
           m_analysis(std::make_unique<Analyses::CompareMeans>(analysis)),
           m_column(analysis.GetColumn()), m_groupColumns(analysis.GetGroupColumns()),
           m_outputName(analysis.GetName()), m_includeN(analysis.m_includeN),
           m_includeMean(analysis.m_includeMean), m_includeStdDev(analysis.m_includeStdDev),
           m_repeatGroupLabels(analysis.m_repeatGroupLabels)
         {
-        // a new analysis starts on the first dataset, but an existing analysis whose
-        // dataset is gone starts with no dataset selected
-        m_datasetIndex = analysis.GetSourceDatasetName().empty() ? 0 : wxNOT_FOUND;
-        if (m_reportBuilder != nullptr)
-            {
-            for (const auto& [name, dataset] : m_reportBuilder->GetDatasets())
-                {
-                if (name.CmpNoCase(analysis.GetSourceDatasetName()) == 0)
-                    {
-                    m_datasetIndex = static_cast<int>(m_datasetNames.size());
-                    }
-                m_datasetNames.push_back(name);
-                }
-            }
-
         CreateControls();
         if (const auto dataset = GetSelectedDataset(); dataset != nullptr)
             {
@@ -67,57 +54,118 @@ namespace Wisteria::UI
             m_groupColumns.resize(MAX_LAYERS);
             }
         UpdateColumnsLabel();
+        FinalizeControls();
 
         TransferDataToWindow();
 
-        SetMinSize(FromDIP(wxSize{ 450, 350 }));
-        Fit();
         Centre();
+        }
+
+    //-------------------------------------------
+    std::vector<DataGuideParameter> CompareMeansDlg::GetParameters()
+        {
+        // the order here is the order of the lists in the variable selection dialog
+        std::vector<DataGuideParameter> params{
+            { .m_name = _(L"Column"),
+              .m_types = { Data::Dataset::ColumnImportType::Numeric },
+              .m_requirement = DataGuideRequirement::Required,
+              .m_description = _(L"The measurement whose mean is compared across the groups."),
+              .m_values = {},
+              .m_multiple = false,
+              .m_condition = wxString{},
+              .m_group = wxString{} }
+        };
+        for (size_t layer = 0; layer < MAX_LAYERS; ++layer)
+            {
+            params.push_back(
+                { // TRANSLATORS: %zu is the number of a grouping layer (e.g., "Layer 2")
+                  .m_name = wxString::Format(_(L"Layer %zu"), layer + 1),
+                  .m_types = { Data::Dataset::ColumnImportType::String },
+                  .m_requirement = (layer == 0) ? DataGuideRequirement::Required :
+                                                  DataGuideRequirement::Optional,
+                  .m_description =
+                      (layer == 0) ?
+                          _(L"The outermost groups, such as each school.") :
+                          _(L"Splits each group of the layer above it into smaller groups, such "
+                            "as each grade within a school."),
+                  .m_values = {},
+                  .m_multiple = false,
+                  .m_condition = wxString{},
+                  .m_group = wxString{} });
+            }
+        return params;
+        }
+
+    //-------------------------------------------
+    DataGuide CompareMeansDlg::GetDataGuide() const
+        {
+        DataGuide guide;
+        guide.m_title = _(L"Compare Means");
+        guide.m_iconName = L"images/means.svg";
+        guide.m_summary = _(L"Compares a measurement's mean and standard deviation across "
+                            "groups, which can be nested inside each other.");
+        guide.m_requirements =
+            _(L"One row per observation, holding the measurement and the groups that the "
+              "observation belongs to. The order of the rows does not matter.");
+        guide.m_shape = DataGuideShape::Long;
+        guide.m_parameters = GetParameters();
+
+        DataGuideExample scores;
+        scores.m_title = _(L"Example: reading scores by school and grade");
+        scores.m_columns = { { _(L"Score"), _(L"Column") },
+                             { _(L"School"), wxString::Format(_(L"Layer %zu"), size_t{ 1 }) },
+                             { _(L"Grade"), wxString::Format(_(L"Layer %zu"), size_t{ 2 }) } };
+        scores.m_rows = { { L"81", _DT(L"Bayside High"), L"11" },
+                          { L"74", _DT(L"Bayside High"), L"11" },
+                          { L"88", _DT(L"Bayside High"), L"12" },
+                          { L"69", _DT(L"West Beverly High"), L"11" },
+                          { L"92", _DT(L"West Beverly High"), L"12" },
+                          { L"", _DT(L"West Beverly High"), L"12" } };
+        guide.m_examples = { std::move(scores) };
+
+        guide.m_missingData = {
+            _(L"A missing value in the measurement is left out of its group's statistics."),
+            _(L"Observations missing a group are placed in a Missing group, shown after the "
+              "other groups.")
+        };
+        guide.m_notes = {
+            _(L"Each layer adds a Total row for its groups, and a grand Total row is shown last."),
+            _(L"The standard deviation is the sample standard deviation (N − 1). A statistic "
+              "that cannot be calculated is left empty.")
+        };
+        return guide;
         }
 
     //-------------------------------------------
     void CompareMeansDlg::CreateControls()
         {
-        auto* mainSizer = new wxBoxSizer(wxVERTICAL);
+        AnalysisDlg::CreateControls(_(L"Compare Means"));
 
-        // dataset selector
-        auto* choicesSizer = new wxFlexGridSizer(
-            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
-        choicesSizer->AddGrowableCol(1, 1);
-
-        choicesSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Dataset:")),
-                          wxSizerFlags{}.CenterVertical());
-        m_datasetChoice = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, 0, nullptr,
-                                       0, wxGenericValidator{ &m_datasetIndex });
-        for (const auto& name : m_datasetNames)
-            {
-            m_datasetChoice->Append(name);
-            }
-        choicesSizer->Add(m_datasetChoice, wxSizerFlags{}.Expand());
-        mainSizer->Add(choicesSizer, wxSizerFlags{}.Expand().Border());
+        auto* optionsPage = GetOptionsPage();
+        auto* optionsSizer = optionsPage->GetSizer();
 
         // column and layer selection
-        auto* colButton = new wxButton(this, wxID_ANY, _(L"Select Variables..."));
-        mainSizer->Add(colButton, wxSizerFlags{}.Border(wxLEFT | wxRIGHT));
+        auto* colButton = new wxButton(optionsPage, wxID_ANY, _(L"Select Variables..."));
+        optionsSizer->Add(colButton, wxSizerFlags{}.Border(wxLEFT | wxRIGHT));
         auto* varsSizer = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder(), wxSizerFlags::GetDefaultBorder() });
         varsSizer->AddGrowableCol(1, 1);
-        const auto addVarLabel = [this, varsSizer](const wxString& header)
+        const auto addVarLabel = [optionsPage, varsSizer](const wxString& header)
         {
-            auto* headerLabel = new wxStaticText(this, wxID_ANY, header);
+            auto* headerLabel = new wxStaticText(optionsPage, wxID_ANY, header);
             headerLabel->SetFont(headerLabel->GetFont().Bold());
             varsSizer->Add(headerLabel);
-            auto* valueLabel = new wxStaticText(this, wxID_ANY, wxString{});
-            valueLabel->SetForegroundColour(wxColour{ 0, 102, 204 });
+            auto* valueLabel = new wxStaticText(optionsPage, wxID_ANY, wxString{});
+            valueLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
             varsSizer->Add(valueLabel, wxSizerFlags{ 1 });
             return valueLabel;
         };
         m_columnLabel = addVarLabel(_(L"Column:"));
         m_groupsLabel = addVarLabel(_(L"Layers:"));
-        mainSizer->Add(varsSizer, wxSizerFlags{}.Expand().Border());
+        optionsSizer->Add(varsSizer, wxSizerFlags{}.Expand().Border());
 
         // statistics to include
-        auto* statsBox = new wxStaticBoxSizer(wxVERTICAL, this, _(L"Statistics"));
+        auto* statsBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Statistics"));
         auto* statsGrid = new wxGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
         const auto addStatCheckBox = [statsBox, statsGrid](const wxString& label, bool* value)
@@ -130,58 +178,34 @@ namespace Wisteria::UI
         addStatCheckBox(_(L"Mean"), &m_includeMean);
         addStatCheckBox(_(L"Standard deviation"), &m_includeStdDev);
         statsBox->Add(statsGrid, wxSizerFlags{}.Expand().Border());
-        mainSizer->Add(statsBox, wxSizerFlags{}.Expand().Border());
+        optionsSizer->Add(statsBox, wxSizerFlags{}.Border());
 
         // layout of the results
-        auto* optionsBox = new wxStaticBoxSizer(wxVERTICAL, this, _(L"Options"));
+        auto* optionsBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Options"));
         optionsBox->Add(new wxCheckBox(optionsBox->GetStaticBox(), wxID_ANY,
                                        _(L"Repeat group labels on every row"), wxDefaultPosition,
                                        wxDefaultSize, 0,
                                        wxGenericValidator{ &m_repeatGroupLabels }),
                         wxSizerFlags{}.Border());
-        mainSizer->Add(optionsBox, wxSizerFlags{}.Expand().Border());
+        optionsSizer->Add(optionsBox, wxSizerFlags{}.Border());
 
         // output name
         auto* nameSizer = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
-        nameSizer->AddGrowableCol(1, 1);
-        nameSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Output name:")),
+        nameSizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Output name:")),
                        wxSizerFlags{}.CenterVertical());
-        nameSizer->Add(new wxTextCtrl(this, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize,
-                                      0, wxGenericValidator{ &m_outputName }),
-                       wxSizerFlags{}.Expand());
-        mainSizer->Add(nameSizer, wxSizerFlags{}.Expand().Border());
+        nameSizer->Add(new wxTextCtrl(optionsPage, wxID_ANY, wxString{}, wxDefaultPosition,
+                                      FromDIP(wxSize{ 300, -1 }), 0,
+                                      wxGenericValidator{ &m_outputName }));
+        optionsSizer->Add(nameSizer, wxSizerFlags{}.Border());
 
-        mainSizer->AddStretchSpacer();
-        mainSizer->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL | wxHELP),
-                       wxSizerFlags{}.Expand().Border());
-
-        SetSizer(mainSizer);
-
-        m_datasetChoice->Bind(wxEVT_CHOICE,
-                              [this]([[maybe_unused]] wxCommandEvent&) { OnDatasetChanged(); });
         colButton->Bind(wxEVT_BUTTON,
                         [this]([[maybe_unused]] wxCommandEvent&) { OnSelectColumns(); });
         }
 
     //-------------------------------------------
-    std::shared_ptr<const Data::Dataset> CompareMeansDlg::GetSelectedDataset() const
-        {
-        if (m_reportBuilder == nullptr || m_datasetIndex < 0 ||
-            std::cmp_greater_equal(m_datasetIndex, m_datasetNames.size()))
-            {
-            return nullptr;
-            }
-        const auto& datasets = m_reportBuilder->GetDatasets();
-        const auto foundDataset =
-            datasets.find(m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
-        return (foundDataset != datasets.cend()) ? foundDataset->second : nullptr;
-        }
-
-    //-------------------------------------------
     void CompareMeansDlg::OnDatasetChanged()
         {
-        m_datasetChoice->GetValidator()->TransferFromWindow();
         m_column.clear();
         m_groupColumns.clear();
         UpdateColumnsLabel();
@@ -210,27 +234,16 @@ namespace Wisteria::UI
                                     wxString{});
             }
 
-        using VLI = VariableSelectDlg::VariableListInfo;
-        std::vector<VLI> variableLists{
-            VLI{}
-                .Label(_(L"Column"))
-                .SingleSelection(true)
-                .Required(true)
-                .AcceptedTypes({ Data::Dataset::ColumnImportType::Numeric })
-                .DefaultVariables(m_column.empty() ? std::vector<wxString>{} :
-                                                     std::vector<wxString>{ m_column })
-        };
+        const auto params = GetParameters();
+        std::vector<VariableSelectDlg::VariableListInfo> variableLists{ MakeVariableList(
+            params[0],
+            m_column.empty() ? std::vector<wxString>{} : std::vector<wxString>{ m_column }) };
         for (size_t layer = 0; layer < MAX_LAYERS; ++layer)
             {
-            variableLists.push_back(
-                VLI{} // TRANSLATORS: %zu is the number of a grouping layer (e.g., "Layer 2")
-                    .Label(wxString::Format(_(L"Layer %zu"), layer + 1))
-                    .SingleSelection(true)
-                    .Required(layer == 0)
-                    .AcceptedTypes({ Data::Dataset::ColumnImportType::String })
-                    .DefaultVariables((layer < m_groupColumns.size()) ?
-                                          std::vector<wxString>{ m_groupColumns[layer] } :
-                                          std::vector<wxString>{}));
+            variableLists.push_back(MakeVariableList(
+                params[layer + 1], (layer < m_groupColumns.size()) ?
+                                       std::vector<wxString>{ m_groupColumns[layer] } :
+                                       std::vector<wxString>{}));
             }
         VariableSelectDlg dlg(this, columnInfo, variableLists);
         if (dlg.ShowModal() != wxID_OK)
@@ -273,7 +286,7 @@ namespace Wisteria::UI
     //-------------------------------------------
     bool CompareMeansDlg::TransferDataFromWindow()
         {
-        if (!DialogWithHelp::TransferDataFromWindow())
+        if (!AnalysisDlg::TransferDataFromWindow())
             {
             return false;
             }
@@ -324,8 +337,7 @@ namespace Wisteria::UI
         m_outputName.Trim(true).Trim(false);
         if (m_outputName.empty())
             {
-            m_outputName = wxString::Format(_(L"%s (Compare Means)"),
-                                            m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
+            m_outputName = wxString::Format(_(L"%s (Compare Means)"), GetSelectedDatasetName());
             }
         return true;
         }
@@ -335,9 +347,9 @@ namespace Wisteria::UI
         {
         auto analysis = std::make_unique<Analyses::CompareMeans>(*m_analysis);
         analysis->SetName(m_outputName);
-        if (m_datasetIndex >= 0 && std::cmp_less(m_datasetIndex, m_datasetNames.size()))
+        if (const wxString datasetName{ GetSelectedDatasetName() }; !datasetName.empty())
             {
-            analysis->SetSourceDatasetName(m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
+            analysis->SetSourceDatasetName(datasetName);
             }
         analysis->SetColumn(m_column);
         analysis->SetGroupColumns(m_groupColumns);

@@ -157,6 +157,7 @@ SET(APP_WISTERIA_SRC
     src/ui/dialogs/aboutdlg.cpp
     src/ui/dialogs/datasetimportdlg.cpp
     src/ui/dialogs/editors/accessibilityoptionspanel.cpp
+    src/ui/dialogs/editors/analysisdlg.cpp
     src/ui/dialogs/editors/axisoptionspanel.cpp
     src/ui/dialogs/editors/comparemeansdlg.cpp
     src/ui/dialogs/editors/crosstabdlg.cpp

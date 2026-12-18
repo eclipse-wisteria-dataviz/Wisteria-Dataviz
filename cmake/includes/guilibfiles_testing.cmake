@@ -155,6 +155,7 @@ SET(WISTERIA_SRC
     ../../src/ui/dialogs/aboutdlg.cpp
     ../../src/ui/dialogs/archivedlg.cpp
     ../../src/ui/dialogs/datasetimportdlg.cpp
+    ../../src/ui/dialogs/editors/analysisdlg.cpp
     ../../src/ui/dialogs/editors/comparemeansdlg.cpp
     ../../src/ui/dialogs/editors/crosstabdlg.cpp
     ../../src/ui/dialogs/editors/descriptivestatsdlg.cpp

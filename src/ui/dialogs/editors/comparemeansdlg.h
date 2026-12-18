@@ -13,8 +13,7 @@
 #define COMPARE_MEANS_DLG_H
 
 #include "../../analyses/comparemeans.h"
-#include "../../reporting/reportbuilder.h"
-#include "../dialogwithhelp.h"
+#include "analysisdlg.h"
 #include <memory>
 #include <vector>
 #include <wx/wx.h>
@@ -22,7 +21,7 @@
 namespace Wisteria::UI
     {
     /// @brief Dialog for setting up a compare means analysis.
-    class CompareMeansDlg final : public DialogWithHelp
+    class CompareMeansDlg final : public AnalysisDlg
         {
       public:
         /** @brief Constructor.
@@ -52,31 +51,30 @@ namespace Wisteria::UI
       private:
         void CreateControls();
         bool TransferDataFromWindow() final;
-        void OnDatasetChanged();
+        void OnDatasetChanged() final;
         void OnSelectColumns();
         void UpdateColumnsLabel();
         [[nodiscard]]
-        std::shared_ptr<const Data::Dataset> GetSelectedDataset() const;
+        DataGuide GetDataGuide() const final;
+        /// @returns The variables of the analysis, in the order of the variable selection lists.
+        [[nodiscard]]
+        static std::vector<DataGuideParameter> GetParameters();
 
         /// @brief The most grouping columns (layers) that can be selected.
         constexpr static size_t MAX_LAYERS{ Analyses::CompareMeans::MAX_LAYERS };
 
-        const ReportBuilder* m_reportBuilder{ nullptr };
         std::unique_ptr<Analyses::CompareMeans> m_analysis;
 
-        std::vector<wxString> m_datasetNames;
         wxString m_column;
         std::vector<wxString> m_groupColumns;
 
         // DDX values
-        int m_datasetIndex{ 0 };
         wxString m_outputName;
         bool m_includeN{ true };
         bool m_includeMean{ true };
         bool m_includeStdDev{ true };
         bool m_repeatGroupLabels{ false };
 
-        wxChoice* m_datasetChoice{ nullptr };
         wxStaticText* m_columnLabel{ nullptr };
         wxStaticText* m_groupsLabel{ nullptr };
         };

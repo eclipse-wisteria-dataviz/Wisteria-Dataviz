@@ -13,8 +13,7 @@
 #define CROSS_TAB_DLG_H
 
 #include "../../analyses/crosstabulation.h"
-#include "../../reporting/reportbuilder.h"
-#include "../dialogwithhelp.h"
+#include "analysisdlg.h"
 #include <memory>
 #include <vector>
 #include <wx/wx.h>
@@ -22,7 +21,7 @@
 namespace Wisteria::UI
     {
     /// @brief Dialog for setting up a cross tabulation analysis.
-    class CrossTabDlg final : public DialogWithHelp
+    class CrossTabDlg final : public AnalysisDlg
         {
       public:
         /** @brief Constructor.
@@ -52,11 +51,14 @@ namespace Wisteria::UI
       private:
         void CreateControls();
         bool TransferDataFromWindow() final;
-        void OnDatasetChanged();
+        void OnDatasetChanged() final;
         void OnSelectVariables();
         void UpdateVariableLabels();
         [[nodiscard]]
-        std::shared_ptr<const Data::Dataset> GetSelectedDataset() const;
+        DataGuide GetDataGuide() const final;
+        /// @returns The variables of the analysis, in the order of the variable selection lists.
+        [[nodiscard]]
+        static std::vector<DataGuideParameter> GetParameters();
         [[nodiscard]]
         static bool IsTabulatable(const Data::Dataset& dataset, const wxString& column);
         [[nodiscard]]
@@ -64,10 +66,8 @@ namespace Wisteria::UI
         [[nodiscard]]
         static bool IsLayer(const Data::Dataset& dataset, const wxString& column);
 
-        const ReportBuilder* m_reportBuilder{ nullptr };
         std::unique_ptr<Analyses::CrossTabulation> m_analysis;
 
-        std::vector<wxString> m_datasetNames;
         wxString m_rowColumn;
         wxString m_columnColumn;
         // empty if each row is counted once
@@ -76,7 +76,6 @@ namespace Wisteria::UI
         wxString m_layerColumn;
 
         // DDX values
-        int m_datasetIndex{ 0 };
         wxString m_outputName;
         // the index of the CrossTabValue in the cells
         int m_cellValuesIndex{ 0 };
@@ -87,7 +86,6 @@ namespace Wisteria::UI
         bool m_includeTests{ false };
         bool m_includeResiduals{ false };
 
-        wxChoice* m_datasetChoice{ nullptr };
         wxStaticText* m_rowLabel{ nullptr };
         wxStaticText* m_columnLabel{ nullptr };
         wxStaticText* m_weightLabel{ nullptr };

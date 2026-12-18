@@ -7,6 +7,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "descriptivestatsdlg.h"
+#include "../../../base/settings.h"
 #include "../variableselectdlg.h"
 #include <utility>
 #include <wx/valgen.h>
@@ -19,7 +20,8 @@ namespace Wisteria::UI
                                              wxWindow* parent, const wxString& caption,
                                              const wxWindowID id, const wxPoint& pos,
                                              const wxSize& size, const long style)
-        : DialogWithHelp(parent, id, caption, pos, size, style), m_reportBuilder(reportBuilder),
+        : AnalysisDlg(reportBuilder, analysis.GetSourceDatasetName(), parent, caption, id, pos,
+                      size, style),
           m_analysis(std::make_unique<Analyses::DescriptiveStatistics>(analysis)),
           m_columns(analysis.GetColumns()), m_groupColumn(analysis.GetGroupColumn()),
           m_outputName(analysis.GetName()), m_includeN(analysis.m_includeN),
@@ -29,21 +31,6 @@ namespace Wisteria::UI
           m_includeSkewness(analysis.m_includeSkewness),
           m_includeKurtosis(analysis.m_includeKurtosis)
         {
-        // a new analysis starts on the first dataset, but an existing analysis whose
-        // dataset is gone starts with no dataset selected
-        m_datasetIndex = analysis.GetSourceDatasetName().empty() ? 0 : wxNOT_FOUND;
-        if (m_reportBuilder != nullptr)
-            {
-            for (const auto& [name, dataset] : m_reportBuilder->GetDatasets())
-                {
-                if (name.CmpNoCase(analysis.GetSourceDatasetName()) == 0)
-                    {
-                    m_datasetIndex = static_cast<int>(m_datasetNames.size());
-                    }
-                m_datasetNames.push_back(name);
-                }
-            }
-
         CreateControls();
         if (const auto dataset = GetSelectedDataset(); dataset != nullptr)
             {
@@ -65,57 +52,105 @@ namespace Wisteria::UI
             m_groupColumn.clear();
             }
         UpdateColumnsLabel();
+        FinalizeControls();
 
         TransferDataToWindow();
 
-        SetMinSize(FromDIP(wxSize{ 450, 400 }));
-        Fit();
         Centre();
+        }
+
+    //-------------------------------------------
+    std::vector<DataGuideParameter> DescriptiveStatsDlg::GetParameters()
+        {
+        // the order here is the order of the lists in the variable selection dialog
+        return { { .m_name = _(L"Columns"),
+                   .m_types = { Data::Dataset::ColumnImportType::Numeric },
+                   .m_requirement = DataGuideRequirement::Required,
+                   .m_description = _(L"The measurements to summarize. Each one gets its own row "
+                                      "(or rows, when grouped) in the results."),
+                   .m_values = {},
+                   .m_multiple = true,
+                   .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Group by"),
+                   .m_types = { Data::Dataset::ColumnImportType::String },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description = _(L"Summarizes each measurement separately for each group, "
+                                      "such as each class section."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
+                   .m_group = wxString{} } };
+        }
+
+    //-------------------------------------------
+    DataGuide DescriptiveStatsDlg::GetDataGuide() const
+        {
+        DataGuide guide;
+        guide.m_title = _(L"Descriptive Statistics");
+        guide.m_iconName = L"images/table.svg";
+        guide.m_summary =
+            _(L"Summarizes continuous columns with statistics such as the mean, standard "
+              "deviation, and quartiles, optionally split by group.");
+        guide.m_requirements =
+            _(L"One row per observation, holding its measurements and, optionally, the group "
+              "that the observation belongs to. The order of the rows does not matter.");
+        guide.m_shape = DataGuideShape::Long;
+        guide.m_parameters = GetParameters();
+
+        DataGuideExample scores;
+        scores.m_title = _(L"Example: exam scores for two sections");
+        scores.m_columns = { { _(L"Midterm"), _(L"Columns") },
+                             { _(L"Final"), _(L"Columns") },
+                             { _(L"Section"), _(L"Group by") } };
+        scores.m_rows = { { L"72", L"78", L"A" }, { L"85", L"88", L"A" }, { L"91", L"94", L"A" },
+                          { L"64", L"70", L"B" }, { L"77", L"81", L"B" }, { L"88", L"", L"B" } };
+        guide.m_examples = { std::move(scores) };
+
+        guide.m_missingData = {
+            _(L"A missing value in a measurement is left out of its statistics and counted "
+              "in the Missing column."),
+            _(L"Observations missing their group are summarized together in an unlabeled group.")
+        };
+        guide.m_notes = {
+            _(L"The standard deviation is the sample standard deviation (N − 1). The quartiles "
+              "are calculated with Tukey's hinges."),
+            _(L"A statistic that cannot be calculated, such as the standard deviation of fewer "
+              "than two values, is left empty.")
+        };
+        return guide;
         }
 
     //-------------------------------------------
     void DescriptiveStatsDlg::CreateControls()
         {
-        auto* mainSizer = new wxBoxSizer(wxVERTICAL);
+        AnalysisDlg::CreateControls(_(L"Descriptive Statistics"));
 
-        // dataset selector
-        auto* choicesSizer = new wxFlexGridSizer(
-            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
-        choicesSizer->AddGrowableCol(1, 1);
-
-        choicesSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Dataset:")),
-                          wxSizerFlags{}.CenterVertical());
-        m_datasetChoice = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, 0, nullptr,
-                                       0, wxGenericValidator{ &m_datasetIndex });
-        for (const auto& name : m_datasetNames)
-            {
-            m_datasetChoice->Append(name);
-            }
-        choicesSizer->Add(m_datasetChoice, wxSizerFlags{}.Expand());
-        mainSizer->Add(choicesSizer, wxSizerFlags{}.Expand().Border());
+        auto* optionsPage = GetOptionsPage();
+        auto* optionsSizer = optionsPage->GetSizer();
 
         // column and group selection
-        auto* colButton = new wxButton(this, wxID_ANY, _(L"Select Variables..."));
-        mainSizer->Add(colButton, wxSizerFlags{}.Border(wxLEFT | wxRIGHT));
+        auto* colButton = new wxButton(optionsPage, wxID_ANY, _(L"Select Variables..."));
+        optionsSizer->Add(colButton, wxSizerFlags{}.Border(wxLEFT | wxRIGHT));
         auto* varsSizer = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder(), wxSizerFlags::GetDefaultBorder() });
         varsSizer->AddGrowableCol(1, 1);
-        const auto addVarLabel = [this, varsSizer](const wxString& header)
+        const auto addVarLabel = [optionsPage, varsSizer](const wxString& header)
         {
-            auto* headerLabel = new wxStaticText(this, wxID_ANY, header);
+            auto* headerLabel = new wxStaticText(optionsPage, wxID_ANY, header);
             headerLabel->SetFont(headerLabel->GetFont().Bold());
             varsSizer->Add(headerLabel);
-            auto* valueLabel = new wxStaticText(this, wxID_ANY, wxString{});
-            valueLabel->SetForegroundColour(wxColour{ 0, 102, 204 });
+            auto* valueLabel = new wxStaticText(optionsPage, wxID_ANY, wxString{});
+            valueLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
             varsSizer->Add(valueLabel, wxSizerFlags{ 1 });
             return valueLabel;
         };
         m_columnsLabel = addVarLabel(_(L"Columns:"));
         m_groupLabel = addVarLabel(_(L"Group by:"));
-        mainSizer->Add(varsSizer, wxSizerFlags{}.Expand().Border());
+        optionsSizer->Add(varsSizer, wxSizerFlags{}.Expand().Border());
 
         // statistics to include
-        auto* statsBox = new wxStaticBoxSizer(wxVERTICAL, this, _(L"Statistics"));
+        auto* statsBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Statistics"));
         auto* statsGrid = new wxGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
         const auto addStatCheckBox = [statsBox, statsGrid](const wxString& label, bool* value)
@@ -132,10 +167,10 @@ namespace Wisteria::UI
         addStatCheckBox(_(L"Quartiles (Q1, median, Q3)"), &m_includeQuartiles);
         addStatCheckBox(_(L"Maximum"), &m_includeMax);
         statsBox->Add(statsGrid, wxSizerFlags{}.Expand().Border());
-        mainSizer->Add(statsBox, wxSizerFlags{}.Expand().Border());
+        optionsSizer->Add(statsBox, wxSizerFlags{}.Border());
 
         // distribution shape
-        auto* distributionBox = new wxStaticBoxSizer(wxVERTICAL, this, _(L"Distribution"));
+        auto* distributionBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Distribution"));
         auto* distributionGrid = new wxGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
         distributionGrid->Add(new wxCheckBox(distributionBox->GetStaticBox(), wxID_ANY,
@@ -145,49 +180,25 @@ namespace Wisteria::UI
                                              _(L"Kurtosis"), wxDefaultPosition, wxDefaultSize, 0,
                                              wxGenericValidator{ &m_includeKurtosis }));
         distributionBox->Add(distributionGrid, wxSizerFlags{}.Expand().Border());
-        mainSizer->Add(distributionBox, wxSizerFlags{}.Expand().Border());
+        optionsSizer->Add(distributionBox, wxSizerFlags{}.Border());
 
         // output name
         auto* nameSizer = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
-        nameSizer->AddGrowableCol(1, 1);
-        nameSizer->Add(new wxStaticText(this, wxID_ANY, _(L"Output name:")),
+        nameSizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Output name:")),
                        wxSizerFlags{}.CenterVertical());
-        nameSizer->Add(new wxTextCtrl(this, wxID_ANY, wxString{}, wxDefaultPosition, wxDefaultSize,
-                                      0, wxGenericValidator{ &m_outputName }),
-                       wxSizerFlags{}.Expand());
-        mainSizer->Add(nameSizer, wxSizerFlags{}.Expand().Border());
+        nameSizer->Add(new wxTextCtrl(optionsPage, wxID_ANY, wxString{}, wxDefaultPosition,
+                                      FromDIP(wxSize{ 300, -1 }), 0,
+                                      wxGenericValidator{ &m_outputName }));
+        optionsSizer->Add(nameSizer, wxSizerFlags{}.Border());
 
-        mainSizer->AddStretchSpacer();
-        mainSizer->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL | wxHELP),
-                       wxSizerFlags{}.Expand().Border());
-
-        SetSizer(mainSizer);
-
-        m_datasetChoice->Bind(wxEVT_CHOICE,
-                              [this]([[maybe_unused]] wxCommandEvent&) { OnDatasetChanged(); });
         colButton->Bind(wxEVT_BUTTON,
                         [this]([[maybe_unused]] wxCommandEvent&) { OnSelectColumns(); });
         }
 
     //-------------------------------------------
-    std::shared_ptr<const Data::Dataset> DescriptiveStatsDlg::GetSelectedDataset() const
-        {
-        if (m_reportBuilder == nullptr || m_datasetIndex < 0 ||
-            std::cmp_greater_equal(m_datasetIndex, m_datasetNames.size()))
-            {
-            return nullptr;
-            }
-        const auto& datasets = m_reportBuilder->GetDatasets();
-        const auto foundDataset =
-            datasets.find(m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
-        return (foundDataset != datasets.cend()) ? foundDataset->second : nullptr;
-        }
-
-    //-------------------------------------------
     void DescriptiveStatsDlg::OnDatasetChanged()
         {
-        m_datasetChoice->GetValidator()->TransferFromWindow();
         m_columns.clear();
         m_groupColumn.clear();
         UpdateColumnsLabel();
@@ -216,22 +227,13 @@ namespace Wisteria::UI
                                     wxString{});
             }
 
-        using VLI = VariableSelectDlg::VariableListInfo;
+        const auto params = GetParameters();
         VariableSelectDlg dlg(
             this, columnInfo,
-            { VLI{}
-                  .Label(_(L"Columns"))
-                  .Required(true)
-                  .AcceptedTypes({ Data::Dataset::ColumnImportType::Numeric })
-                  .DefaultVariables(m_columns),
-              VLI{}
-                  .Label(_(L"Group by"))
-                  .SingleSelection(true)
-                  .Required(false)
-                  .AcceptedTypes({ Data::Dataset::ColumnImportType::String })
-                  .DefaultVariables(m_groupColumn.empty() ?
-                                        std::vector<wxString>{} :
-                                        std::vector<wxString>{ m_groupColumn }) });
+            { MakeVariableList(params[0], m_columns),
+              MakeVariableList(params[1], m_groupColumn.empty() ?
+                                              std::vector<wxString>{} :
+                                              std::vector<wxString>{ m_groupColumn }) });
         if (dlg.ShowModal() != wxID_OK)
             {
             return;
@@ -263,7 +265,7 @@ namespace Wisteria::UI
     //-------------------------------------------
     bool DescriptiveStatsDlg::TransferDataFromWindow()
         {
-        if (!DialogWithHelp::TransferDataFromWindow())
+        if (!AnalysisDlg::TransferDataFromWindow())
             {
             return false;
             }
@@ -302,8 +304,8 @@ namespace Wisteria::UI
         m_outputName.Trim(true).Trim(false);
         if (m_outputName.empty())
             {
-            m_outputName = wxString::Format(_(L"%s (Descriptive Statistics)"),
-                                            m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
+            m_outputName =
+                wxString::Format(_(L"%s (Descriptive Statistics)"), GetSelectedDatasetName());
             }
         return true;
         }
@@ -313,9 +315,9 @@ namespace Wisteria::UI
         {
         auto analysis = std::make_unique<Analyses::DescriptiveStatistics>(*m_analysis);
         analysis->SetName(m_outputName);
-        if (m_datasetIndex >= 0 && std::cmp_less(m_datasetIndex, m_datasetNames.size()))
+        if (const wxString datasetName{ GetSelectedDatasetName() }; !datasetName.empty())
             {
-            analysis->SetSourceDatasetName(m_datasetNames[static_cast<size_t>(m_datasetIndex)]);
+            analysis->SetSourceDatasetName(datasetName);
             }
         analysis->SetColumns(m_columns);
         analysis->SetGroupColumn(m_groupColumn);

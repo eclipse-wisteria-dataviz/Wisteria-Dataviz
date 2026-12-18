@@ -13,8 +13,7 @@
 #define DESCRIPTIVE_STATS_DLG_H
 
 #include "../../analyses/descriptivestatistics.h"
-#include "../../reporting/reportbuilder.h"
-#include "../dialogwithhelp.h"
+#include "analysisdlg.h"
 #include <memory>
 #include <vector>
 #include <wx/wx.h>
@@ -22,7 +21,7 @@
 namespace Wisteria::UI
     {
     /// @brief Dialog for setting up a descriptive statistics analysis.
-    class DescriptiveStatsDlg final : public DialogWithHelp
+    class DescriptiveStatsDlg final : public AnalysisDlg
         {
       public:
         /** @brief Constructor.
@@ -55,21 +54,21 @@ namespace Wisteria::UI
       private:
         void CreateControls();
         bool TransferDataFromWindow() final;
-        void OnDatasetChanged();
+        void OnDatasetChanged() final;
         void OnSelectColumns();
         void UpdateColumnsLabel();
         [[nodiscard]]
-        std::shared_ptr<const Data::Dataset> GetSelectedDataset() const;
+        DataGuide GetDataGuide() const final;
+        /// @returns The variables of the analysis, in the order of the variable selection lists.
+        [[nodiscard]]
+        static std::vector<DataGuideParameter> GetParameters();
 
-        const ReportBuilder* m_reportBuilder{ nullptr };
         std::unique_ptr<Analyses::DescriptiveStatistics> m_analysis;
 
-        std::vector<wxString> m_datasetNames;
         std::vector<wxString> m_columns;
         wxString m_groupColumn;
 
         // DDX values
-        int m_datasetIndex{ 0 };
         wxString m_outputName;
         bool m_includeN{ true };
         bool m_includeMissing{ true };
@@ -81,7 +80,6 @@ namespace Wisteria::UI
         bool m_includeSkewness{ false };
         bool m_includeKurtosis{ false };
 
-        wxChoice* m_datasetChoice{ nullptr };
         wxStaticText* m_columnsLabel{ nullptr };
         wxStaticText* m_groupLabel{ nullptr };
         };
