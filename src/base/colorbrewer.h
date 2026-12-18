@@ -512,7 +512,7 @@ namespace Wisteria::Colors
         static double GetContrastRatio(const wxColour& color1, const wxColour& color2)
             {
             const auto [darker, lighter] =
-                std::minmax(GetRelativeLuminance(color1), GetRelativeLuminance(color2));
+                std::minmax({ GetRelativeLuminance(color1), GetRelativeLuminance(color2) });
             return safe_divide<double>(lighter + 0.05, darker + 0.05);
             }
 
