@@ -424,6 +424,13 @@ report(testTable(xtabs(students ~ modality + result, data = sections)))
 cat("\n== adjusted residuals ==\n")
 print(chisq.test(testTable(xtabs(students ~ modality + result, data = sections)),
                  correct = FALSE)$stdres, digits = 17)
+pairwise <- testTable(xtabs(students ~ modality + result, data = sections))
+cat("\n== pairwise comparisons: p-value ==\n")
+print(pairwise.prop.test(pairwise, correct = FALSE, p.adjust.method = "none")$p.value,
+      digits = 17)
+cat("\n== pairwise comparisons: Holm-Adjusted p-value ==\n")
+print(pairwise.prop.test(pairwise, correct = FALSE, p.adjust.method = "holm")$p.value,
+      digits = 17)
 
 # "CrossTabulation: chi-square test warnings"
 hs <- c(rep("Central", 3), rep("St. Agnes", 3), rep("West", 2))
@@ -556,6 +563,103 @@ TEST_CASE("CrossTabulation: chi-square tests", "[analyses][cross-tabulation]")
         CHECK(results[1].m_name == L"Chi-Square Tests");
         CHECK(results[2].m_name == L"Adjusted Residuals");
         }
+
+    SECTION("Pairwise comparisons match R")
+        {
+        analysis.m_includePairwise = true;
+        const auto results = analysis.Run(dataset, warnings);
+        CHECK(warnings.empty());
+        REQUIRE(results.size() == 2);
+        CHECK(results[1].m_name == L"Pairwise Comparisons");
+        CHECK(results[1].m_pValueColumns ==
+              std::set<wxString>{ L"p-value", L"Holm-Adjusted p-value" });
+        const auto& table = *results[1].m_data;
+        // no Missing row, so three pairs of modalities
+        REQUIRE(table.GetRowCount() == 3);
+        CHECK(GetRowLabel(table, L"Comparison", 0) == L"Face-to-Face vs. Hybrid");
+        CHECK(GetRowLabel(table, L"Comparison", 1) == L"Face-to-Face vs. Online");
+        CHECK(GetRowLabel(table, L"Comparison", 2) == L"Hybrid vs. Online");
+
+        CHECK_THAT(GetValue(table, L"p-value", 0), WithinAbs(0.193393277794720903, 1e-12));
+        CHECK_THAT(GetValue(table, L"p-value", 1), WithinAbs(0.000084326310700589, 1e-12));
+        CHECK_THAT(GetValue(table, L"p-value", 2), WithinAbs(0.0602771246829816, 1e-12));
+        CHECK_THAT(GetValue(table, L"Holm-Adjusted p-value", 0),
+                   WithinAbs(0.193393277794720903, 1e-12));
+        CHECK_THAT(GetValue(table, L"Holm-Adjusted p-value", 1),
+                   WithinAbs(0.000252978932101767, 1e-12));
+        CHECK_THAT(GetValue(table, L"Holm-Adjusted p-value", 2),
+                   WithinAbs(0.120554249365963, 1e-12));
+        }
+
+    SECTION("Pairwise comparisons come last")
+        {
+        analysis.m_includeTests = true;
+        analysis.m_includeResiduals = true;
+        analysis.m_includePairwise = true;
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(results.size() == 4);
+        CHECK(results[1].m_name == L"Chi-Square Tests");
+        CHECK(results[2].m_name == L"Adjusted Residuals");
+        CHECK(results[3].m_name == L"Pairwise Comparisons");
+        }
+    }
+
+/* R:
+tab <- matrix(c(0, 10, 0, 8, 4, 6), ncol = 2, byrow = TRUE,
+              dimnames = list(c("Face-to-Face", "Hybrid", "Online"), c("Fail", "Pass")))
+# p-value
+print(pairwise.prop.test(tab, correct = FALSE, p.adjust.method = "none")$p.value, digits = 17)
+# Holm-Adjusted p-value
+print(pairwise.prop.test(tab, correct = FALSE, p.adjust.method = "holm")$p.value, digits = 17)
+*/
+TEST_CASE("CrossTabulation: pairwise comparison with no p-value", "[analyses][cross-tabulation]")
+    {
+    const Data::ColumnWithStringTable::StringTableType MODALITIES{
+        { 0, L"Face-to-Face" }, { 1, L"Hybrid" }, { 2, L"Online" }
+    };
+    const Data::ColumnWithStringTable::StringTableType RESULTS{ { 0, L"Fail" }, { 1, L"Pass" } };
+    Data::Dataset dataset;
+    dataset.AddContinuousColumn(L"students");
+    dataset.AddCategoricalColumn(L"modality", MODALITIES);
+    dataset.AddCategoricalColumn(L"result", RESULTS);
+    // everyone passed face-to-face and hybrid
+    const std::vector<std::pair<std::pair<Data::GroupIdType, Data::GroupIdType>, double>> rows{
+        { { 0, 1 }, 10 }, { { 1, 1 }, 8 }, { { 2, 0 }, 4 }, { { 2, 1 }, 6 }
+    };
+    for (const auto& [combination, students] : rows)
+        {
+        dataset.AddRow(Data::RowInfo{}
+                           .Continuous({ students })
+                           .Categoricals({ combination.first, combination.second }));
+        }
+
+    CrossTabulation analysis;
+    analysis.SetSourceDatasetName(L"Sections");
+    analysis.SetRowColumn(L"modality");
+    analysis.SetColumnColumn(L"result");
+    analysis.SetWeightColumn(L"students");
+    analysis.m_includePairwise = true;
+    std::vector<wxString> warnings;
+
+    const auto results = analysis.Run(dataset, warnings);
+    CHECK(warnings.empty());
+    REQUIRE(results.size() == 2);
+    const auto& table = *results[1].m_data;
+    REQUIRE(table.GetRowCount() == 3);
+    CHECK(GetRowLabel(table, L"Comparison", 0) == L"Face-to-Face vs. Hybrid");
+    CHECK(GetRowLabel(table, L"Comparison", 1) == L"Face-to-Face vs. Online");
+    CHECK(GetRowLabel(table, L"Comparison", 2) == L"Hybrid vs. Online");
+
+    // both are 100% pass, so there is nothing to test
+    CHECK(std::isnan(GetValue(table, L"p-value", 0)));
+    CHECK(std::isnan(GetValue(table, L"Holm-Adjusted p-value", 0)));
+    CHECK_THAT(GetValue(table, L"p-value", 1), WithinAbs(0.025347318677468304, 1e-12));
+    CHECK_THAT(GetValue(table, L"p-value", 2), WithinAbs(0.042522477998051568, 1e-12));
+    // the adjustment counts two tests, not three
+    CHECK_THAT(GetValue(table, L"Holm-Adjusted p-value", 1),
+               WithinAbs(0.050694637354936609, 1e-12));
+    CHECK_THAT(GetValue(table, L"Holm-Adjusted p-value", 2),
+               WithinAbs(0.050694637354936609, 1e-12));
     }
 
 TEST_CASE("CrossTabulation: chi-square test warnings", "[analyses][cross-tabulation]")
@@ -623,6 +727,41 @@ TEST_CASE("CrossTabulation: chi-square test warnings", "[analyses][cross-tabulat
         CHECK(GetRowLabel(table, L"hs", 1) == L"St. Agnes");
         CHECK(GetContinuousColumnNames(table) == std::vector<wxString>{ L"Ivy College" });
         CHECK(std::isnan(GetValue(table, L"Ivy College", 0)));
+        }
+
+    SECTION("Pairwise comparisons with more than two columns")
+        {
+        analysis.m_includeTests = false;
+        analysis.m_includePairwise = true;
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(results.size() == 2);
+        REQUIRE(warnings.size() == 1);
+        CHECK(warnings.front().Contains(L"Colleges"));
+        CHECK(warnings.front().Contains(L"pairwise comparisons"));
+        // the pairs are still shown, without p-values
+        const auto& table = *results[1].m_data;
+        REQUIRE(table.GetRowCount() == 3);
+        CHECK(GetRowLabel(table, L"Comparison", 0) == L"Central vs. St. Agnes");
+        CHECK(GetRowLabel(table, L"Comparison", 1) == L"Central vs. West");
+        CHECK(GetRowLabel(table, L"Comparison", 2) == L"St. Agnes vs. West");
+        CHECK(std::isnan(GetValue(table, L"p-value", 0)));
+        CHECK(std::isnan(GetValue(table, L"Holm-Adjusted p-value", 0)));
+        }
+
+    SECTION("Pairwise comparisons with fewer than two columns")
+        {
+        analysis.m_includeTests = false;
+        analysis.m_includePairwise = true;
+        analysis.m_minColumnTotal = 4;
+        const auto results = analysis.Run(dataset, warnings);
+        REQUIRE(results.size() == 2);
+        REQUIRE(warnings.size() == 1);
+        CHECK(warnings.front().Contains(L"pairwise comparisons"));
+        // Central and St. Agnes are the only tested rows
+        const auto& table = *results[1].m_data;
+        REQUIRE(table.GetRowCount() == 1);
+        CHECK(GetRowLabel(table, L"Comparison", 0) == L"Central vs. St. Agnes");
+        CHECK(std::isnan(GetValue(table, L"p-value", 0)));
         }
     }
 
@@ -845,6 +984,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(analysis.m_minColumnTotal == 0);
         CHECK_FALSE(analysis.m_includeTests);
         CHECK_FALSE(analysis.m_includeResiduals);
+        CHECK_FALSE(analysis.m_includePairwise);
         }
 
     SECTION("Options are saved and loaded")
@@ -858,6 +998,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         analysis.SetLayerColumn(L"hs");
         analysis.m_includeTests = true;
         analysis.m_includeResiduals = true;
+        analysis.m_includePairwise = true;
 
         auto node = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
         analysis.SaveOptions(node);
@@ -874,6 +1015,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(loaded.m_minColumnTotal == 2);
         CHECK(loaded.m_includeTests);
         CHECK(loaded.m_includeResiduals);
+        CHECK(loaded.m_includePairwise);
         }
 
     SECTION("Missing and unknown options load as the defaults")
@@ -891,6 +1033,7 @@ TEST_CASE("CrossTabulation: factory and options", "[analyses][cross-tabulation]"
         CHECK(loaded.m_minColumnTotal == 0);
         CHECK_FALSE(loaded.m_includeTests);
         CHECK_FALSE(loaded.m_includeResiduals);
+        CHECK_FALSE(loaded.m_includePairwise);
         }
 
     SECTION("A clone keeps the GUID and options")

@@ -138,6 +138,11 @@ namespace Wisteria::Analyses
         ///     than expected if the rows and columns were unrelated. Like the tests, they leave
         ///     out missing values and rows or columns with no observations.
         bool m_includeResiduals{ false };
+        /// @brief Whether to add a table that compares each pair of rows' proportions.
+        /// @details The p-values are adjusted for multiple comparisons with Holm's method.
+        ///     This needs exactly two columns (e.g., pass and fail). Like the tests, it leaves
+        ///     out missing values and rows or columns with no observations.
+        bool m_includePairwise{ false };
 
       private:
         /// @brief The counts that the tests and residuals use.
@@ -175,6 +180,14 @@ namespace Wisteria::Analyses
         [[nodiscard]]
         AnalysisResultTable BuildResidualsTable(const Data::CrossTabulation& crossTab,
                                                 std::vector<wxString>& warnings) const;
+
+        /// @returns The p-values comparing each pair of rows' proportions,
+        ///     raw and adjusted with Holm's method.
+        /// @param crossTab The tallied cross tabulation.
+        /// @param[out] warnings Problems with the comparisons.
+        [[nodiscard]]
+        AnalysisResultTable BuildPairwiseTable(const Data::CrossTabulation& crossTab,
+                                               std::vector<wxString>& warnings) const;
 
         /// @returns The chi-square tests of a cross tabulation's counts.
         /// @param source The data that was tallied.

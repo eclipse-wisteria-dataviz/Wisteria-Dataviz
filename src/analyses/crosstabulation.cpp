@@ -164,6 +164,10 @@ namespace Wisteria::Analyses
             {
             resultTables.push_back(BuildResidualsTable(crossTab, warnings));
             }
+        if (m_includePairwise)
+            {
+            resultTables.push_back(BuildPairwiseTable(crossTab, warnings));
+            }
         return resultTables;
         }
 
@@ -264,6 +268,69 @@ namespace Wisteria::Analyses
                                     residuals[row]));
             }
         return residualsTable;
+        }
+
+    //-------------------------------------------
+    AnalysisResultTable CrossTabulation::BuildPairwiseTable(const Data::CrossTabulation& crossTab,
+                                                            std::vector<wxString>& warnings) const
+        {
+        const auto tested = GetTestedCounts(crossTab);
+        const bool canCompare{ tested.m_rows.size() >= 2 && tested.m_columns.size() == 2 };
+        if (!canCompare)
+            {
+            warnings.push_back(wxString::Format(
+                // TRANSLATORS: %s is an analysis name
+                _(L"The '%s' analysis skipped the pairwise comparisons because they need at "
+                  "least two rows and exactly two columns with observations "
+                  "(excluding missing values)."),
+                GetName()));
+            }
+
+        // each pair of rows, in the same order as R's pairwise.prop.test()
+        Data::ColumnWithStringTable::StringTableType comparisonLabels;
+        std::vector<double> pValues;
+        for (size_t firstRow = 0; firstRow < tested.m_rows.size(); ++firstRow)
+            {
+            for (size_t secondRow = firstRow + 1; secondRow < tested.m_rows.size(); ++secondRow)
+                {
+                comparisonLabels.insert(std::make_pair(
+                    static_cast<Data::GroupIdType>(pValues.size()),
+                    // TRANSLATORS: %s are the two row values being compared
+                    wxString::Format(_(L"%s vs. %s"), crossTab.GetRowLabel(tested.m_rows[firstRow]),
+                                     crossTab.GetRowLabel(tested.m_rows[secondRow]))));
+                if (canCompare)
+                    {
+                    const auto& firstCounts = tested.m_counts[firstRow];
+                    const auto& secondCounts = tested.m_counts[secondRow];
+                    pValues.push_back(statistics::two_proportion_p_value(
+                        firstCounts[0], firstCounts[0] + firstCounts[1], secondCounts[0],
+                        secondCounts[0] + secondCounts[1]));
+                    }
+                else
+                    {
+                    pValues.push_back(std::numeric_limits<double>::quiet_NaN());
+                    }
+                }
+            }
+        const auto adjustedPValues = statistics::holm_adjusted_p_values(pValues);
+
+        auto results = std::make_shared<Data::Dataset>();
+        results->AddCategoricalColumn(_(L"Comparison"), comparisonLabels);
+        results->AddContinuousColumn(_(L"p-value"));
+        results->AddContinuousColumn(_(L"Holm-Adjusted p-value"));
+        for (size_t comparison = 0; comparison < pValues.size(); ++comparison)
+            {
+            results->AddRow(Data::RowInfo{}
+                                .Categoricals({ static_cast<Data::GroupIdType>(comparison) })
+                                .Continuous({ pValues[comparison], adjustedPValues[comparison] }));
+            }
+
+        constexpr int PAIRWISE_PRECISION{ 4 };
+        return AnalysisResultTable{ .m_name = _(L"Pairwise Comparisons"),
+                                    .m_data = results,
+                                    .m_precision = PAIRWISE_PRECISION,
+                                    .m_pValueColumns = { _(L"p-value"),
+                                                         _(L"Holm-Adjusted p-value") } };
         }
 
     //-------------------------------------------
@@ -579,6 +646,7 @@ namespace Wisteria::Analyses
         node->Add(L"numeric-precision", static_cast<double>(m_numericPrecision));
         node->Add(L"tests", m_includeTests);
         node->Add(L"residuals", m_includeResiduals);
+        node->Add(L"pairwise", m_includePairwise);
         }
 
     //-------------------------------------------
@@ -614,5 +682,6 @@ namespace Wisteria::Analyses
                        0.0, static_cast<double>(Data::CrossTabulation::MAX_NUMERIC_PRECISION)));
         m_includeTests = node->GetProperty(L"tests")->AsBool(false);
         m_includeResiduals = node->GetProperty(L"residuals")->AsBool(false);
+        m_includePairwise = node->GetProperty(L"pairwise")->AsBool(false);
         }
     } // namespace Wisteria::Analyses

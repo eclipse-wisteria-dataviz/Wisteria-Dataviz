@@ -179,6 +179,11 @@ The following properties are available:
     The table is named after the analysis, followed by " - Adjusted Residuals" (e.g., `"Pass rates - Adjusted Residuals"`). \
     Each cell is a z-score showing whether the cell has more (positive) or fewer (negative) observations than expected if the rows and columns were unrelated. \
     Like the tests, the residuals leave out missing values and rows or columns with no observations.
+  - `"pairwise"`: A boolean specifying whether to include a table comparing each pair of rows' proportions. \
+    The default is `false`. \
+    The table is named after the analysis, followed by " - Pairwise Comparisons" (e.g., `"Pass rates - Pairwise Comparisons"`). \
+    Each row is a pair of rows, with the p-value of a two-proportion z-test and that p-value adjusted with Holm's method. \
+    The comparisons need exactly two columns (e.g., pass and fail), and like the tests, they leave out missing values and rows or columns with no observations.
 
   A `"compare-means"` analysis also contains the following properties:
   - `"variable"`: The continuous column to summarize.

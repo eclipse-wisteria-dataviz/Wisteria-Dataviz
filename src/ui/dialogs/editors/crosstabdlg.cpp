@@ -30,7 +30,8 @@ namespace Wisteria::UI
           m_outputName(analysis.GetName()),
           m_cellValuesIndex(static_cast<int>(analysis.m_cellValues)),
           m_showTotals(analysis.m_showTotals), m_numericPrecision(analysis.m_numericPrecision),
-          m_includeTests(analysis.m_includeTests), m_includeResiduals(analysis.m_includeResiduals)
+          m_includeTests(analysis.m_includeTests), m_includeResiduals(analysis.m_includeResiduals),
+          m_includePairwise(analysis.m_includePairwise)
         {
         // the spin controls can't go above the largest int
         const auto toSpinValue = [](const size_t minTotal)
@@ -164,7 +165,8 @@ namespace Wisteria::UI
 
         guide.m_missingData = {
             _(L"Missing row or column values are counted in a Missing row (or column), shown "
-              "after the other values. The tests and residuals leave them out."),
+              "after the other values. The tests, residuals, and pairwise comparisons leave "
+              "them out."),
             _(L"Rows with a missing, negative, or too large weight are left out."),
             _(L"Observations missing their layer are left out of the Cochran–Mantel–Haenszel "
               "test.")
@@ -173,7 +175,10 @@ namespace Wisteria::UI
             _(L"With a weight, each row is counted as many times as its weight (rounded to a "
               "whole number)."),
             _(L"The adjusted residuals show which cells have more (positive) or fewer "
-              "(negative) observations than expected if the rows and columns were unrelated.")
+              "(negative) observations than expected if the rows and columns were unrelated."),
+            _(L"The pairwise comparisons test whether each pair of rows has a different "
+              "proportion (e.g., pass rate). They need exactly two columns, and their p-values "
+              "are adjusted for the number of comparisons with Holm's method.")
         };
         return guide;
         }
@@ -260,6 +265,10 @@ namespace Wisteria::UI
         optionsBox->Add(new wxCheckBox(optionsBox->GetStaticBox(), wxID_ANY,
                                        _(L"Include adjusted residuals"), wxDefaultPosition,
                                        wxDefaultSize, 0, wxGenericValidator{ &m_includeResiduals }),
+                        wxSizerFlags{}.Border(wxLEFT | wxRIGHT | wxBOTTOM));
+        optionsBox->Add(new wxCheckBox(optionsBox->GetStaticBox(), wxID_ANY,
+                                       _(L"Include pairwise comparisons"), wxDefaultPosition,
+                                       wxDefaultSize, 0, wxGenericValidator{ &m_includePairwise }),
                         wxSizerFlags{}.Border(wxLEFT | wxRIGHT | wxBOTTOM));
         optionsSizer->Add(optionsBox, wxSizerFlags{}.Border());
 
@@ -418,6 +427,7 @@ namespace Wisteria::UI
         analysis->SetLayerColumn(m_layerColumn);
         analysis->m_includeTests = m_includeTests;
         analysis->m_includeResiduals = m_includeResiduals;
+        analysis->m_includePairwise = m_includePairwise;
         analysis->m_cellValues = static_cast<CrossTabValue>(m_cellValuesIndex);
         analysis->m_showTotals = m_showTotals;
         analysis->m_minRowTotal = static_cast<size_t>(std::max(0, m_minRowTotal));

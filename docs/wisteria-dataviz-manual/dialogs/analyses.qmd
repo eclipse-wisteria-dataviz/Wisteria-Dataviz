@@ -156,6 +156,8 @@ Rows with a weight of zero are still shown, with counts of zero.
   See [Chi-square tests](#sec-cross-tabulation-tests) below.
 - **Include adjusted residuals**: Adds an *Adjusted Residuals* table, which shows which cells have more or fewer observations than expected.
   See [Adjusted residuals](#sec-cross-tabulation-residuals) below.
+- **Include pairwise comparisons**: Adds a *Pairwise Comparisons* table, which tests whether each pair of rows has a different proportion (e.g., pass rate).
+  See [Pairwise comparisons](#sec-cross-tabulation-pairwise) below.
 
 **Output name**: Enter the name of the analysis, as shown in the sidebar.
 
@@ -225,6 +227,29 @@ This is because each observation that isn't in one column is in the other.
 Like the tests, the residuals leave out missing values, along with rows and columns that have no observations.
 Rows and columns removed by the minimum totals are also excluded.
 They need at least two rows and two columns, and a warning is shown if not.
+
+### Pairwise comparisons {#sec-cross-tabulation-pairwise}
+
+The pairwise comparisons test each pair of rows to see whether their proportions differ.
+For example, with *Modality* as the rows and *Result* as the columns, they test whether face-to-face and online sections have different pass rates, then face-to-face and hybrid, and so on.
+
+Each row of the *Pairwise Comparisons* table is one pair (e.g., *Face-to-Face vs. Online*), and shows:
+
+- **p-value**: The p-value of a z-test of the two proportions [@agresti].
+  This is the same as a chi-square test of just those two rows.
+- **Holm-Adjusted p-value**: The p-value adjusted for the number of comparisons with Holm's method [@holm].
+
+Any comparison can be significant by chance, and the more comparisons there are, the more likely that is.
+For example, with five modalities there are ten comparisons, so there is up to a ~40% chance that at least one is below 0.05 by chance alone.
+The adjusted p-values account for this, so use them to decide which pairs differ.
+Like the other p-values, significant ones are followed by stars.
+
+The comparisons need exactly two columns (such as *Pass* and *Fail*).
+With more columns (such as *Pass*, *Fail*, and *Withdraw*), they are skipped and a warning is shown.
+To compare one result against the rest, combine the other columns first (e.g., recode *Fail* and *Withdraw* as *Did Not Pass*).
+
+Like the tests, the comparisons leave out missing values, along with rows and columns that have no observations.
+Rows and columns removed by the minimum totals are also excluded.
 
 To split the rows or columns into groups (such as public and private high schools), use a [matrix heat map](#sec-matrix-heat-map-dlg) instead.
 

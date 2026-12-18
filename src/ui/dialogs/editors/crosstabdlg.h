@@ -85,6 +85,7 @@ namespace Wisteria::UI
         int m_numericPrecision{ Data::CrossTabulation::DEFAULT_NUMERIC_PRECISION };
         bool m_includeTests{ false };
         bool m_includeResiduals{ false };
+        bool m_includePairwise{ false };
 
         wxStaticText* m_rowLabel{ nullptr };
         wxStaticText* m_columnLabel{ nullptr };
