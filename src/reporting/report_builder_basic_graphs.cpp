@@ -2223,6 +2223,32 @@ namespace Wisteria
                                  (borderDefaults.size() > 2 ? borderDefaults[2] : true),
                                  (borderDefaults.size() > 3 ? borderDefaults[3] : true));
 
+        // table font
+        const auto fontNode = tableNode->GetProperty(L"font");
+        if (fontNode->IsOk() && fontNode->IsValueObject())
+            {
+            wxFont tableFont{ table->GetTableFont() };
+            const auto faceName = fontNode->GetProperty(L"font-name")->AsString();
+            if (!faceName.empty())
+                {
+                tableFont.SetFaceName(faceName);
+                }
+            const auto fontSize = fontNode->GetProperty(L"font-size")->AsDouble();
+            if (fontSize > 0)
+                {
+                tableFont.SetFractionalPointSize(fontSize);
+                }
+            if (fontNode->GetProperty(L"bold")->AsBool())
+                {
+                tableFont.MakeBold();
+                }
+            if (fontNode->GetProperty(L"italic")->AsBool())
+                {
+                tableFont.MakeItalic();
+                }
+            table->SetTableFont(tableFont);
+            }
+
         table->SetData(dataset, variables, tableNode->GetProperty(L"transpose")->AsBool());
         LinkToAnalysisResult(*table, dsName);
         FormatAnalysisResultTable(*table, variables,

@@ -653,12 +653,10 @@ namespace Wisteria::Graphs
         void SetTableSize(const size_t rows, const size_t cols)
             {
             m_table.resize(rows);
+            const TableCell defaultCell{ CreateDefaultCell() };
             for (auto& row : m_table)
                 {
-                row.resize(cols, TableCell(std::numeric_limits<double>::quiet_NaN(),
-                                           Colors::ColorBrewer::GetColor(Colors::Color::White),
-                                           m_showTopBorder, m_showRightBorder, m_showBottomBorder,
-                                           m_showLeftBorder));
+                row.resize(cols, defaultCell);
                 }
             }
 
@@ -715,19 +713,29 @@ namespace Wisteria::Graphs
             }
 
         /** @brief Sets the font for the entire table.
+            @details This is applied to existing cells and to any cells added later.
             @param ft The font to apply.*/
         void SetTableFont(const wxFont& ft)
             {
-            if (ft.IsOk() && GetColumnCount() > 0)
+            if (!ft.IsOk())
                 {
-                for (auto& row : m_table)
+                return;
+                }
+            m_tableFont = ft;
+            for (auto& row : m_table)
+                {
+                for (auto& cell : row)
                     {
-                    for (auto& cell : row)
-                        {
-                        cell.SetFont(ft);
-                        }
+                    cell.SetFont(ft);
                     }
                 }
+            }
+
+        /// @returns The table's default font.
+        [[nodiscard]]
+        const wxFont& GetTableFont() const noexcept
+            {
+            return m_tableFont;
             }
 
         /// @returns The minimum percent of the drawing area's width that the
@@ -887,12 +895,7 @@ namespace Wisteria::Graphs
                 m_table.insert(m_table.cbegin() +
                                    // clamp indices going beyond the row count to m_table.cend()
                                    std::clamp<size_t>(rowIndex, 0, GetRowCount()),
-                               std::vector<TableCell>(
-                                   GetColumnCount(),
-                                   TableCell(std::numeric_limits<double>::quiet_NaN(),
-                                             Colors::ColorBrewer::GetColor(Colors::Color::White),
-                                             m_showTopBorder, m_showRightBorder, m_showBottomBorder,
-                                             m_showLeftBorder)));
+                               std::vector<TableCell>(GetColumnCount(), CreateDefaultCell()));
                 return true;
                 }
             return false;
@@ -909,15 +912,13 @@ namespace Wisteria::Graphs
             {
             if (GetColumnCount() != 0U)
                 {
+                const TableCell defaultCell{ CreateDefaultCell() };
                 for (auto& row : m_table)
                     {
                     row.insert(row.cbegin() +
                                    // clamp indices going beyond the column count to row.cend()
                                    std::clamp<size_t>(colIndex, 0, row.size()),
-                               TableCell(std::numeric_limits<double>::quiet_NaN(),
-                                         Colors::ColorBrewer::GetColor(Colors::Color::White),
-                                         m_showTopBorder, m_showRightBorder, m_showBottomBorder,
-                                         m_showLeftBorder));
+                               defaultCell);
                     }
                 }
             }
@@ -1623,6 +1624,17 @@ namespace Wisteria::Graphs
         static void CalculateAggregate(const AggregateInfo& aggInfo, TableCell& aggCell,
                                        const std::vector<double>& values);
 
+        /// @returns An empty cell using the table's default borders and font.
+        [[nodiscard]]
+        TableCell CreateDefaultCell() const
+            {
+            TableCell cell(std::numeric_limits<double>::quiet_NaN(),
+                           Colors::ColorBrewer::GetColor(Colors::Color::White), m_showTopBorder,
+                           m_showRightBorder, m_showBottomBorder, m_showLeftBorder);
+            cell.SetFont(m_tableFont);
+            return cell;
+            }
+
         // row x column
         std::pair<size_t, size_t> m_dataSize{ std::make_pair(0, 0) };
         bool m_clearTrailingRowFormatting{ false };
@@ -1649,6 +1661,8 @@ namespace Wisteria::Graphs
         bool m_showRightBorder{ true };
         bool m_showBottomBorder{ true };
         bool m_showLeftBorder{ true };
+
+        wxFont m_tableFont{ wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT) };
 
         // cached aggregate info
         std::set<size_t> m_currentAggregateColumns;

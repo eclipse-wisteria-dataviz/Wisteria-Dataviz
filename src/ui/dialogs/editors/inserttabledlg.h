@@ -16,6 +16,7 @@
 #include <vector>
 #include <wx/clrpicker.h>
 #include <wx/editlbox.h>
+#include <wx/fontpicker.h>
 #include <wx/spinctrl.h>
 #include <wx/wx.h>
 
@@ -134,6 +135,14 @@ namespace Wisteria::UI
         wxColour GetAlternateRowColor() const
             {
             return (m_altRowColorPicker != nullptr) ? m_altRowColorPicker->GetColour() : *wxWHITE;
+            }
+
+        /// @returns The table's font.
+        [[nodiscard]]
+        wxFont GetTableFont() const
+            {
+            return (m_fontPicker != nullptr) ? m_fontPicker->GetSelectedFont() :
+                                               wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
             }
 
         /// @returns The full @c alternate-row-color JSON template (for round-tripping).
@@ -290,6 +299,7 @@ namespace Wisteria::UI
         wxEditableListBox* m_variablesListBox{ nullptr };
         wxButton* m_varButton{ nullptr };
         wxColourPickerCtrl* m_altRowColorPicker{ nullptr };
+        wxFontPickerCtrl* m_fontPicker{ nullptr };
         wxSpinCtrl* m_minWidthSpin{ nullptr };
         wxSpinCtrl* m_minHeightSpin{ nullptr };
         wxCheckBox* m_minWidthCheck{ nullptr };

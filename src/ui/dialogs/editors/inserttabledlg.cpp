@@ -121,6 +121,15 @@ namespace Wisteria::UI
         auto* appearBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Appearance"));
         auto* appearParent = appearBox->GetStaticBox();
 
+        auto* fontSizer = new wxBoxSizer(wxHORIZONTAL);
+        fontSizer->Add(new wxStaticText(appearParent, wxID_ANY, _(L"Font:")),
+                       wxSizerFlags{}.CenterVertical());
+        fontSizer->AddSpacer(wxSizerFlags::GetDefaultBorder() * 2);
+        m_fontPicker = new wxFontPickerCtrl(appearParent, wxID_ANY,
+                                            wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT));
+        fontSizer->Add(m_fontPicker, wxSizerFlags{}.CenterVertical());
+        appearBox->Add(fontSizer, wxSizerFlags{}.Border());
+
         auto* altColorSizer = new wxBoxSizer(wxHORIZONTAL);
         altColorSizer->Add(new wxCheckBox(appearParent, wxID_ANY, _(L"Alternate row colors"),
                                           wxDefaultPosition, wxDefaultSize, 0,
@@ -530,6 +539,11 @@ namespace Wisteria::UI
         m_centerHeaderRow = (table->GetPropertyTemplate(L"ui.center-header-row") == L"true");
         m_boldFirstColumn = (table->GetPropertyTemplate(L"ui.bold-first-column") == L"true");
         m_clearTrailingRowFormatting = table->IsClearingTrailingRowFormatting();
+
+        if (m_fontPicker != nullptr && table->GetTableFont().IsOk())
+            {
+            m_fontPicker->SetSelectedFont(table->GetTableFont());
+            }
 
         // restore alternate row color
         const auto altColorTemplate = table->GetPropertyTemplate(L"alternate-row-color");
@@ -1398,6 +1412,7 @@ namespace Wisteria::UI
             {
             table->SetDefaultBorders(true, true, true, true);
             }
+        table->SetTableFont(GetTableFont());
 
         table->SetData(GetSelectedDataset(), columns, GetTranspose());
         ApplyAxisOverrides(*table);

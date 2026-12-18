@@ -5946,6 +5946,39 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
                           table->IsShowingBottomBorder() ? L"true" : L"false",
                           table->IsShowingLeftBorder() ? L"true" : L"false")));
             }
+        // font (only the attributes that differ from the default)
+        const auto& tableFont = table->GetTableFont();
+        const auto defaultTableFont = wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
+        if (tableFont.IsOk())
+            {
+            auto fontNode = wxSimpleJSON::Create(wxSimpleJSON::JSONType::IS_OBJECT, true);
+            bool hasFontProps{ false };
+            if (tableFont.GetFaceName() != defaultTableFont.GetFaceName())
+                {
+                fontNode->Add(L"font-name", tableFont.GetFaceName());
+                hasFontProps = true;
+                }
+            if (!compare_doubles(tableFont.GetFractionalPointSize(),
+                                 defaultTableFont.GetFractionalPointSize()))
+                {
+                fontNode->Add(L"font-size", tableFont.GetFractionalPointSize());
+                hasFontProps = true;
+                }
+            if (tableFont.GetWeight() >= wxFONTWEIGHT_BOLD)
+                {
+                fontNode->Add(L"bold", true);
+                hasFontProps = true;
+                }
+            if (tableFont.GetStyle() == wxFONTSTYLE_ITALIC)
+                {
+                fontNode->Add(L"italic", true);
+                hasFontProps = true;
+                }
+            if (hasFontProps)
+                {
+                node->Add(L"font", fontNode);
+                }
+            }
         // min-width-proportion
         if (table->GetMinWidthProportion().has_value())
             {

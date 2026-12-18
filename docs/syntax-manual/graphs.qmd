@@ -1507,6 +1507,11 @@ Properties for `"table"` nodes:
 - `"default-borders"`: An array of boolean values, representing whether the default borders of the cell should be drawn. \
     These values go clockwise, starting at 12 o'clock.
 - `"clear-trailing-row-formatting"`: A boolean specifying whether to clear the formatting for any trailing, empty rows.
+- `"font"`: The font for the table's cells. This is an object with the following optional properties:
+  - `"font-name"`: The font's face name.
+  - `"font-size"`: The font's point size.
+  - `"bold"`: A boolean specifying whether the font is bold.
+  - `"italic"`: A boolean specifying whether the font is italic.
 - `"link-id"`: A numeric ID to link with other tables. \
     All tables with the same ID will have their dimensions set to a common number of rows and columns. \
     This is useful for aligning tables next to each other and ensuring that they have a common scaling. \
