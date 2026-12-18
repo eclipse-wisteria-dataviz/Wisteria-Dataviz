@@ -404,9 +404,9 @@ namespace Wisteria::UI
         buttonRowSizer->AddStretchSpacer();
         buttonRowSizer->Add(new wxButton(this, wxID_RESET, _(L"&Reset")),
                             wxSizerFlags{}.CenterVertical());
-        buttonRowSizer->Add(new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
-                                             wxLI_VERTICAL),
-                            wxSizerFlags{}.Expand().Border(wxLEFT | wxRIGHT));
+        buttonRowSizer->Add(
+            new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_VERTICAL),
+            wxSizerFlags{}.Expand().Border(wxLEFT | wxRIGHT));
         buttonRowSizer->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL),
                             wxSizerFlags{}.CenterVertical());
         mainSizer->Add(buttonRowSizer, wxSizerFlags{}.Expand().Border());

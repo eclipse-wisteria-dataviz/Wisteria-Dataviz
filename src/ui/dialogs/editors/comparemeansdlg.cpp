@@ -110,11 +110,14 @@ namespace Wisteria::UI
         guide.m_shape = DataGuideShape::Long;
         guide.m_parameters = GetParameters();
 
+        // TRANSLATORS: %zu is the nesting level of a grouping column (e.g., "Layer 1")
+        const wxString layerLabel{ _(L"Layer %zu") };
+
         DataGuideExample scores;
         scores.m_title = _(L"Example: reading scores by school and grade");
         scores.m_columns = { { _(L"Score"), _(L"Column") },
-                             { _(L"School"), wxString::Format(_(L"Layer %zu"), size_t{ 1 }) },
-                             { _(L"Grade"), wxString::Format(_(L"Layer %zu"), size_t{ 2 }) } };
+                             { _(L"School"), wxString::Format(layerLabel, size_t{ 1 }) },
+                             { _(L"Grade"), wxString::Format(layerLabel, size_t{ 2 }) } };
         scores.m_rows = { { L"81", _DT(L"Bayside High"), L"11" },
                           { L"74", _DT(L"Bayside High"), L"11" },
                           { L"88", _DT(L"Bayside High"), L"12" },
