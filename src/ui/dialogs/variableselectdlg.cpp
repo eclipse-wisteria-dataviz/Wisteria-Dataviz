@@ -13,6 +13,7 @@
 #include <wx/artprov.h>
 #include <wx/gbsizer.h>
 #include <wx/statbmp.h>
+#include <wx/statline.h>
 #include <wx/stattext.h>
 #include <wx/wupdlock.h>
 
@@ -202,41 +203,47 @@ namespace Wisteria::UI
         m_listImages->Add(wxArtProvider::GetBitmapBundle("ID_DICHOTOMOUS_DISCRETE")
                               .GetBitmap(wxSize{ FromDIP(16), FromDIP(16) }));
         m_mainVarlist->SetImageList(m_listImages, wxIMAGE_LIST_SMALL);
-        for (const auto& [name, type, currencySymbol, excluded, userOverridden] : m_columnInfo)
-            {
-            if (excluded)
+        const auto fillMainList = [this]()
+        {
+            const wxWindowUpdateLocker noUpdates{ m_mainVarlist };
+            m_mainVarlist->DeleteAllItems();
+            for (const auto& [name, type, currencySymbol, excluded, userOverridden] : m_columnInfo)
                 {
-                continue;
+                if (excluded)
+                    {
+                    continue;
+                    }
+                if (type == Data::Dataset::ColumnImportType::Numeric)
+                    {
+                    m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 0);
+                    }
+                else if (type == Data::Dataset::ColumnImportType::String)
+                    {
+                    m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 1);
+                    }
+                else if (type == Data::Dataset::ColumnImportType::Discrete)
+                    {
+                    m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 2);
+                    }
+                else if (type == Data::Dataset::ColumnImportType::Date)
+                    {
+                    m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 3);
+                    }
+                else if (type == Data::Dataset::ColumnImportType::DichotomousString)
+                    {
+                    m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 4);
+                    }
+                else if (type == Data::Dataset::ColumnImportType::DichotomousDiscrete)
+                    {
+                    m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 5);
+                    }
+                else
+                    {
+                    m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name);
+                    }
                 }
-            if (type == Data::Dataset::ColumnImportType::Numeric)
-                {
-                m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 0);
-                }
-            else if (type == Data::Dataset::ColumnImportType::String)
-                {
-                m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 1);
-                }
-            else if (type == Data::Dataset::ColumnImportType::Discrete)
-                {
-                m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 2);
-                }
-            else if (type == Data::Dataset::ColumnImportType::Date)
-                {
-                m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 3);
-                }
-            else if (type == Data::Dataset::ColumnImportType::DichotomousString)
-                {
-                m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 4);
-                }
-            else if (type == Data::Dataset::ColumnImportType::DichotomousDiscrete)
-                {
-                m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name, 5);
-                }
-            else
-                {
-                m_mainVarlist->InsertItem(m_mainVarlist->GetItemCount(), name);
-                }
-            }
+        };
+        fillMainList();
         // quneiform-suppress-begin
         varsSizer->Add(m_mainVarlist, wxGBPosition{ 1, 0 }, wxGBSpan(rowsNeeded, 1), wxEXPAND);
         // quneiform-suppress-end
@@ -391,8 +398,18 @@ namespace Wisteria::UI
                 }
             }
 
-        mainSizer->Add(CreateSeparatedButtonSizer(wxOK | wxCANCEL),
-                       wxSizerFlags{}.Expand().Border());
+        mainSizer->Add(new wxStaticLine(this),
+                       wxSizerFlags{}.Expand().Border(wxLEFT | wxRIGHT | wxTOP));
+        auto* buttonRowSizer = new wxBoxSizer(wxHORIZONTAL);
+        buttonRowSizer->AddStretchSpacer();
+        buttonRowSizer->Add(new wxButton(this, wxID_RESET, _(L"&Reset")),
+                            wxSizerFlags{}.CenterVertical());
+        buttonRowSizer->Add(new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                             wxLI_VERTICAL),
+                            wxSizerFlags{}.Expand().Border(wxLEFT | wxRIGHT));
+        buttonRowSizer->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL),
+                            wxSizerFlags{}.CenterVertical());
+        mainSizer->Add(buttonRowSizer, wxSizerFlags{}.Expand().Border());
 
         SetSizerAndFit(mainSizer);
 
@@ -401,6 +418,24 @@ namespace Wisteria::UI
         Bind(
             wxEVT_LIST_ITEM_DESELECTED, [this](wxCommandEvent&) { UpdateButtonStates(); },
             wxID_ANY);
+
+        // move all variables back to the main list in their original order
+        Bind(
+            wxEVT_BUTTON,
+            [this, fillMainList]([[maybe_unused]] wxCommandEvent&)
+            {
+                for (auto& varList : m_varLists)
+                    {
+                    varList.m_list->DeleteAllItems();
+                    }
+                fillMainList();
+                if (m_mainVarlist->GetItemCount() > 0)
+                    {
+                    m_mainVarlist->Select(0);
+                    }
+                UpdateButtonStates();
+            },
+            wxID_RESET);
 
         // connect the Add & Remove button events
         for (const auto& varList : m_varLists)
