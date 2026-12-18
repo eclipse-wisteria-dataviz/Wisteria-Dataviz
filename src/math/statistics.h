@@ -1072,13 +1072,14 @@ namespace statistics
             {
             for (size_t col = 0; col < columnCount; ++col)
                 {
-                const double variance{ expected[row][col] *
-                                       (1 - safe_divide<double>(rowTotals[row], grandTotal)) *
-                                       (1 - safe_divide<double>(columnTotals[col], grandTotal)) };
-                if (variance > 0)
+                const double cellVariance{
+                    expected[row][col] * (1 - safe_divide<double>(rowTotals[row], grandTotal)) *
+                    (1 - safe_divide<double>(columnTotals[col], grandTotal))
+                };
+                if (cellVariance > 0)
                     {
                     residuals[row][col] = safe_divide<double>(table[row][col] - expected[row][col],
-                                                              std::sqrt(variance));
+                                                              std::sqrt(cellVariance));
                     }
                 }
             }
@@ -1386,6 +1387,83 @@ namespace statistics
             }
         return (denominator > 0) ? safe_divide<double>(numerator, denominator) :
                                    std::numeric_limits<double>::quiet_NaN();
+        }
+
+    /** @brief Calculates the two-sided p-value of a z-test comparing two proportions.
+        @param successes1 The number of successes in the first group.
+        @param total1 The number of observations in the first group.
+        @param successes2 The number of successes in the second group.
+        @param total2 The number of observations in the second group.
+        @returns The p-value, using the pooled proportion for the standard error.\n
+            This matches a chi-square test of the 2×2 table (without a continuity correction).\n
+            NaN if:
+            - a total is not positive
+            - a count is negative, larger than its total, or not finite
+            - or every observation is a success (or none are)
+        @par Citations:
+            Agresti, Alan. *Categorical Data Analysis*. 3rd ed., Wiley, 2013.*/
+    [[nodiscard]]
+    inline double two_proportion_p_value(const double successes1, const double total1,
+                                         const double successes2, const double total2)
+        {
+        const auto isValid = [](const double successes, const double total)
+        {
+            return std::isfinite(successes) && std::isfinite(total) && total > 0 &&
+                   successes >= 0 && successes <= total;
+        };
+        if (!isValid(successes1, total1) || !isValid(successes2, total2))
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        const double pooled{ safe_divide<double>(successes1 + successes2, total1 + total2) };
+        const double differenceVariance{ pooled * (1 - pooled) *
+                                         (safe_divide<double>(1.0, total1) +
+                                          safe_divide<double>(1.0, total2)) };
+        if (differenceVariance <= 0)
+            {
+            return std::numeric_limits<double>::quiet_NaN();
+            }
+        const double zScore{ safe_divide<double>(safe_divide<double>(successes1, total1) -
+                                                     safe_divide<double>(successes2, total2),
+                                                 std::sqrt(differenceVariance)) };
+        return std::erfc(std::abs(zScore) / std::numbers::sqrt2);
+        }
+
+    /** @brief Adjusts p-values for multiple comparisons using Holm's step-down method.
+        @param pValues The p-values.
+        @returns The adjusted p-values, in the same order as @p pValues.\n
+            The smallest p-value is multiplied by the number of tests, the next smallest by
+            one fewer, and so on. An adjusted value is never smaller than the one before it
+            and is capped at 1.\n
+            NaN and values outside [0, 1] are returned as NaN and aren't counted as tests.
+        @par Citations:
+            Holm, Sture. "A Simple Sequentially Rejective Multiple Test Procedure."
+            *Scandinavian Journal of Statistics*, vol. 6, no. 2, 1979, pp. 65–70.*/
+    [[nodiscard]]
+    inline std::vector<double> holm_adjusted_p_values(const std::vector<double>& pValues)
+        {
+        std::vector<double> adjusted(pValues.size(), std::numeric_limits<double>::quiet_NaN());
+        std::vector<size_t> order;
+        order.reserve(pValues.size());
+        for (size_t i = 0; i < pValues.size(); ++i)
+            {
+            if (std::isfinite(pValues[i]) && pValues[i] >= 0 && pValues[i] <= 1)
+                {
+                order.push_back(i);
+                }
+            }
+        std::ranges::stable_sort(order, [&pValues](const size_t lhv, const size_t rhv)
+                                 { return pValues[lhv] < pValues[rhv]; });
+
+        const auto testCount{ static_cast<double>(order.size()) };
+        double runningMax{ 0 };
+        for (size_t rank = 0; rank < order.size(); ++rank)
+            {
+            runningMax = std::max(runningMax,
+                                  (testCount - static_cast<double>(rank)) * pValues[order[rank]]);
+            adjusted[order[rank]] = std::min(1.0, runningMax);
+            }
+        return adjusted;
         }
 
     /** @brief Calculates the quantile (inverse CDF) for a t-distribution.

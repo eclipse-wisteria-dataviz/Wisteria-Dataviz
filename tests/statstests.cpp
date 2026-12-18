@@ -3,6 +3,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <catch2/matchers/catch_matchers_vector.hpp>
 #include "../src/math/statistics.h"
 #include <array>
 
@@ -1959,6 +1960,117 @@ TEST_CASE("Mantel-Haenszel odds ratio invalid strata", "[stats][contingency][cmh
     // (2 × 2 / 6) / (1 × 1 / 6), and a stratum with one observation adds nothing
     CHECK_THAT(mantel_haenszel_odds_ratio({ { { 2, 1 }, { 1, 2 } }, { { 0, 1 }, { 0, 0 } } }),
                WithinRel(4.0, 1e-12));
+    }
+
+/* R:
+tab <- matrix(c(186, 34, 77, 21, 123, 58), ncol = 2, byrow = TRUE,
+              dimnames = list(c("F2F", "Hybrid", "Online"), c("Pass", "Fail")))
+pairwise.prop.test(tab, correct = FALSE, p.adjust.method = "none")$p.value
+pairwise.prop.test(tab, correct = FALSE, p.adjust.method = "holm")$p.value
+prop.test(c(5, 5), c(10, 10), correct = FALSE)$p.value
+prop.test(c(1, 9), c(10, 10), correct = FALSE)$p.value
+*/
+
+TEST_CASE("two_proportion_p_value: pass rates", "[stats][contingency][pairwise]")
+    {
+    // Face-to-Face (186 of 220 passed) vs. Hybrid (77 of 98)
+    const double faceToFaceHybrid{ two_proportion_p_value(186, 220, 77, 98) };
+    CHECK_THAT(faceToFaceHybrid, WithinRel(0.193393277794720903, 1e-10));
+    // Face-to-Face vs. Online (123 of 181)
+    const double faceToFaceOnline{ two_proportion_p_value(186, 220, 123, 181) };
+    CHECK_THAT(faceToFaceOnline, WithinRel(0.000084326310700589, 1e-10));
+    // Hybrid vs. Online
+    const double hybridOnline{ two_proportion_p_value(77, 98, 123, 181) };
+    CHECK_THAT(hybridOnline, WithinRel(0.0602771246829816, 1e-10));
+
+    // the groups' order doesn't matter, nor whether passes or fails are counted
+    CHECK_THAT(two_proportion_p_value(123, 181, 186, 220), WithinRel(faceToFaceOnline, 1e-12));
+    CHECK_THAT(two_proportion_p_value(34, 220, 58, 181), WithinRel(faceToFaceOnline, 1e-12));
+
+    const auto adjusted{ holm_adjusted_p_values(
+        { faceToFaceHybrid, faceToFaceOnline, hybridOnline }) };
+    REQUIRE(adjusted.size() == 3);
+    CHECK_THAT(adjusted[0], WithinRel(0.193393277794720903, 1e-10));
+    CHECK_THAT(adjusted[1], WithinRel(0.000252978932101767, 1e-10));
+    CHECK_THAT(adjusted[2], WithinRel(0.120554249365963, 1e-10));
+    }
+
+TEST_CASE("two_proportion_p_value: known values", "[stats][contingency][pairwise]")
+    {
+    // same proportions
+    CHECK_THAT(two_proportion_p_value(5, 10, 5, 10), WithinRel(1.0, 1e-12));
+    CHECK_THAT(two_proportion_p_value(1, 10, 9, 10), WithinRel(0.000346619351134667, 1e-10));
+    }
+
+TEST_CASE("two_proportion_p_value: invalid inputs", "[stats][contingency][pairwise]")
+    {
+    // totals that aren't positive
+    CHECK(std::isnan(two_proportion_p_value(0, 0, 5, 10)));
+    CHECK(std::isnan(two_proportion_p_value(5, 10, 0, -1)));
+    // negative counts, or more successes than observations
+    CHECK(std::isnan(two_proportion_p_value(-1, 10, 5, 10)));
+    CHECK(std::isnan(two_proportion_p_value(11, 10, 5, 10)));
+    // non-finite values
+    CHECK(std::isnan(
+        two_proportion_p_value(std::numeric_limits<double>::quiet_NaN(), 10, 5, 10)));
+    CHECK(std::isnan(
+        two_proportion_p_value(5, std::numeric_limits<double>::infinity(), 5, 10)));
+    // every observation is a success, or none are
+    CHECK(std::isnan(two_proportion_p_value(10, 10, 20, 20)));
+    CHECK(std::isnan(two_proportion_p_value(0, 10, 0, 20)));
+    }
+
+/* R:
+p.adjust(c(0.01, 0.04, 0.03, 0.005), "holm")
+p.adjust(c(0.02, 0.02, 0.5), "holm")
+p.adjust(c(0.3, 0.6, 0.9), "holm")
+p.adjust(c(0.01, NA, 0.04), "holm")
+p.adjust(c(0.04), "holm")
+*/
+
+TEST_CASE("holm_adjusted_p_values", "[stats][pairwise]")
+    {
+    SECTION("Adjusted values keep the input order")
+        {
+        CHECK_THAT(holm_adjusted_p_values({ 0.01, 0.04, 0.03, 0.005 }),
+                   Approx(std::vector<double>{ 0.03, 0.06, 0.06, 0.02 }).epsilon(1e-12));
+        }
+    SECTION("Ties")
+        {
+        CHECK_THAT(holm_adjusted_p_values({ 0.02, 0.02, 0.5 }),
+                   Approx(std::vector<double>{ 0.06, 0.06, 0.5 }).epsilon(1e-12));
+        }
+    SECTION("Capped at 1")
+        {
+        CHECK_THAT(holm_adjusted_p_values({ 0.3, 0.6, 0.9 }),
+                   Approx(std::vector<double>{ 0.9, 1.0, 1.0 }).epsilon(1e-12));
+        }
+    SECTION("NaN isn't counted as a test")
+        {
+        const auto adjusted{ holm_adjusted_p_values(
+            { 0.01, std::numeric_limits<double>::quiet_NaN(), 0.04 }) };
+        REQUIRE(adjusted.size() == 3);
+        CHECK_THAT(adjusted[0], WithinRel(0.02, 1e-12));
+        CHECK(std::isnan(adjusted[1]));
+        CHECK_THAT(adjusted[2], WithinRel(0.04, 1e-12));
+        }
+    SECTION("Values outside [0, 1] are NaN")
+        {
+        const auto adjusted{ holm_adjusted_p_values({ -0.1, 0.01, 1.5 }) };
+        REQUIRE(adjusted.size() == 3);
+        CHECK(std::isnan(adjusted[0]));
+        CHECK_THAT(adjusted[1], WithinRel(0.01, 1e-12));
+        CHECK(std::isnan(adjusted[2]));
+        }
+    SECTION("One test is unchanged")
+        {
+        CHECK_THAT(holm_adjusted_p_values({ 0.04 }),
+                   Approx(std::vector<double>{ 0.04 }).epsilon(1e-12));
+        }
+    SECTION("Empty")
+        {
+        CHECK(holm_adjusted_p_values({}).empty());
+        }
     }
 
 // ---------------- t_distribution_quantile tests ----------------
