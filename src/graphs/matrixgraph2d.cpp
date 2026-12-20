@@ -359,8 +359,10 @@ namespace Wisteria::Graphs
                 AddObject(std::move(separator));
                 }
             }
-        for (const auto& run : layout.m_columnGroupRuns)
+        const wxCoord plotLeft{ GetPlotAreaBoundingBox().GetLeft() };
+        for (size_t runIndex = 0; runIndex < layout.m_columnGroupRuns.size(); ++runIndex)
             {
+            const auto& run{ layout.m_columnGroupRuns[runIndex] };
             const wxCoord runLeft{ layout.ColumnStart(run.m_start) };
             const wxCoord runRight{ layout.ColumnStart(run.m_start + run.m_length) };
             auto groupLabel = std::make_unique<GraphItems::Label>(
@@ -368,6 +370,7 @@ namespace Wisteria::Graphs
                     .Font(layout.m_columnGroupFont)
                     .FontColor(GetBottomXAxis().GetFontColor())
                     .Pen(wxNullPen)
+                    .DPIScaling(GetDPIScaleFactor())
                     .Anchoring(Anchoring::TopLeftCorner)
                     .AnchorPoint(wxPoint{ runLeft, layout.m_contentTop })
                     .Padding(0, 0, LABEL_PADDING, 0)
@@ -376,6 +379,22 @@ namespace Wisteria::Graphs
             groupLabel->SetMinimumUserSizeDIPs(
                 ToLabelDIPs(boxSize * run.m_length),
                 ToLabelDIPs(layout.m_columnGroupSpace - bracketGutter));
+            // A label wider than its group would overlap its neighbors. The first group's
+            // label ends at the group's right side, and the last group's label starts at the
+            // group's left side, so that they extend outward. Any others are centered.
+            const wxCoord overflow{ groupLabel->GetBoundingBox(dc).GetWidth() -
+                                    (runRight - runLeft) };
+            if (overflow > 0 && layout.m_columnGroupRuns.size() > 1)
+                {
+                if (runIndex == 0)
+                    {
+                    groupLabel->Offset(-std::min(overflow, runLeft - plotLeft), 0);
+                    }
+                else if (runIndex < layout.m_columnGroupRuns.size() - 1)
+                    {
+                    groupLabel->Offset(-overflow / 2, 0);
+                    }
+                }
             AddObject(std::move(groupLabel));
 
             const wxCoord bracketY{ layout.m_contentTop + layout.m_columnGroupSpace -
