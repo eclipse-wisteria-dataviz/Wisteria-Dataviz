@@ -401,9 +401,9 @@ namespace Wisteria::UI
         mainSizer->Add(new wxStaticLine(this),
                        wxSizerFlags{}.Expand().Border(wxLEFT | wxRIGHT | wxTOP));
         auto* buttonRowSizer = new wxBoxSizer(wxHORIZONTAL);
-        buttonRowSizer->AddStretchSpacer();
         buttonRowSizer->Add(new wxButton(this, wxID_RESET, _(L"&Reset")),
                             wxSizerFlags{}.CenterVertical());
+        buttonRowSizer->AddStretchSpacer();
         buttonRowSizer->Add(
             new wxStaticLine(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLI_VERTICAL),
             wxSizerFlags{}.Expand().Border(wxLEFT | wxRIGHT));
