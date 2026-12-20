@@ -557,12 +557,9 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
                   ID_JOIN_DATASET);
 
     // bind analysis buttons
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnDescriptiveStatistics, this,
-                  ID_DESCRIPTIVE_STATISTICS);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnFrequencies, this,
-                  ID_FREQUENCIES);
-    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnCrossTabulation, this,
-                  ID_CROSS_TABULATION);
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_DROPDOWN_CLICKED,
+                  &WisteriaView::OnDescriptiveStatisticsDropdown, this,
+                  ID_DESCRIPTIVE_STATISTICS_MENU);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnCompareMeans, this,
                   ID_COMPARE_MEANS);
 
@@ -3828,6 +3825,12 @@ void WisteriaView::OnGraphDropdown(wxCommandEvent& event)
     }
 
 //-------------------------------------------
+void WisteriaView::OnDescriptiveStatisticsDropdown(wxCommandEvent& event)
+    {
+    dynamic_cast<wxRibbonButtonBarEvent&>(event).PopupMenu(&m_descriptiveStatisticsMenu);
+    }
+
+//-------------------------------------------
 void WisteriaView::OnDividerDropdown(wxCommandEvent& event)
     {
     dynamic_cast<wxRibbonButtonBarEvent&>(event).PopupMenu(&m_dividerMenu);
@@ -3860,6 +3863,14 @@ void WisteriaView::BuildGraphMenus()
                L"images/divider-vertical-single.svg");
     appendItem(m_dividerMenu, ID_NEW_DIVIDER_VERTICAL_DOUBLE, _(L"Vertical (Double Line)"),
                L"images/divider-vertical-double.svg");
+
+    // Descriptive statistics
+    appendItem(m_descriptiveStatisticsMenu, ID_FREQUENCIES, _(L"Frequencies..."),
+               L"images/frequencies.svg");
+    appendItem(m_descriptiveStatisticsMenu, ID_DESCRIPTIVE_STATISTICS, _(L"Descriptives..."),
+               L"images/descriptives.svg");
+    appendItem(m_descriptiveStatisticsMenu, ID_CROSS_TABULATION, _(L"Crosstabs..."),
+               L"images/crosstab.svg");
 
     // Basic graphs
     appendItem(m_basicGraphMenu, ID_NEW_BARCHART, _(L"Bar Chart..."), L"images/barchart.svg");

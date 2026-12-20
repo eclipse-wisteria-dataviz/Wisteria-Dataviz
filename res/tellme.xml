@@ -288,7 +288,7 @@
           description="Gather columns into rows"
           phrases="Pivot longer;Stack data;Gather columns"/>
     <!-- analyses -->
-    <item id="ID_DESCRIPTIVE_STATISTICS" icon="images/table.svg"
+    <item id="ID_DESCRIPTIVE_STATISTICS" icon="images/descriptives.svg"
           name="Calculate descriptive statistics"
           description="Summarize a dataset's continuous columns"
           phrases="Descriptives;Descriptive statistics;Summary statistics;Mean;Standard deviation;Quartiles;Skewness;Kurtosis;Summarize data"/>

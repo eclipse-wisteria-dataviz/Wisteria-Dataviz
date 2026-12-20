@@ -11,6 +11,4 @@ source('../R/appdown.r')
 
 ## Assigning Features {#sec-peers-features}
 
-## Making Scales Point the Same Way {#sec-peers-direction}
-
 ## Reading the Faces {#sec-peers-reading}

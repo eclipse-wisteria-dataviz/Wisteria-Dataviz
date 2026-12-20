@@ -88,7 +88,7 @@ namespace Wisteria::UI
         {
         DataGuide guide;
         guide.m_title = _(L"Descriptive Statistics");
-        guide.m_iconName = L"images/table.svg";
+        guide.m_iconName = L"images/descriptives.svg";
         guide.m_summary =
             _(L"Summarizes continuous columns with statistics such as the mean, standard "
               "deviation, and quartiles, optionally split by group.");

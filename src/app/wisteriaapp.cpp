@@ -1842,20 +1842,12 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
         auto* basicStatsPanel = new wxRibbonPanel(analysisPage, wxID_ANY, _(L"Basic Statistics"));
         basicStatsPanel->SetKeyTip(_DT(L"B"));
         auto* basicStatsButtonBar = new wxRibbonButtonBar(basicStatsPanel, wxID_ANY);
-        basicStatsButtonBar->AddButton(ID_DESCRIPTIVE_STATISTICS, _(L"Descriptives"),
-                                       ReadSvgIcon(L"images/table.svg"),
-                                       _(L"Summarize a dataset's continuous columns"));
-        basicStatsButtonBar->SetKeyTip(ID_DESCRIPTIVE_STATISTICS, _DT(L"D"));
-        basicStatsButtonBar->AddButton(ID_FREQUENCIES, _(L"Frequencies"),
-                                       ReadSvgIcon(L"images/frequencies.svg"),
-                                       _(L"Count how often each of a column's values occurs"));
-        basicStatsButtonBar->SetKeyTip(ID_FREQUENCIES, _DT(L"F"));
-        basicStatsButtonBar->AddButton(ID_CROSS_TABULATION, _(L"Crosstabs"),
-                                       ReadSvgIcon(L"images/crosstab.svg"),
-                                       _(L"Count how often each pairing of two columns' values "
-                                         "occurs"));
-        basicStatsButtonBar->SetKeyTip(ID_CROSS_TABULATION, _DT(L"C"));
-        basicStatsButtonBar->AddButton(ID_COMPARE_MEANS, _(L"Means"),
+        basicStatsButtonBar->AddDropdownButton(
+            ID_DESCRIPTIVE_STATISTICS_MENU, _(L"Descriptive Statistics"),
+            ReadSvgIcon(L"images/descriptives.svg"),
+            _(L"Frequencies, descriptive statistics, and cross tabulations"));
+        basicStatsButtonBar->SetKeyTip(ID_DESCRIPTIVE_STATISTICS_MENU, _DT(L"D"));
+        basicStatsButtonBar->AddButton(ID_COMPARE_MEANS, _(L"Compare Means"),
                                        ReadSvgIcon(L"images/means.svg"),
                                        _(L"Compare a column's means across nested groups"));
         basicStatsButtonBar->SetKeyTip(ID_COMPARE_MEANS, _DT(L"M"));

@@ -88,7 +88,8 @@ In `src/app/wisteriaapp.h`, add a command ID for the analysis.
 In `src/app/wisteriaapp.cpp`:
 
 - Add the ID to `GetCommandIdNames()`.
-- Add a button to the **Analyses** ribbon tab. Put it in an existing panel (e.g., **Basic Statistics**) or a new one (e.g., **Multivariate**).
+- Add the command to the **Analyses** ribbon tab. Either add a button to a panel (e.g., **Compare Means** in **Basic Statistics**, or a new panel such as **Multivariate**), or add it to an existing dropdown.
+  The **Descriptive Statistics** dropdown's items are built in `WisteriaView::BuildGraphMenus()` (`m_descriptiveStatisticsMenu`).
   The shared Edit and Delete buttons (Home › Editing) and the File › Export page's **Export Results** work with any type of analysis.
 
 In `src/app/wisteriaview.h` and `src/app/wisteriaview_analyses.cpp`:
@@ -100,9 +101,11 @@ In `src/app/wisteriaview.h` and `src/app/wisteriaview_analyses.cpp`:
   4. Call `AddAnalysisToSection()`.
 - Add a `dynamic_cast` branch to `OnEditAnalysis()` that opens the new dialog.
 
-In `src/app/wisteriaview.cpp`, bind the handler for both `wxEVT_RIBBONBUTTONBAR_CLICKED` and `wxEVT_MENU` (next to the Descriptive Statistics bindings).
+In `src/app/wisteriaview.cpp`, bind the handler for `wxEVT_MENU` (next to the other analysis bindings).
+A ribbon button also needs a `wxEVT_RIBBONBUTTONBAR_CLICKED` binding (see Compare Means). A dropdown item does not.
 
-Add the command to the **Analyses** menu in `res/menus/project-menubar.xrc` and to `res/tellme.xml`.
+Add the command to the **Analyses** menu in `res/menus/project-menubar.xrc`, mirroring its place on the ribbon.
+Rerun CMake to regenerate `src/menu_strings.cpp` from the menu labels, and add the command to `res/tellme.xml`.
 
 Documentation
 =============================

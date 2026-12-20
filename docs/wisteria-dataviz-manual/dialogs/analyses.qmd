@@ -38,7 +38,7 @@ If an analysis has more than one results table, then the other tables are listed
 ## Descriptive Statistics {#sec-descriptive-statistics-dlg}
 
 This dialog summarizes the continuous columns of a dataset.
-To open it, click `r menu(c("Analyses", "Basic Statistics", "Descriptives"))`.
+To open it, click `r menu(c("Analyses", "Descriptive Statistics", "Descriptives"))`.
 
 **Dataset**: Select the dataset to analyze.
 
@@ -85,7 +85,7 @@ For example, a standard deviation requires at least two values.
 
 This dialog counts how often each of a column's values occurs.
 For example, it can show how many students went to each college.
-To open it, click `r menu(c("Analyses", "Basic Statistics", "Frequencies"))`.
+To open it, click `r menu(c("Analyses", "Descriptive Statistics", "Frequencies"))`.
 
 **Dataset**: Select the dataset to analyze.
 
@@ -113,7 +113,7 @@ To count the pairings of two columns' values, use a [cross tabulation](#sec-cros
 
 This dialog counts how often each pairing of two columns' values occurs.
 For example, it can show how many students from each high school went to each college.
-To open it, click `r menu(c("Analyses", "Basic Statistics", "Cross Tab"))`.
+To open it, click `r menu(c("Analyses", "Descriptive Statistics", "Crosstabs"))`.
 
 **Dataset**: Select the dataset to analyze.
 
@@ -257,7 +257,7 @@ To split the rows or columns into groups (such as public and private high school
 
 This dialog compares the means of a continuous column across groups, which can be nested inside each other.
 For example, it can show the average GPA for each entering cohort within each college.
-To open it, click `r menu(c("Analyses", "Basic Statistics", "Means"))`.
+To open it, click `r menu(c("Analyses", "Compare Means"))`.
 
 **Dataset**: Select the dataset to analyze.
 

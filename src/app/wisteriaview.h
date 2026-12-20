@@ -310,6 +310,7 @@ class WisteriaView final : public wxView
     void OnDeleteConstant(wxCommandEvent& event);
     void OnRibbonAddConstant(wxCommandEvent& event);
     void OnGraphDropdown(wxCommandEvent& event);
+    void OnDescriptiveStatisticsDropdown(wxCommandEvent& event);
     void OnInsertChernoffPlot(wxCommandEvent& event);
     void OnInsertScatterPlot(wxCommandEvent& event);
     void OnInsertBubblePlot(wxCommandEvent& event);
@@ -1106,6 +1107,7 @@ class WisteriaView final : public wxView
     wxMenu m_educationGraphMenu;
     wxMenu m_socialGraphMenu;
     wxMenu m_sportsGraphMenu;
+    wxMenu m_descriptiveStatisticsMenu;
 
     constexpr static size_t DATA_ICON_INDEX{ 0 };
     constexpr static size_t PAGE_ICON_INDEX{ 1 };

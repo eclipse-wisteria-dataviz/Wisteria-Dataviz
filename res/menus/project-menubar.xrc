@@ -148,20 +148,20 @@
         </object>
         <object class="wxMenu" name="project_analysis_menu">
             <label>Analyses</label>
-            <object class="wxMenu" name="project_basic_statistics_menu">
-                <label>Basic Statistics</label>
-                <object class="wxMenuItem" name="ID_DESCRIPTIVE_STATISTICS">
-                    <label>Descriptive Statistics...</label>
-                </object>
+            <object class="wxMenu" name="project_descriptive_statistics_menu">
+                <label>Descriptive Statistics</label>
                 <object class="wxMenuItem" name="ID_FREQUENCIES">
                     <label>Frequencies...</label>
                 </object>
+                <object class="wxMenuItem" name="ID_DESCRIPTIVE_STATISTICS">
+                    <label>Descriptives...</label>
+                </object>
                 <object class="wxMenuItem" name="ID_CROSS_TABULATION">
-                    <label>Cross Tabulation...</label>
+                    <label>Crosstabs...</label>
                 </object>
-                <object class="wxMenuItem" name="ID_COMPARE_MEANS">
-                    <label>Compare Means...</label>
-                </object>
+            </object>
+            <object class="wxMenuItem" name="ID_COMPARE_MEANS">
+                <label>Compare Means...</label>
             </object>
         </object>
         <object class="wxMenu" name="project_analyses_menu">

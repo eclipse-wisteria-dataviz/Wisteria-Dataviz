@@ -1,38 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <!-- Subset: selected rows (yellow) copied into a smaller table -->
-  <g>
-    <rect x="12" y="12" width="128" height="120" fill="#FFFFFF" />
-    <rect x="12" y="36" width="32" height="96" fill="#D9E6F6" />
-    <rect x="44" y="60" width="96" height="24" fill="#FBDF6B" />
-    <rect x="44" y="108" width="96" height="24" fill="#FBDF6B" />
-    <rect x="12" y="12" width="128" height="24" fill="#3F72B8" />
-    <line x1="12" y1="60" x2="140" y2="60" stroke="#93A9C7" stroke-width="3" />
-    <line x1="12" y1="84" x2="140" y2="84" stroke="#93A9C7" stroke-width="3" />
-    <line x1="12" y1="108" x2="140" y2="108" stroke="#93A9C7" stroke-width="3" />
-    <line x1="44" y1="36" x2="44" y2="132" stroke="#93A9C7" stroke-width="3" />
-    <line x1="44" y1="12" x2="44" y2="36" stroke="#FFFFFF" stroke-width="3" />
-    <line x1="76" y1="36" x2="76" y2="132" stroke="#93A9C7" stroke-width="3" />
-    <line x1="76" y1="12" x2="76" y2="36" stroke="#FFFFFF" stroke-width="3" />
-    <line x1="108" y1="36" x2="108" y2="132" stroke="#93A9C7" stroke-width="3" />
-    <line x1="108" y1="12" x2="108" y2="36" stroke="#FFFFFF" stroke-width="3" />
-    <rect x="12" y="12" width="128" height="120" fill="none" stroke="#4F5F75" stroke-width="4" />
-  </g>
-  <path d="M 144 72 C 176 72, 192 88, 192 126" fill="none" stroke="#6B7C93" stroke-width="8" stroke-linecap="round" />
-  <polygon points="178,126 206,126 192,142" fill="#6B7C93" />
-  <g>
-    <rect x="112" y="160" width="128" height="72" fill="#FFFFFF" />
-    <rect x="112" y="184" width="32" height="48" fill="#D9E6F6" />
-    <rect x="144" y="184" width="96" height="24" fill="#FBDF6B" />
-    <rect x="144" y="208" width="96" height="24" fill="#FBDF6B" />
-    <rect x="112" y="160" width="128" height="24" fill="#3F72B8" />
-    <line x1="112" y1="208" x2="240" y2="208" stroke="#93A9C7" stroke-width="3" />
-    <line x1="144" y1="184" x2="144" y2="232" stroke="#93A9C7" stroke-width="3" />
-    <line x1="144" y1="160" x2="144" y2="184" stroke="#FFFFFF" stroke-width="3" />
-    <line x1="176" y1="184" x2="176" y2="232" stroke="#93A9C7" stroke-width="3" />
-    <line x1="176" y1="160" x2="176" y2="184" stroke="#FFFFFF" stroke-width="3" />
-    <line x1="208" y1="184" x2="208" y2="232" stroke="#93A9C7" stroke-width="3" />
-    <line x1="208" y1="160" x2="208" y2="184" stroke="#FFFFFF" stroke-width="3" />
-    <rect x="112" y="160" width="128" height="72" fill="none" stroke="#4F5F75" stroke-width="4" />
-  </g>
+  <!-- Subset: kept rows (yellow) and excluded rows (gray, row number struck through) -->
+  <rect x="24" y="32" width="208" height="192" fill="#FFFFFF" />
+  <rect x="24" y="64" width="40" height="160" fill="#D9E6F6" />
+  <rect x="64" y="64" width="168" height="32" fill="#FBDF6B" />
+  <rect x="64" y="96" width="168" height="32" fill="#E4E8EE" />
+  <rect x="64" y="128" width="168" height="32" fill="#FBDF6B" />
+  <rect x="64" y="160" width="168" height="32" fill="#E4E8EE" />
+  <rect x="64" y="192" width="168" height="32" fill="#FBDF6B" />
+  <rect x="24" y="32" width="208" height="32" fill="#3F72B8" />
+  <line x1="24" y1="96" x2="232" y2="96" stroke="#93A9C7" stroke-width="3" />
+  <line x1="24" y1="128" x2="232" y2="128" stroke="#93A9C7" stroke-width="3" />
+  <line x1="24" y1="160" x2="232" y2="160" stroke="#93A9C7" stroke-width="3" />
+  <line x1="24" y1="192" x2="232" y2="192" stroke="#93A9C7" stroke-width="3" />
+  <line x1="64" y1="64" x2="64" y2="224" stroke="#93A9C7" stroke-width="3" />
+  <line x1="64" y1="32" x2="64" y2="64" stroke="#FFFFFF" stroke-width="3" />
+  <line x1="120" y1="64" x2="120" y2="224" stroke="#93A9C7" stroke-width="3" />
+  <line x1="120" y1="32" x2="120" y2="64" stroke="#FFFFFF" stroke-width="3" />
+  <line x1="176" y1="64" x2="176" y2="224" stroke="#93A9C7" stroke-width="3" />
+  <line x1="176" y1="32" x2="176" y2="64" stroke="#FFFFFF" stroke-width="3" />
+  <line x1="32" y1="122" x2="56" y2="102" stroke="#4F5F75" stroke-width="6" stroke-linecap="round" />
+  <line x1="32" y1="186" x2="56" y2="166" stroke="#4F5F75" stroke-width="6" stroke-linecap="round" />
+  <rect x="24" y="32" width="208" height="192" fill="none" stroke="#4F5F75" stroke-width="4" />
 </svg>

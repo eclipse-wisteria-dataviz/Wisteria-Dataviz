@@ -39,6 +39,7 @@ images/data-import.svg
 images/data.svg
 images/date.svg
 images/delete.svg
+images/descriptives.svg
 images/dev-tools.svg
 images/dichotomous-categorical.svg
 images/dichotomous-discrete.svg
