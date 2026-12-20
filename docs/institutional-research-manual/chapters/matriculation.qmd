@@ -9,8 +9,68 @@ source('../R/appdown.r')
 
 ## High Schools and Universities {#sec-matriculation-crosstab}
 
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **hs_college_enrollment** from the **Institutional research** submenu.
+Click `r keys("OK")` on the **Import Dataset** dialog to create the project.
+
+The dataset has one row for each high school and university, with the number of graduates who enrolled there in **Enrolled**.
+
+Click `r menu(c("Analyses", "Descriptive Statistics", "Crosstabs"))`.
+Select **hs_college_enrollment** as the **Dataset**.
+Click `r keys("Select Variables...")`, select the following, and click `r keys("OK")`:
+
+- **Rows**: **High School**
+- **Columns**: **University**
+- **Weight**: **Enrolled**
+
+Select **Counts** for **Cell values**, check **Show totals**, and click `r keys("OK")`.
+
+The table shows how many students each high school sent to each university.
+*Empire State University* enrolled the most students (145), and *Lincoln High* sent the most students overall (87).
+*Gotham Academy* sent no students to *Pacific Tech*, and this cell is shown as zero.
+
 ## Counts and Rates {#sec-matriculation-rates}
 
-## Major Migration {#sec-major-migration}
+Because the high schools differ in size, it may be more useful to compare their percentages instead.
+Select the analysis in the **Analyses** section of the sidebar and click `r menu(c("Home", "Editing", "Edit"))`.
+Select **Percent of each row** for **Cell values** and click `r keys("OK")`.
+
+Now each row shows where a high school's college-going graduates enrolled.
+About 23% of *Lincoln High*'s students enrolled at *Miskatonic University*, compared with 8% of *Gotham Academy*'s.
+Most of *Gotham Academy*'s students (44%) went to *Hudson University* instead.
+
+To show the same table as a graph, click `r menu(c("Graphs", "2D Graphs", "Statistical"))` and select **Matrix Heat Map**.
+Select **hs_college_enrollment** as the **Dataset** and click `r keys("Select...")`.
+Select the following and click `r keys("OK")`:
+
+- **Row**: **High School**
+- **Column**: **University**
+- **Row group**: **County**
+- **Column group**: **Institution Type**
+- **Weight**: **Enrolled**
+
+Select **Percent of each row** for **Cell values**, check **Show totals**, and click `r keys("OK")`.
+The high schools are grouped by county and the universities by type, and the darkest cells show where each high school's students most often enroll.
 
 ## Other Cross-Tabs {#sec-other-crosstabs}
+
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **hs_graduate_matriculation** from the **Institutional research** submenu.
+Click `r keys("OK")` on the **Import Dataset** dialog to create the project.
+
+This dataset has each high school's number of graduates (**Graduated**) and how many of them enrolled at *Miskatonic University* (**Enrolled**).
+
+Click `r menu(c("Graphs", "2D Graphs", "Basic"))` and select **Sankey Diagram**.
+Select **hs_graduate_matriculation** as the **Dataset** and click `r keys("Select...")`.
+Select the following and click `r keys("OK")`:
+
+- **From**: **High School**
+- **To**: **University**
+- **From weight**: **Graduated**
+- **To weight**: **Enrolled**
+- **From group**: **County**
+
+Select **Name & Value** for **Group labels**.
+Select **As Header** for **Column headers**, and enter *Of \@COUNT\@ High School Graduates* and *\@COUNT\@ Enrolled at Miskatonic University* as the **Column Labels**.
+(*\@COUNT\@* is replaced with each column's total.)
+Click `r keys("OK")`.
+
+The diagram shows how many of each high school's graduates enrolled at *Miskatonic University*, with the high schools grouped by county.
