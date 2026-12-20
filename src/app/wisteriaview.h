@@ -1033,6 +1033,10 @@ class WisteriaView final : public wxView
     [[nodiscard]]
     bool IsGraphSelected() const noexcept;
 
+    /// @returns @c true if a graph or an analysis's results are selected.
+    [[nodiscard]]
+    bool CanGoToDatasource() const noexcept;
+
     [[nodiscard]]
     bool IsCanvasItemSelected() const noexcept;
 

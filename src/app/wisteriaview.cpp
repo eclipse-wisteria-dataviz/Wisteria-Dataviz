@@ -257,7 +257,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
         { ID_EDIT_PAGE, [this]() { return IsPageSelected(); } },
         { ID_REARRANGE_PAGES, [this]() { return m_pages.size() >= 2; } },
         { ID_COPY_GRAPH_TO_PAGE, [this]() { return CanCopyToPage(); } },
-        { ID_GOTO_DATASOURCE, [this]() { return IsGraphSelected(); } },
+        { ID_GOTO_DATASOURCE, [this]() { return CanGoToDatasource(); } },
         { ID_FILTER_CHOICES, [this]() { return GetSelectedFilterableGraph() != nullptr; } },
         { ID_EXPORT_ANALYSIS, [this]() { return GetSelectedAnalysisWindow() != nullptr; } },
         { ID_EDIT_SELECTION,
@@ -3542,6 +3542,12 @@ bool WisteriaView::IsGraphSelected() const noexcept
     }
 
 //-------------------------------------------
+bool WisteriaView::CanGoToDatasource() const noexcept
+    {
+    return GetSelectedAnalysisWindow() != nullptr || IsGraphSelected();
+    }
+
+//-------------------------------------------
 bool WisteriaView::IsCanvasItemSelected() const noexcept
     {
     auto* canvas = GetActiveCanvas();
@@ -3749,7 +3755,7 @@ void WisteriaView::UpdateGraphButtonStates() const
 
     if (m_sourcesButtonBar != nullptr)
         {
-        m_sourcesButtonBar->EnableButton(ID_GOTO_DATASOURCE, IsGraphSelected());
+        m_sourcesButtonBar->EnableButton(ID_GOTO_DATASOURCE, CanGoToDatasource());
         m_sourcesButtonBar->EnableButton(ID_FILTER_CHOICES,
                                          GetSelectedFilterableGraph() != nullptr);
         }
@@ -3778,7 +3784,7 @@ void WisteriaView::UpdateMenuBarStates() const
     menuBar->Enable(ID_EDIT_SELECTION,
                     target != EditTarget::None && target != EditTarget::Constant);
     menuBar->Enable(ID_DELETE_SELECTION, target != EditTarget::None);
-    menuBar->Enable(ID_GOTO_DATASOURCE, IsGraphSelected());
+    menuBar->Enable(ID_GOTO_DATASOURCE, CanGoToDatasource());
     menuBar->Enable(ID_FILTER_CHOICES, GetSelectedFilterableGraph() != nullptr);
     menuBar->Check(ID_AUTO_REFRESH, m_autoRefresh);
     }
@@ -5875,6 +5881,27 @@ void WisteriaView::OnDeleteItem([[maybe_unused]] wxCommandEvent& event)
 //-------------------------------------------
 void WisteriaView::OnGoToDatasource([[maybe_unused]] wxCommandEvent& event)
     {
+    if (const auto* analysisWindow = GetSelectedAnalysisWindow(); analysisWindow != nullptr)
+        {
+        const auto index = m_reportBuilder.FindAnalysis(analysisWindow->GetGuid());
+        if (!index.has_value())
+            {
+            return;
+            }
+        const auto& dsName = m_reportBuilder.GetAnalyses()[index.value()]->GetSourceDatasetName();
+        if (const auto found = m_sideBar->FindSubItem(dsName);
+            found.first.has_value() && found.second.has_value())
+            {
+            m_sideBar->SelectSubItem(found);
+            }
+        else
+            {
+            wxMessageBox(_(L"This analysis isn't connected to a dataset."), _(L"Datasource"),
+                         wxOK | wxICON_INFORMATION, m_frame);
+            }
+        return;
+        }
+
     auto* canvas = GetActiveCanvas();
     if (canvas == nullptr)
         {
