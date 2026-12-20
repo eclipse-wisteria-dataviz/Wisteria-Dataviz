@@ -18,6 +18,7 @@
 #include "../ui/dialogs/aboutdlg.h"
 #include "../ui/dialogs/optionsdlg.h"
 #include "../util/textstream.h"
+#include "../util/warningmanager.h"
 #include "../wxSimpleJSON/src/cJSON/cJSON.h"
 #include "../wxpdfdoc/include/wx/pdfdoc_version.h"
 #include "sbom.h"
@@ -316,6 +317,12 @@ bool WisteriaApp::OnInit()
         }
 
     CreateAppSettings();
+
+    // warnings must be registered before the settings file restores their states
+    WarningManager::AddWarning(WarningMessage{
+        wxString{ Wisteria::ReportBuilder::ANALYSIS_WARNINGS_ON_OPEN_ID }, wxString{},
+        _(L"Analysis Warning"), _(L"Display analysis warnings when a project is opened."),
+        wxOK | wxICON_WARNING });
 
     // load settings from the user's app data folder
     wxString appSettingFolderPath =

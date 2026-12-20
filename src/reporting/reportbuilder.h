@@ -71,6 +71,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -159,7 +160,15 @@ namespace Wisteria
             wxString m_title;
             /// @brief The message box body text.
             wxString m_message;
+            /// @brief The WarningManager ID of a warning that the user can suppress.
+            ///     Empty for an error.
+            wxString m_warningId;
             };
+
+        /// @brief The WarningManager ID for analysis warnings shown when a project opens.
+        constexpr static std::wstring_view ANALYSIS_WARNINGS_ON_OPEN_ID{
+            L"analysis-warnings-on-open"
+        };
 
         /// @brief Unloads the queue of catastrophic error messages accumulated during
         ///     the last call to @c LoadConfigurationFile().

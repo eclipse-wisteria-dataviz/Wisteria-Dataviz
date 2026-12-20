@@ -71,12 +71,14 @@
 #include "../ui/dialogs/pptxexportdlg.h"
 #include "../ui/dialogs/projectsettingsdlg.h"
 #include "../ui/dialogs/svgexportdlg.h"
+#include "../ui/dialogs/warningmessagebox.h"
 #include "../util/fileutil.h"
 #include "analysisresultswindow.h"
 #include "wisteriaapp.h"
 #include "wisteriadoc.h"
 #include <algorithm>
 #include <array>
+#include <map>
 #include <wx/clipbrd.h>
 #include <wx/dir.h>
 #include <wx/ffile.h>
@@ -1000,11 +1002,27 @@ bool WisteriaView::LoadProject(const wxString& filename,
             }
 
         const auto pendingErrors = m_reportBuilder.UnloadPendingErrorMessages();
-        loadedClean = pendingErrors.empty();
+        // warnings that the user can suppress are combined into one message per warning ID
+        std::map<wxString, wxString> suppressibleWarnings;
         for (const auto& errMsg : pendingErrors)
             {
+            if (!errMsg.m_warningId.empty())
+                {
+                auto& combinedMessage = suppressibleWarnings[errMsg.m_warningId];
+                if (!combinedMessage.empty())
+                    {
+                    combinedMessage += L"\n\n";
+                    }
+                combinedMessage += errMsg.m_message;
+                continue;
+                }
+            loadedClean = false;
             wxMessageBox(errMsg.m_message, errMsg.m_title, wxOK | wxICON_WARNING | wxCENTRE,
                          m_workArea);
+            }
+        for (const auto& [warningId, message] : suppressibleWarnings)
+            {
+            Wisteria::UI::WarningMessageBox::Show(warningId, m_workArea, message);
             }
 
         // deferred so that the document's filename is set when relative dataset paths are resolved

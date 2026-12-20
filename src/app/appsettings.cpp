@@ -7,6 +7,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "appsettings.h"
+#include "../util/warningmanager.h"
 #include <wx/log.h>
 #include <wx/tokenzr.h>
 #include <wx/xml/xml.h>
@@ -120,6 +121,32 @@ bool AppSettings::LoadSettingsFile(const wxString& filePath)
                 m_recentTellMeIds.push_back(tokenizer.GetNextToken());
                 }
             }
+        else if (child->GetName() == L"warnings")
+            {
+            for (auto* warningNode = child->GetChildren(); warningNode != nullptr;
+                 warningNode = warningNode->GetNext())
+                {
+                if (warningNode->GetName() != L"warning")
+                    {
+                    continue;
+                    }
+                const auto warningIter =
+                    WarningManager::GetWarning(warningNode->GetAttribute(L"id"));
+                if (warningIter == WarningManager::GetWarnings().end())
+                    {
+                    continue;
+                    }
+                long val{ 0 };
+                if (warningNode->GetAttribute(L"display", L"1").ToLong(&val))
+                    {
+                    warningIter->Show(val != 0);
+                    }
+                if (warningNode->GetAttribute(L"previousResponse", L"0").ToLong(&val))
+                    {
+                    warningIter->SetPreviousResponse(static_cast<int>(val));
+                    }
+                }
+            }
         }
 
     wxLogVerbose(L"Settings loaded from: %s", filePath);
@@ -192,6 +219,18 @@ bool AppSettings::SaveSettingsFile(const wxString& filePath)
         }
     tellMeNode->AddAttribute(L"recent", recentIdsCsv);
     root->AddChild(tellMeNode);
+
+    auto* warningsNode = new wxXmlNode(wxXML_ELEMENT_NODE, L"warnings");
+    for (const auto& warning : WarningManager::GetWarnings())
+        {
+        auto* warningNode = new wxXmlNode(wxXML_ELEMENT_NODE, L"warning");
+        warningNode->AddAttribute(L"id", warning.GetId());
+        warningNode->AddAttribute(L"display", warning.ShouldBeShown() ? L"1" : L"0");
+        warningNode->AddAttribute(L"previousResponse",
+                                  std::to_wstring(warning.GetPreviousResponse()));
+        warningsNode->AddChild(warningNode);
+        }
+    root->AddChild(warningsNode);
 
     if (!doc.Save(filePath))
         {

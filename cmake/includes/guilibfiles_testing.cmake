@@ -182,6 +182,7 @@ SET(WISTERIA_SRC
     ../../src/ui/dialogs/radioboxdlg.cpp
     ../../src/ui/dialogs/svgexportdlg.cpp
     ../../src/ui/dialogs/variableselectdlg.cpp
+    ../../src/ui/dialogs/warningmessagebox.cpp
     ../../src/ui/dialogs/warningmessagesdlg.cpp
     ../../src/ui/mainframe.cpp
     ../../src/ui/tellmeregistry.cpp

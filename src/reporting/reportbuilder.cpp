@@ -2785,7 +2785,8 @@ namespace Wisteria
                 for (const auto& warning : m_analyses[index]->GetWarnings())
                     {
                     wxLogWarning(L"%s", warning);
-                    m_pendingErrorMessages.push_back({ _(L"Analysis Warning"), warning });
+                    m_pendingErrorMessages.push_back({ _(L"Analysis Warning"), warning,
+                                                       wxString{ ANALYSIS_WARNINGS_ON_OPEN_ID } });
                     }
                 }
             catch (const std::exception& err)
