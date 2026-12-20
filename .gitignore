@@ -18,6 +18,7 @@
 /docs/syntax-manual/_main.log
 /docs/syntax-manual/manual
 /docs/syntax-manual/WisteriaSyntaxReferenceManual.tex
+/docs/release-notes/index.tex
 /tools/ColorCode.txt
 /tools/ColorReportMap.txt
 /wxWidgets_lib
@@ -101,3 +102,4 @@ cpp.hint
 *.out
 *.app
 *.manifest
+/docs/release-notes/index.tex
