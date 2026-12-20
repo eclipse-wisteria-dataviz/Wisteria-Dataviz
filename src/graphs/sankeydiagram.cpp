@@ -742,8 +742,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::SankeyDiagram, Wisteria::Graphs::Gra
             DrawStreams(0, 0.5, 9.5);
             DrawColumns(colorIndex);
 
-            DrawLabels(0, Side::Right, GetInitialColumnLabels(), dc);
-            DrawLabels(1, Side::Left, GetGroupLabelDisplay(), dc);
+            DrawLabels(0, Side::Right, GetFromLabelDisplay(), dc);
+            DrawLabels(1, Side::Left, GetToLabelDisplay(), dc);
             }
 
         m_columnTotals.resize(m_sankeyColumns.size());

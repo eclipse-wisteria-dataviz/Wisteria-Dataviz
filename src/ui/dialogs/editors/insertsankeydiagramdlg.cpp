@@ -218,41 +218,45 @@ namespace Wisteria::UI
                        wxSizerFlags{}.CenterVertical());
         optionsSizer->Add(flowSizer, wxSizerFlags{}.Border());
 
-        // group label display
-        auto* glSizer = new wxFlexGridSizer(
+        // block labels
+        auto* blBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Block Labels"));
+        auto* blGrid = new wxFlexGridSizer(
             2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
-        glSizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Group labels:")),
-                     wxSizerFlags{}.CenterVertical());
-        const wxArrayString groupLabelDisplays{ _(L"Name"),
+        const wxArrayString blockLabelDisplays{ _(L"Name"),
                                                 _(L"Value"),
                                                 _(L"Percentage"),
                                                 _(L"Name & Value"),
                                                 _(L"Name & Percentage"),
                                                 _(L"Value & Percentage"),
                                                 _(L"No Display") };
-        glSizer->Add(new wxChoice(optionsPage, wxID_ANY, wxDefaultPosition, wxDefaultSize,
-                                  groupLabelDisplays, 0,
-                                  wxGenericValidator{ &m_groupLabelDisplayIndex }),
-                     wxSizerFlags{}.CenterVertical());
-        optionsSizer->Add(glSizer, wxSizerFlags{}.Border());
-
-        // column header display
-        auto* chSizer = new wxFlexGridSizer(
-            2, wxSize{ wxSizerFlags::GetDefaultBorder() * 2, wxSizerFlags::GetDefaultBorder() });
-        chSizer->Add(new wxStaticText(optionsPage, wxID_ANY, _(L"Column headers:")),
-                     wxSizerFlags{}.CenterVertical());
-        const wxArrayString columnHeaderDisplays{ _(L"No Display"), _(L"As Header"),
-                                                  _(L"As Footer") };
-        m_columnHeaderChoice = new wxChoice(optionsPage, ID_COLUMN_HEADER_CHOICE, wxDefaultPosition,
-                                            wxDefaultSize, columnHeaderDisplays, 0,
-                                            wxGenericValidator{ &m_columnHeaderDisplayIndex });
-        chSizer->Add(m_columnHeaderChoice, wxSizerFlags{}.CenterVertical());
-        optionsSizer->Add(chSizer, wxSizerFlags{}.Border());
+        blGrid->Add(new wxStaticText(blBox->GetStaticBox(), wxID_ANY, _(L"From:")),
+                    wxSizerFlags{}.CenterVertical());
+        blGrid->Add(new wxChoice(blBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                 blockLabelDisplays, 0,
+                                 wxGenericValidator{ &m_fromLabelDisplayIndex }),
+                    wxSizerFlags{}.CenterVertical());
+        blGrid->Add(new wxStaticText(blBox->GetStaticBox(), wxID_ANY, _(L"To:")),
+                    wxSizerFlags{}.CenterVertical());
+        blGrid->Add(new wxChoice(blBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                 blockLabelDisplays, 0,
+                                 wxGenericValidator{ &m_toLabelDisplayIndex }),
+                    wxSizerFlags{}.CenterVertical());
+        blBox->Add(blGrid, wxSizerFlags{}.Border());
+        optionsSizer->Add(blBox, wxSizerFlags{}.Expand().Border());
 
         // column labels
         auto* clBox = new wxStaticBoxSizer(wxVERTICAL, optionsPage, _(L"Column Labels"));
         auto* clGrid = new wxFlexGridSizer(2, wxSize{ FromDIP(12), FromDIP(2) });
         clGrid->AddGrowableCol(1);
+
+        clGrid->Add(new wxStaticText(clBox->GetStaticBox(), wxID_ANY, _(L"Column headers:")),
+                    wxSizerFlags{}.CenterVertical());
+        const wxArrayString columnHeaderDisplays{ _(L"No Display"), _(L"As Header"),
+                                                  _(L"As Footer") };
+        m_columnHeaderChoice = new wxChoice(clBox->GetStaticBox(), ID_COLUMN_HEADER_CHOICE,
+                                            wxDefaultPosition, wxDefaultSize, columnHeaderDisplays,
+                                            0, wxGenericValidator{ &m_columnHeaderDisplayIndex });
+        clGrid->Add(m_columnHeaderChoice, wxSizerFlags{}.CenterVertical());
 
         m_fromColStaticLabel = new wxStaticText(clBox->GetStaticBox(), wxID_ANY, _(L"From:"));
         clGrid->Add(m_fromColStaticLabel, wxSizerFlags{}.CenterVertical());
@@ -625,33 +629,9 @@ namespace Wisteria::UI
         // flow shape
         m_flowShapeIndex = (sankey->GetFlowShape() == FlowShape::Jagged) ? 1 : 0;
 
-        // group label display
-        switch (sankey->GetGroupLabelDisplay())
-            {
-        case BinLabelDisplay::BinValue:
-            m_groupLabelDisplayIndex = 1;
-            break;
-        case BinLabelDisplay::BinPercentage:
-            m_groupLabelDisplayIndex = 2;
-            break;
-        case BinLabelDisplay::BinNameAndValue:
-            m_groupLabelDisplayIndex = 3;
-            break;
-        case BinLabelDisplay::BinNameAndPercentage:
-            m_groupLabelDisplayIndex = 4;
-            break;
-        case BinLabelDisplay::BinValueAndPercentage:
-            m_groupLabelDisplayIndex = 5;
-            break;
-        case BinLabelDisplay::NoDisplay:
-            m_groupLabelDisplayIndex = 6;
-            break;
-        case BinLabelDisplay::BinName:
-            [[fallthrough]];
-        default:
-            m_groupLabelDisplayIndex = 0;
-            break;
-            }
+        // label displays
+        m_fromLabelDisplayIndex = BinLabelDisplayToIndex(sankey->GetFromLabelDisplay());
+        m_toLabelDisplayIndex = BinLabelDisplayToIndex(sankey->GetToLabelDisplay());
 
         // column header display
         switch (sankey->GetColumnHeaderDisplay())
@@ -692,7 +672,8 @@ namespace Wisteria::UI
         ApplyPageOptions(*plot);
         plot->SetToBrushScheme(GetSecondaryBrushScheme());
         plot->SetFlowShape(GetFlowShape());
-        plot->SetGroupLabelDisplay(GetGroupLabelDisplay());
+        plot->SetFromLabelDisplay(GetFromLabelDisplay());
+        plot->SetToLabelDisplay(GetToLabelDisplay());
         plot->SetColumnHeaderDisplay(GetColumnHeaderDisplay());
 
         const std::optional<wxString> fromWeightCol =

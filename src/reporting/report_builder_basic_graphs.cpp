@@ -2539,11 +2539,18 @@ namespace Wisteria
                 sankey->SetPropertyTemplate(L"variables.from-group", fromGroupVarNameRaw);
                 }
 
-            const auto groupLabelDisplay = ReportEnumConvert::ConvertBinLabelDisplay(
-                graphNode->GetProperty(L"group-label-display")->AsString());
-            if (groupLabelDisplay)
+            const auto fromLabelDisplay = ReportEnumConvert::ConvertBinLabelDisplay(
+                graphNode->GetProperty(L"from-label-display")->AsString());
+            if (fromLabelDisplay)
                 {
-                sankey->SetGroupLabelDisplay(groupLabelDisplay.value());
+                sankey->SetFromLabelDisplay(fromLabelDisplay.value());
+                }
+
+            const auto toLabelDisplay = ReportEnumConvert::ConvertBinLabelDisplay(
+                graphNode->GetProperty(L"to-label-display")->AsString());
+            if (toLabelDisplay)
+                {
+                sankey->SetToLabelDisplay(toLabelDisplay.value());
                 }
 
             const auto groupHeaderDisplay = ReportEnumConvert::ConvertGraphColumnHeader(

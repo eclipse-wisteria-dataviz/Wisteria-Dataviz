@@ -374,10 +374,19 @@ If omitted, then the rows of each group are counted.
 
 **Flow shape**: Select whether the flows are drawn **Curvy** or **Jagged**.
 
-**Group labels**: Select the label shown on each group (**Name**, **Value**, **Percentage**, **Name & Value**, **Name & Percentage**, **Value & Percentage**, or **No Display**).
+### Block Labels {-}
+
+**From**: Select the label shown on each starting block.
+
+**To**: Select the label shown on each ending block, using the same options as **From**.
+
+The default for both is **Name**.
+
+### Column Labels {-}
 
 **Column headers**: Select whether the column labels are shown **As Header** or **As Footer**, or select **No Display** to hide them.
-Enter the labels for each column in the **Column Labels** list.
+
+**From** and **To**: Enter the label for each column.
 
 ### Showcasing {-}
 

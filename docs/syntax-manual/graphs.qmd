@@ -1378,15 +1378,17 @@ Properties for `"sankey-diagram"` nodes:
      This accepts the same properties as `"brush-scheme"`.
      Using a different scheme for each column avoids the same color appearing on both sides with unrelated meanings.
      The default is the `"earthtones"` color scheme.
-- `"group-label-display"`: A string specifying how to display labels on the groups/nodes. \
+- `"from-label-display"`: A string specifying how to display labels on the "from" (i.e., left-side) blocks. \
   Available options are:
-  - `"value"`: The number of items in (or aggregated value of) each group.
-  - `"percentage"`: The percentage of items in (or aggregated value of) each group.
-  - `"value-and-percentage"`: Both the percentage and number of items in (or aggregated value of) each group.
-  - `"no-display"`: Don't display labels on the groups.
-  - `"bin-name"`: The name of the group.
-  - `"bin-name-and-value"`: The name of the group and the value.
-  - `"bin-name-and-percentage"`: The name of the group and the percentage of items in (or aggregated value of) each group.
+  - `"value"`: The number of items in (or aggregated value of) each block.
+  - `"percentage"`: The percentage of items in (or aggregated value of) each block.
+  - `"value-and-percentage"`: Both the percentage and number of items in (or aggregated value of) each block.
+  - `"no-display"`: Don't display labels on the blocks.
+  - `"bin-name"`: The name of the block (the default).
+  - `"bin-name-and-value"`: The name of the block and the value.
+  - `"bin-name-and-percentage"`: The name of the block and the percentage of items in (or aggregated value of) each block.
+- `"to-label-display"`: A string specifying how to display labels on the "to" (i.e., right-side) blocks. \
+  This accepts the same options as `"from-label-display"`. The default is `"bin-name"`.
 - `"group-header-display"`: A string specifying how the columns
   (i.e., groups from each variable) display their variable's name. \
   Available options are:

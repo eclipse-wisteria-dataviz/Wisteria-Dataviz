@@ -5514,13 +5514,22 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
     else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::SankeyDiagram)))
         {
         const auto* sankey = dynamic_cast<const Wisteria::Graphs::SankeyDiagram*>(graph);
-        if (sankey->GetGroupLabelDisplay() != Wisteria::BinLabelDisplay::BinName)
+        if (sankey->GetFromLabelDisplay() != Wisteria::BinLabelDisplay::BinName)
             {
-            const auto glStr = Wisteria::ReportEnumConvert::ConvertBinLabelDisplayToString(
-                sankey->GetGroupLabelDisplay());
-            if (glStr.has_value())
+            const auto flStr = Wisteria::ReportEnumConvert::ConvertBinLabelDisplayToString(
+                sankey->GetFromLabelDisplay());
+            if (flStr.has_value())
                 {
-                node->Add(L"group-label-display", glStr.value());
+                node->Add(L"from-label-display", flStr.value());
+                }
+            }
+        if (sankey->GetToLabelDisplay() != Wisteria::BinLabelDisplay::BinName)
+            {
+            const auto tlStr = Wisteria::ReportEnumConvert::ConvertBinLabelDisplayToString(
+                sankey->GetToLabelDisplay());
+            if (tlStr.has_value())
+                {
+                node->Add(L"to-label-display", tlStr.value());
                 }
             }
         if (sankey->GetColumnHeaderDisplay() != Wisteria::GraphColumnHeader::NoDisplay)

@@ -178,18 +178,18 @@ namespace Wisteria::Graphs
         /// @param shape The shape to use.
         void SetFlowShape(FlowShape shape) noexcept { m_flowShape = shape; }
 
-        /// @returns The format of the labels shown on the group boxes.
+        /// @returns The format of the labels shown on the "to" (right-side) blocks.
         [[nodiscard]]
-        BinLabelDisplay GetGroupLabelDisplay() const noexcept
+        BinLabelDisplay GetToLabelDisplay() const noexcept
             {
-            return m_groupLabelDisplay;
+            return m_toLabelDisplay;
             }
 
-        /// @brief Sets the format of the labels shown on the group boxes.
+        /// @brief Sets the format of the labels shown on the "to" (right-side) blocks.
         /// @param labelDisplay The format to use.
-        void SetGroupLabelDisplay(const BinLabelDisplay labelDisplay) noexcept
+        void SetToLabelDisplay(const BinLabelDisplay labelDisplay) noexcept
             {
-            m_groupLabelDisplay = labelDisplay;
+            m_toLabelDisplay = labelDisplay;
             }
 
         /// @returns How the columns (i.e., groups from each variable) display
@@ -227,21 +227,18 @@ namespace Wisteria::Graphs
             m_columnHeaders = colHeaders;
             }
 
-        /// @brief Sets how the labels on the first column are shown (default is to hide them).
-        /// @details Usually the first column represents the initial cohort of observations.
-        ///     Showing the label(s) on it is not as useful as the result groups they flow into,
-        ///     or at least should be displayed differently
-        /// @param display How to show the labels.
-        void SetInitialColumnLabels(const BinLabelDisplay display) noexcept
+        /// @brief Sets the format of the labels shown on the "from" (left-side) blocks.
+        /// @param labelDisplay The format to use.
+        void SetFromLabelDisplay(const BinLabelDisplay labelDisplay) noexcept
             {
-            m_initialColumnLabelDisplay = display;
+            m_fromLabelDisplay = labelDisplay;
             }
 
-        /// @returns @c How labels are being drawn on the first column.
+        /// @returns The format of the labels shown on the "from" (left-side) blocks.
         [[nodiscard]]
-        BinLabelDisplay GetInitialColumnLabels() const noexcept
+        BinLabelDisplay GetFromLabelDisplay() const noexcept
             {
-            return m_initialColumnLabelDisplay;
+            return m_fromLabelDisplay;
             }
 
         /// @returns The opacity level applied to "ghosted" streams.
@@ -377,8 +374,8 @@ namespace Wisteria::Graphs
         std::vector<double> m_columnTotals;
 
         FlowShape m_flowShape{ FlowShape::Curvy };
-        BinLabelDisplay m_groupLabelDisplay{ BinLabelDisplay::BinName };
-        BinLabelDisplay m_initialColumnLabelDisplay{ BinLabelDisplay::NoDisplay };
+        BinLabelDisplay m_toLabelDisplay{ BinLabelDisplay::BinName };
+        BinLabelDisplay m_fromLabelDisplay{ BinLabelDisplay::BinName };
         GraphColumnHeader m_columnDisplay{ GraphColumnHeader::NoDisplay };
         std::vector<wxString> m_columnHeaders;
 

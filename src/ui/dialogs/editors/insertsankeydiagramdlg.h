@@ -28,8 +28,8 @@ namespace Wisteria::UI
               for selecting from, to, optional weight, and optional sort columns.
             - Labels showing the current variable selections.
             - A flow shape choice (Curvy or Jagged).
-            - A group label display choice.
-            - A column header display choice.
+            - Label display choices for the "from" and "to" blocks.
+            - A column header display choice and the column labels.
             - A showcasing section for ghosting streams not flowing into
               specific "to" labels.*/
     class InsertSankeyDiagramDlg final : public InsertGraphDlg
@@ -103,29 +103,18 @@ namespace Wisteria::UI
             return (m_flowShapeIndex == 1) ? FlowShape::Jagged : FlowShape::Curvy;
             }
 
-        /// @returns The selected group label display.
+        /// @returns The selected label display for the "from" blocks.
         [[nodiscard]]
-        BinLabelDisplay GetGroupLabelDisplay() const noexcept
+        BinLabelDisplay GetFromLabelDisplay() const noexcept
             {
-            switch (m_groupLabelDisplayIndex)
-                {
-            case 1:
-                return BinLabelDisplay::BinValue;
-            case 2:
-                return BinLabelDisplay::BinPercentage;
-            case 3:
-                return BinLabelDisplay::BinNameAndValue;
-            case 4:
-                return BinLabelDisplay::BinNameAndPercentage;
-            case 5:
-                return BinLabelDisplay::BinValueAndPercentage;
-            case 6:
-                return BinLabelDisplay::NoDisplay;
-            case 0:
-                [[fallthrough]];
-            default:
-                return BinLabelDisplay::BinName;
-                }
+            return IndexToBinLabelDisplay(m_fromLabelDisplayIndex);
+            }
+
+        /// @returns The selected label display for the "to" blocks.
+        [[nodiscard]]
+        BinLabelDisplay GetToLabelDisplay() const noexcept
+            {
+            return IndexToBinLabelDisplay(m_toLabelDisplayIndex);
             }
 
         /// @returns The selected column header display.
@@ -207,6 +196,58 @@ namespace Wisteria::UI
         DataGuide GetDataGuide() const final;
 
       private:
+        /// @returns The label display for an index of a label display choice.
+        /// @param index The choice's selected index.
+        [[nodiscard]]
+        static BinLabelDisplay IndexToBinLabelDisplay(const int index) noexcept
+            {
+            switch (index)
+                {
+            case 1:
+                return BinLabelDisplay::BinValue;
+            case 2:
+                return BinLabelDisplay::BinPercentage;
+            case 3:
+                return BinLabelDisplay::BinNameAndValue;
+            case 4:
+                return BinLabelDisplay::BinNameAndPercentage;
+            case 5:
+                return BinLabelDisplay::BinValueAndPercentage;
+            case 6:
+                return BinLabelDisplay::NoDisplay;
+            case 0:
+                [[fallthrough]];
+            default:
+                return BinLabelDisplay::BinName;
+                }
+            }
+
+        /// @returns The index of a label display choice for a label display.
+        /// @param display The label display.
+        [[nodiscard]]
+        static int BinLabelDisplayToIndex(const BinLabelDisplay display) noexcept
+            {
+            switch (display)
+                {
+            case BinLabelDisplay::BinValue:
+                return 1;
+            case BinLabelDisplay::BinPercentage:
+                return 2;
+            case BinLabelDisplay::BinNameAndValue:
+                return 3;
+            case BinLabelDisplay::BinNameAndPercentage:
+                return 4;
+            case BinLabelDisplay::BinValueAndPercentage:
+                return 5;
+            case BinLabelDisplay::NoDisplay:
+                return 6;
+            case BinLabelDisplay::BinName:
+                [[fallthrough]];
+            default:
+                return 0;
+                }
+            }
+
         /// @returns The variables of the diagram, in the order of the variable selection dialog.
         [[nodiscard]]
         static std::vector<DataGuideParameter> GetParameters();
@@ -242,7 +283,8 @@ namespace Wisteria::UI
 
         // DDX data members
         int m_flowShapeIndex{ 0 };
-        int m_groupLabelDisplayIndex{ 0 };
+        int m_fromLabelDisplayIndex{ BinLabelDisplayToIndex(BinLabelDisplay::BinName) };
+        int m_toLabelDisplayIndex{ BinLabelDisplayToIndex(BinLabelDisplay::BinName) };
         int m_columnHeaderDisplayIndex{ 0 };
         int m_ghostOpacity{ Wisteria::Settings::GHOST_OPACITY };
         bool m_ghostNonShowcasedLabels{ false };

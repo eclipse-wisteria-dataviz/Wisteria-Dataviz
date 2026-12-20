@@ -2267,7 +2267,7 @@ void MyFrame::OnNewWindow(wxCommandEvent& event)
             sankeyData,
             _DT(L"High School", DTExplanation::Syntax, L"Name of variable from dataset"),
             _DT(L"University"), _DT(L"Graduated"), _DT(L"Enrolled"), _DT(L"County"));
-        sankey->SetGroupLabelDisplay(Wisteria::BinLabelDisplay::BinNameAndValue);
+        sankey->SetToLabelDisplay(Wisteria::BinLabelDisplay::BinNameAndValue);
         sankey->SetColumnHeaderDisplay(Wisteria::GraphColumnHeader::AsHeader);
         sankey->SetColumnHeaders({ _(L"Of @COUNT@ High School Graduates"),
                                    _(L"@COUNT@ Enrolled at Miskatonic University") });

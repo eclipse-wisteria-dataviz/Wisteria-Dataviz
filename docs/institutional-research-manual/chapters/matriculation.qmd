@@ -51,7 +51,7 @@ Select the following and click `r keys("OK")`:
 Select **Percent of each row** for **Cell values**, check **Show totals**, and click `r keys("OK")`.
 The high schools are grouped by county and the universities by type, and the darkest cells show where each high school's students most often enroll.
 
-## Other Cross-Tabs {#sec-other-crosstabs}
+## Graduates Who Enrolled {#sec-graduates-enrolled}
 
 Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **hs_graduate_matriculation** from the **Institutional research** submenu.
 Click `r keys("OK")` on the **Import Dataset** dialog to create the project.
@@ -68,8 +68,8 @@ Select the following and click `r keys("OK")`:
 - **To weight**: **Enrolled**
 - **From group**: **County**
 
-Select **Name & Value** for **Group labels**.
-Select **As Header** for **Column headers**, and enter *Of \@COUNT\@ High School Graduates* and *\@COUNT\@ Enrolled at Miskatonic University* as the **Column Labels**.
+Under **Block Labels**, select **Name & Value** for **To**.
+Under **Column Labels**, select **As Header** for **Column headers**, and enter *Of \@COUNT\@ High School Graduates* and *\@COUNT\@ Enrolled at Miskatonic University* for **From** and **To**.
 (*\@COUNT\@* is replaced with each column's total.)
 Click `r keys("OK")`.
 
