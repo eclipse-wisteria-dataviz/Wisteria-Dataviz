@@ -216,17 +216,24 @@ createTapedPicture <- function(image,
   picW <- w + 2 * border
   picH <- h + 2 * border
 
-  # render the taped picture
-  image %>%
+  # the framed picture, without tape
+  framed <- image %>%
     image_border("white", geometry = str_glue("{border}x{border}")) %>%
     image_background("none") %>%
     image_extent(
       geometry = str_glue("{picW}x{picH + tapePad}"),
       gravity = "south",
-      color = "none") %>%
-    # tape straddles the top edge
-    image_composite(tape, operator = "over", gravity = "north") %>%
-    image_shadow() %>%
+      color = "none")
+
+  # tape straddles the top edge
+  taped <- framed %>%
+    image_composite(tape, operator = "over", gravity = "north")
+
+  # only the picture casts a shadow, then the taped picture goes over it
+  shadowOffset <- "+20+20"
+  framed %>%
+    image_shadow(offset = shadowOffset) %>%
+    image_composite(taped, operator = "over", offset = shadowOffset) %>%
     # rotate
     image_background("none") %>%
     image_rotate(rotate)
@@ -325,20 +332,27 @@ createCornerTapedPicture <- function(image,
   picW <- w + 2 * border
   picH <- h + 2 * border
 
-  # render the taped picture
-  image %>%
+  # the framed picture, without tape
+  framed <- image %>%
     image_border("white", geometry = str_glue("{border}x{border}")) %>%
     image_background("none") %>%
     image_extent(
       geometry = str_glue("{picW + 2 * tapePad}x{picH + 2 * tapePad}"),
       gravity = "center",
-      color = "none") %>%
-    # tape across each corner
+      color = "none")
+
+  # tape across each corner
+  taped <- framed %>%
     image_composite(tapeTopLeft,     operator = "over", gravity = "northwest") %>%
     image_composite(tapeTopRight,    operator = "over", gravity = "northeast") %>%
     image_composite(tapeBottomLeft,  operator = "over", gravity = "southwest") %>%
-    image_composite(tapeBottomRight, operator = "over", gravity = "southeast") %>%
-    image_shadow() %>%
+    image_composite(tapeBottomRight, operator = "over", gravity = "southeast")
+
+  # only the picture casts a shadow, then the taped picture goes over it
+  shadowOffset <- "+20+20"
+  framed %>%
+    image_shadow(offset = shadowOffset) %>%
+    image_composite(taped, operator = "over", offset = shadowOffset) %>%
     # rotate
     image_background("none") %>%
     image_rotate(rotate)
@@ -412,12 +426,12 @@ createTapedCover <- function(image1, image2, image3, outImage)
 
   # overlapping boxes: top-left, middle-right, and bottom-left,
   # with a margin around the edges of the cover
-  coverW <- 1913
-  coverH <- 2200
+  coverW <- 2125
+  coverH <- 1800
   margin <- 40
-  boxW <- 1250
-  boxH <- 900
-  boxTop    <- c(margin, margin, boxW, boxH)
+  boxW <- 1100
+  boxH <- 820
+  boxTop    <- c(margin + 120, margin, boxW, boxH)
   boxMiddle <- c(coverW - margin - boxW, round((coverH - boxH) / 2), boxW, boxH)
   boxBottom <- c(margin, coverH - margin - boxH, boxW, boxH)
 

@@ -618,7 +618,7 @@ $endif$
 \titlepagedecoration
 
 % title section (at the top, overlaying image)
-\tikz[overlay, remember picture] \node at (current page.north west)[anchor=north west]
+\tikz[overlay, remember picture] \node (covertitle) at (current page.north west)[anchor=north west]
   {
 \begin{tcolorbox}[enhanced jigsaw, sharp corners, spread outwards, grow sidewards by=5mm, enlarge top by=-2mm,
                 boxsep=0.5cm, valign=top, boxrule=0mm,
@@ -645,7 +645,9 @@ $endif$
 };
 
 \begin{tikzpicture}[overlay, remember picture]
-    \node (centerimage) at (current page.center)[anchor=center] {\includegraphics[width=\linewidth]{$pdf-cover$}};
+    % just below the title section, centered horizontally on the page
+    \node (centerimage) at ([yshift=-3mm]covertitle.south -| current page.center)[anchor=north]
+      {\includegraphics[width=\linewidth]{$pdf-cover$}};
 \end{tikzpicture}
 
 % author line at the bottom
