@@ -1047,6 +1047,8 @@ bool WisteriaView::LoadProject(const wxString& filename,
     m_graphsFolderId = nextId;
     nextId = wxNewId();
     m_sideBar->InsertItem(GRAPHS_FOLDER_INDEX, _(L"Graphs"), m_graphsFolderId, GRAPHS_ICON_INDEX);
+    // separate the pages from the project's other items
+    m_sideBar->AddDividerAfterFolder(m_graphsFolderId);
 
     m_constantsGrid = new wxGrid(m_workArea, constantsId);
     m_constantsGrid->SetDoubleBuffered(true);
