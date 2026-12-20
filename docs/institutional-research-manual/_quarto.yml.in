@@ -10,6 +10,7 @@ biblio-title: References
 biblio-style: mla
 biblatexoptions: maxbibnames=4
 link-citations: true
+nocite: '@*'
 csl: modern-language-association.csl
 number-sections: true
 metadata:
@@ -45,7 +46,6 @@ filters:
 book:
   title: "${Wisteria_DESCRIPTION} for Institutional Research"
   subtitle: "Program Review, Student Success, and Peer Comparisons"
-  description: "${PROGRAM_COMMENTS}"
   author: ${PROGRAM_AUTHOR}
   date: today
   date-format: "YYYY"
