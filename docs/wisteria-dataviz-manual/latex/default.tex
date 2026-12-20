@@ -630,8 +630,10 @@ $endif$
        {\fontsize{30pt}{34pt} \usefont{T1}{PlyfrDisplay-OsF}{eb}{it} \color{cover-font-color} $subtitle$\vphantom{Qy}}
 
        \vspace{0.1cm}
+$if(description)$
        \tcblower
     {\large \color{black} \adforn{45}\quad {\usefont{T1}{qcs}{b}{sc} \capitalizetitle{$description$}} \quad\adforn{46}}
+$endif$
   \end{tcolorbox}
 };
 
