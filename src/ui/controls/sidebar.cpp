@@ -7,6 +7,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "sidebar.h"
+#include "../../base/colorbrewer.h"
 #include <wx/artprov.h>
 #include <wx/dcbuffer.h>
 #include <wx/dcgraph.h>
@@ -631,6 +632,24 @@ namespace Wisteria::UI
                         m_folders[i].m_label, wxNullBitmap,
                         wxRect{ m_folders[i].m_Rect }.Deflate(wxSizerFlags::GetDefaultBorder()),
                         wxALIGN_LEFT | wxALIGN_CENTER_VERTICAL);
+                    }
+                // draw a divider over the top of the folder if the previous one requested it
+                if (i > 0 && m_dividerAfterFolderIds.contains(m_folders[i - 1].m_id))
+                    {
+                    const wxColour& folderBackground =
+                        (GetSelectedFolder().has_value() && GetSelectedFolder().value() == i &&
+                         !m_folders[i].m_isExpanded) ?
+                            m_selectedColor :
+                        (m_highlightedFolder.has_value() && m_highlightedFolder.value() == i) ?
+                            m_highlightColor :
+                            currentParentColour;
+                    const wxColour dividerColor{ Colors::ColorContrast::BlackOrWhiteContrast(
+                        folderBackground) };
+                    const wxDCBrushChanger bc{ dc, dividerColor };
+                    const wxDCPenChanger pc{ dc, wxPen{ dividerColor, 0, wxPENSTYLE_TRANSPARENT } };
+                    dc.DrawRectangle(wxRect{
+                        m_folders[i].m_Rect.GetLeftTop().x, m_folders[i].m_Rect.GetLeftTop().y,
+                        GetSize().GetWidth(), FromDIP(wxSize{ 2, 2 }).GetHeight() });
                     }
                 }
             // draw subitems (if folder is expanded)

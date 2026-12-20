@@ -287,6 +287,7 @@ namespace Wisteria::UI
         void DeleteAllFolders()
             {
             m_folders.clear();
+            m_dividerAfterFolderIds.clear();
             m_highlightedFolder.reset();
             m_selectedFolder.reset();
             RecalcSizes();
@@ -592,6 +593,14 @@ namespace Wisteria::UI
         /** @brief Sets the minimum width of the control to fit its widest item.
             @returns The new width of the control.*/
         size_t AdjustWidthToFitItems();
+
+        /** @brief Draws a divider line above the folder that follows the given folder.
+            @param folderId The ID of the folder to draw the divider after.*/
+        void AddDividerAfterFolder(const wxWindowID folderId)
+            {
+            m_dividerAfterFolderIds.insert(folderId);
+            }
+
         /// @}
 
         /// @name Show/Hide Functions
@@ -828,6 +837,7 @@ namespace Wisteria::UI
         std::set<SideBarStateInfo> m_stateInfo;
 
         std::vector<SideBarItem> m_folders;
+        std::set<wxWindowID> m_dividerAfterFolderIds;
 
         wxSize m_iconSizeDIPs{ 16, 16 };
 
