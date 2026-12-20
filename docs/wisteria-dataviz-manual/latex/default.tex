@@ -621,13 +621,20 @@ $endif$
 \tikz[overlay, remember picture] \node at (current page.north west)[anchor=north west]
   {
 \begin{tcolorbox}[enhanced jigsaw, sharp corners, spread outwards, grow sidewards by=5mm, enlarge top by=-2mm,
-                boxsep=0.5cm, valign=top, text height=3.75cm, boxrule=0mm,
+                boxsep=0.5cm, valign=top, boxrule=0mm,
                 bicolor, colbacklower=white-smoke, halign lower=center, valign lower=center,
                     colback=cover-color, colframe=cover-color, opacityback=0.95, opacityframe=0.95]
-       {\fontsize{42pt}{46pt} \usefont{T1}{PlyfrDisplay-OsF}{eb}{n} \color{cover-font-color} $title$}
+       % top-aligned title block that is at least as tall as the strut beside it,
+       % but grows to fit a long title and subtitle
+       \begin{minipage}[t]{\linewidth}
+       {\fontsize{42pt}{52pt} \usefont{T1}{PlyfrDisplay-OsF}{eb}{n} \color{cover-font-color}
+        \raggedright \hyphenpenalty=10000 \exhyphenpenalty=10000 $title$\par}
 
        \vspace{.5cm}
-       {\fontsize{30pt}{34pt} \usefont{T1}{PlyfrDisplay-OsF}{eb}{it} \color{cover-font-color} $subtitle$\vphantom{Qy}}
+       % subtitle shrinks to fit on one line if it is too wide
+       \sbox0{\fontsize{30pt}{34pt} \usefont{T1}{PlyfrDisplay-OsF}{eb}{it} \color{cover-font-color} $subtitle$\vphantom{Qy}}%
+       \ifdim\wd0>\linewidth \resizebox{\linewidth}{!}{\usebox0}\else\usebox0\fi
+       \end{minipage}\rule[-2.6cm]{0pt}{2.6cm}
 
        \vspace{0.1cm}
 $if(description)$
@@ -638,7 +645,7 @@ $endif$
 };
 
 \begin{tikzpicture}[overlay, remember picture]
-    \node (centerimage) at (current page.center)[anchor=center] {\includegraphics[width=.9\linewidth]{$pdf-cover$}};
+    \node (centerimage) at (current page.center)[anchor=center] {\includegraphics[width=\linewidth]{$pdf-cover$}};
 \end{tikzpicture}
 
 % author line at the bottom
