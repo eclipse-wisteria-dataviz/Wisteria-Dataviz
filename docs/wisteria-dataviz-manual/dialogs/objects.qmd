@@ -356,7 +356,9 @@ To insert one, click `r menu(c("Graphs", "2D Graphs", "Filtered"))`.
 Its editor will then be shown to set up the graph.
 
 ::: {.notesection data-latex=""}
-Filtering only works in exported HTML dashboards.
+In the program, a filtered graph shows one value at a time.
+Viewers of an exported HTML dashboard can switch between all of the values.
+Other exports show only the selected value.
 Filtered graphs that use the same dataset and column are linked together.
 The value chosen here will also be shown on the other linked graphs, including those on other pages.
 :::

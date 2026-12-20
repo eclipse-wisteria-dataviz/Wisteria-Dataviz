@@ -1,0 +1,58 @@
+```{r}
+#| include: false
+#| eval: true
+
+source('../R/appdown.r')
+```
+
+# Major Changes and Persistence {#sec-major-changes}
+
+## Major Migration {#sec-major-migration}
+
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **major_changes** from the **Institutional research** submenu.
+On the **Import Dataset** dialog, select the **Student ID** column in the preview grid.
+Select **Text** from the **Column data type** list so that the IDs are read as text.
+Then select **Student ID** as the **ID column** and click `r keys("OK")`.
+
+The dataset has one row for each student in the 202301 cohort, with their entering major and their major in 202502.
+Students who left are listed as *Not Enrolled*.
+
+Click `r menu(c("Analyses", "Descriptive Statistics", "Crosstabs"))`.
+Select **major_changes** as the **Dataset**.
+Click `r keys("Select Variables...")`, select **Entering Major** as the **Rows** and **Current Major** as the **Columns**, and click `r keys("OK")`.
+Select **Percent of each row** for **Cell values**, check **Show totals**, and click `r keys("OK")`.
+
+Each row shows where the students who entered a major ended up.
+75% of the students who entered *Business* are still in *Business*, compared with 50% of those in *Nursing* and *Engineering*.
+Only 11% of *Undeclared* students are still undeclared, as most of them chose a major.
+
+## Flows Between Majors {#sec-major-flows}
+
+With multiple entering majors, a diagram of every flow can be hard to follow.
+A filtered graph can show the flows for one entering major at a time.
+
+To create one, click `r menu(c("Graphs", "2D Graphs", "Filtered"))`.
+Select the following:
+
+- **Dataset**: **major_changes**
+- **Filter by**: **Entering Major**
+- **Show by default**: **(All)**
+- **Graph**: **Sankey Diagram**
+
+Click `r keys("OK")`, and the Sankey diagram's editor will appear.
+Click `r keys("Select...")`, select the following, and click `r keys("OK")`:
+
+- **From**: **Entering Major**
+- **To**: **Current Major**
+- **From group**: **Entering Division**
+
+Under **Block Labels**, select **Name & Value** for **To** and click `r keys("OK")`.
+The width of each stream shows how many students moved from one major to another.
+
+The graph holds a separate diagram for each entering major, plus one for all students.
+To switch between them, select the graph and click the arrow on `r menu(c("Data", "Sources", "Filter"))` on the ribbon.
+Select an entering major, such as *Nursing*, and the graph will show only where those students ended up.
+Select **(All)** to show every student again.
+
+When the project is exported as an HTML dashboard, these choices are added to the dashboard's **Filters** menu.
+This allows viewers to be able to switch between the majors themselves.

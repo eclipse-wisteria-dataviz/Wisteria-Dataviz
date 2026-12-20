@@ -71,6 +71,7 @@ book:
       - chapters/credit-hour-completion.qmd
       - chapters/pass-rates-by-modality.qmd
       - chapters/student-experience.qmd
+      - chapters/major-changes.qmd
       - chapters/retention-regression.qmd
     - part: "Surveys"
       chapters:

@@ -1,0 +1,337 @@
+Student ID,Cohort,Entering Division,Entering Major,Current Division,Current Major
+4100390,202301,STEM,Biology,Health Sciences,Nursing
+4100446,202301,STEM,Engineering,STEM,Engineering
+4100514,202301,Business,Business,Not Enrolled,Not Enrolled
+4100861,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4101484,202301,Health Sciences,Nursing,Social Sciences,Psychology
+4101552,202301,Social Sciences,Education,Social Sciences,Education
+4101579,202301,STEM,Biology,STEM,Biology
+4101809,202301,STEM,Engineering,STEM,Engineering
+4101853,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4101924,202301,Business,Business,Business,Business
+4102096,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4102633,202301,STEM,Biology,STEM,Biology
+4103225,202301,STEM,Computer Science,STEM,Engineering
+4103837,202301,STEM,Engineering,STEM,Engineering
+4104259,202301,STEM,Biology,Social Sciences,Psychology
+4104392,202301,Undeclared,Undeclared,Business,Business
+4104530,202301,Business,Business,Business,Business
+4104714,202301,Health Sciences,Nursing,Social Sciences,Education
+4104978,202301,Arts & Humanities,English,Social Sciences,Psychology
+4104999,202301,Undeclared,Undeclared,Social Sciences,Psychology
+4105158,202301,Social Sciences,Psychology,Business,Business
+4105864,202301,Arts & Humanities,English,Not Enrolled,Not Enrolled
+4105920,202301,Business,Business,Not Enrolled,Not Enrolled
+4105930,202301,STEM,Computer Science,STEM,Computer Science
+4106019,202301,Social Sciences,Education,Not Enrolled,Not Enrolled
+4106217,202301,Business,Business,Business,Business
+4106894,202301,STEM,Engineering,STEM,Engineering
+4106993,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4107196,202301,STEM,Computer Science,STEM,Computer Science
+4107287,202301,STEM,Biology,STEM,Biology
+4107683,202301,STEM,Biology,STEM,Biology
+4108146,202301,Social Sciences,Education,Not Enrolled,Not Enrolled
+4108687,202301,Arts & Humanities,English,Arts & Humanities,English
+4108711,202301,Undeclared,Undeclared,STEM,Biology
+4109257,202301,Business,Business,Business,Business
+4109335,202301,Social Sciences,Education,Not Enrolled,Not Enrolled
+4109697,202301,STEM,Biology,STEM,Biology
+4110372,202301,Business,Business,Business,Business
+4110842,202301,Undeclared,Undeclared,Business,Business
+4110858,202301,Health Sciences,Nursing,Social Sciences,Psychology
+4110993,202301,STEM,Engineering,STEM,Engineering
+4111023,202301,Social Sciences,Education,Social Sciences,Education
+4111075,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4111670,202301,Business,Business,Business,Business
+4113494,202301,Business,Business,Business,Business
+4113617,202301,STEM,Biology,STEM,Biology
+4113761,202301,Undeclared,Undeclared,Business,Business
+4115086,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4116278,202301,Business,Business,Business,Business
+4116284,202301,STEM,Computer Science,Not Enrolled,Not Enrolled
+4116481,202301,Undeclared,Undeclared,STEM,Biology
+4116557,202301,Business,Business,Business,Business
+4117017,202301,Health Sciences,Nursing,Business,Business
+4117369,202301,Undeclared,Undeclared,Social Sciences,Psychology
+4117588,202301,STEM,Biology,STEM,Biology
+4117860,202301,Social Sciences,Education,Social Sciences,Education
+4118011,202301,STEM,Engineering,STEM,Engineering
+4119064,202301,STEM,Engineering,STEM,Engineering
+4119742,202301,Social Sciences,Psychology,Social Sciences,Education
+4119840,202301,Health Sciences,Nursing,Business,Business
+4120038,202301,STEM,Computer Science,STEM,Computer Science
+4120790,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4121394,202301,STEM,Computer Science,Not Enrolled,Not Enrolled
+4121634,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4122053,202301,Undeclared,Undeclared,Business,Business
+4122160,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4122163,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4122214,202301,Social Sciences,Education,Social Sciences,Education
+4122734,202301,STEM,Computer Science,Not Enrolled,Not Enrolled
+4122777,202301,Business,Business,Business,Business
+4123011,202301,Social Sciences,Psychology,Business,Business
+4123365,202301,STEM,Engineering,Business,Business
+4123476,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4123601,202301,STEM,Engineering,STEM,Computer Science
+4124127,202301,Undeclared,Undeclared,STEM,Computer Science
+4124511,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4124641,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4124947,202301,Business,Business,Business,Business
+4125214,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4125254,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4125329,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4125359,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4125622,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4125782,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4125840,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4126290,202301,STEM,Engineering,STEM,Computer Science
+4126756,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4126986,202301,Business,Business,Business,Business
+4127025,202301,Undeclared,Undeclared,Social Sciences,Psychology
+4127047,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4127072,202301,STEM,Biology,STEM,Biology
+4127485,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4127663,202301,Undeclared,Undeclared,Social Sciences,Education
+4127712,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4127764,202301,STEM,Computer Science,STEM,Computer Science
+4128018,202301,STEM,Engineering,STEM,Engineering
+4128196,202301,STEM,Biology,Health Sciences,Nursing
+4128230,202301,Health Sciences,Nursing,STEM,Biology
+4128612,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4129250,202301,Business,Business,Business,Business
+4129803,202301,Health Sciences,Nursing,Social Sciences,Psychology
+4131299,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4131681,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4132187,202301,STEM,Computer Science,STEM,Computer Science
+4132194,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4132209,202301,STEM,Engineering,STEM,Computer Science
+4132219,202301,STEM,Biology,STEM,Biology
+4133518,202301,STEM,Computer Science,STEM,Computer Science
+4133653,202301,STEM,Biology,Social Sciences,Psychology
+4133815,202301,Arts & Humanities,English,Arts & Humanities,English
+4133905,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4134011,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4134048,202301,STEM,Computer Science,STEM,Computer Science
+4134812,202301,STEM,Computer Science,Business,Business
+4134869,202301,Undeclared,Undeclared,Arts & Humanities,English
+4134925,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4135269,202301,Health Sciences,Nursing,STEM,Biology
+4135303,202301,Business,Business,Business,Business
+4135847,202301,STEM,Biology,STEM,Biology
+4135926,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4136603,202301,STEM,Engineering,STEM,Engineering
+4137104,202301,STEM,Computer Science,STEM,Computer Science
+4137398,202301,Business,Business,Not Enrolled,Not Enrolled
+4137420,202301,STEM,Computer Science,STEM,Computer Science
+4137423,202301,Business,Business,Not Enrolled,Not Enrolled
+4137458,202301,STEM,Computer Science,STEM,Computer Science
+4137776,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4138291,202301,Social Sciences,Education,Social Sciences,Psychology
+4138418,202301,STEM,Engineering,Business,Business
+4138444,202301,Undeclared,Undeclared,STEM,Biology
+4138604,202301,Health Sciences,Nursing,Business,Business
+4138733,202301,STEM,Engineering,STEM,Engineering
+4138848,202301,STEM,Computer Science,Business,Business
+4139124,202301,Social Sciences,Education,Social Sciences,Education
+4139224,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4139260,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4139357,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4140232,202301,STEM,Computer Science,STEM,Computer Science
+4140437,202301,STEM,Engineering,STEM,Biology
+4141037,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4141284,202301,Undeclared,Undeclared,Social Sciences,Psychology
+4141564,202301,STEM,Biology,Social Sciences,Education
+4141830,202301,Social Sciences,Psychology,Not Enrolled,Not Enrolled
+4141970,202301,Business,Business,Business,Business
+4142111,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4142141,202301,Social Sciences,Education,Social Sciences,Education
+4142353,202301,Undeclared,Undeclared,Social Sciences,Education
+4143235,202301,Undeclared,Undeclared,STEM,Computer Science
+4143839,202301,STEM,Biology,STEM,Biology
+4144535,202301,STEM,Biology,STEM,Biology
+4144664,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4144878,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4145462,202301,Undeclared,Undeclared,Social Sciences,Psychology
+4145569,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4145851,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4145943,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4146007,202301,Business,Business,Business,Business
+4146154,202301,Undeclared,Undeclared,Undeclared,Undeclared
+4146459,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4147110,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4147320,202301,STEM,Computer Science,STEM,Computer Science
+4147382,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4147600,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4147672,202301,Undeclared,Undeclared,STEM,Biology
+4147732,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4147835,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4147879,202301,Business,Business,Business,Business
+4148588,202301,Business,Business,Business,Business
+4149106,202301,STEM,Biology,STEM,Biology
+4149316,202301,Business,Business,Not Enrolled,Not Enrolled
+4149411,202301,STEM,Biology,Social Sciences,Education
+4149805,202301,STEM,Computer Science,Not Enrolled,Not Enrolled
+4149922,202301,Business,Business,Business,Business
+4150993,202301,Social Sciences,Psychology,Social Sciences,Education
+4151259,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4151469,202301,Business,Business,Business,Business
+4151673,202301,Health Sciences,Nursing,STEM,Biology
+4151817,202301,Business,Business,Social Sciences,Psychology
+4151910,202301,Undeclared,Undeclared,Business,Business
+4152756,202301,STEM,Engineering,STEM,Engineering
+4152954,202301,STEM,Biology,Social Sciences,Psychology
+4153132,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4153203,202301,Undeclared,Undeclared,Undeclared,Undeclared
+4153669,202301,STEM,Engineering,STEM,Engineering
+4154243,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4154247,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4155991,202301,Social Sciences,Education,Arts & Humanities,English
+4156208,202301,STEM,Computer Science,Not Enrolled,Not Enrolled
+4156806,202301,STEM,Engineering,STEM,Engineering
+4157042,202301,Business,Business,Business,Business
+4157227,202301,Health Sciences,Nursing,STEM,Biology
+4157466,202301,STEM,Biology,STEM,Biology
+4158230,202301,Business,Business,Business,Business
+4158306,202301,Business,Business,Business,Business
+4158775,202301,Social Sciences,Psychology,Not Enrolled,Not Enrolled
+4158953,202301,STEM,Computer Science,Not Enrolled,Not Enrolled
+4158974,202301,Health Sciences,Nursing,Social Sciences,Education
+4160045,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4160205,202301,Undeclared,Undeclared,Business,Business
+4160630,202301,Social Sciences,Education,Social Sciences,Education
+4160836,202301,STEM,Computer Science,STEM,Computer Science
+4161341,202301,STEM,Engineering,STEM,Engineering
+4161342,202301,STEM,Computer Science,Business,Business
+4161506,202301,Health Sciences,Nursing,Social Sciences,Psychology
+4161640,202301,STEM,Biology,Social Sciences,Psychology
+4162029,202301,STEM,Computer Science,Not Enrolled,Not Enrolled
+4162178,202301,STEM,Biology,STEM,Biology
+4162196,202301,Arts & Humanities,English,Arts & Humanities,English
+4163024,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4163123,202301,STEM,Biology,Social Sciences,Psychology
+4163399,202301,STEM,Biology,STEM,Biology
+4163554,202301,STEM,Biology,STEM,Biology
+4163570,202301,STEM,Biology,Health Sciences,Nursing
+4163813,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4163931,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4164199,202301,STEM,Engineering,STEM,Engineering
+4164227,202301,STEM,Biology,STEM,Biology
+4164736,202301,STEM,Computer Science,STEM,Computer Science
+4164985,202301,Arts & Humanities,English,Arts & Humanities,English
+4165128,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4165336,202301,Social Sciences,Education,Social Sciences,Education
+4165593,202301,Arts & Humanities,English,Social Sciences,Education
+4165769,202301,Business,Business,Business,Business
+4166103,202301,Business,Business,Business,Business
+4166387,202301,STEM,Computer Science,STEM,Computer Science
+4166938,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4166955,202301,Undeclared,Undeclared,Arts & Humanities,English
+4167056,202301,STEM,Engineering,STEM,Engineering
+4167067,202301,Social Sciences,Education,Social Sciences,Education
+4167156,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4168074,202301,STEM,Engineering,STEM,Computer Science
+4168220,202301,Arts & Humanities,English,Arts & Humanities,English
+4169637,202301,STEM,Computer Science,STEM,Computer Science
+4169766,202301,STEM,Biology,STEM,Biology
+4170122,202301,STEM,Computer Science,Not Enrolled,Not Enrolled
+4171418,202301,STEM,Computer Science,STEM,Computer Science
+4171545,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4172149,202301,STEM,Biology,STEM,Biology
+4172209,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4172402,202301,STEM,Computer Science,STEM,Engineering
+4172468,202301,STEM,Computer Science,STEM,Computer Science
+4172965,202301,Arts & Humanities,English,Social Sciences,Education
+4172975,202301,STEM,Engineering,Business,Business
+4172998,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4173006,202301,STEM,Biology,STEM,Biology
+4173058,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4173331,202301,Social Sciences,Psychology,Not Enrolled,Not Enrolled
+4174067,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4174428,202301,Undeclared,Undeclared,Social Sciences,Psychology
+4174504,202301,STEM,Biology,STEM,Biology
+4175769,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4176548,202301,Arts & Humanities,English,Not Enrolled,Not Enrolled
+4176740,202301,STEM,Biology,STEM,Biology
+4176979,202301,Arts & Humanities,English,Arts & Humanities,English
+4177045,202301,Social Sciences,Education,Social Sciences,Education
+4179421,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4179505,202301,Social Sciences,Psychology,Not Enrolled,Not Enrolled
+4179552,202301,STEM,Computer Science,STEM,Computer Science
+4179597,202301,STEM,Engineering,STEM,Engineering
+4179849,202301,Business,Business,STEM,Computer Science
+4180139,202301,Undeclared,Undeclared,Business,Business
+4180177,202301,STEM,Engineering,STEM,Computer Science
+4180362,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4180429,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4182016,202301,Social Sciences,Education,Social Sciences,Education
+4182259,202301,Arts & Humanities,English,Arts & Humanities,English
+4182850,202301,Business,Business,STEM,Computer Science
+4183099,202301,Undeclared,Undeclared,Social Sciences,Psychology
+4183361,202301,Health Sciences,Nursing,STEM,Biology
+4184217,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4184279,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4184434,202301,Business,Business,Not Enrolled,Not Enrolled
+4184723,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4184934,202301,Undeclared,Undeclared,Undeclared,Undeclared
+4184984,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4184988,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4185072,202301,Undeclared,Undeclared,Health Sciences,Nursing
+4185308,202301,STEM,Engineering,STEM,Computer Science
+4185613,202301,Undeclared,Undeclared,Health Sciences,Nursing
+4185856,202301,Arts & Humanities,English,Arts & Humanities,English
+4186020,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4186110,202301,Social Sciences,Psychology,Not Enrolled,Not Enrolled
+4186160,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4187003,202301,STEM,Engineering,STEM,Engineering
+4187147,202301,STEM,Biology,STEM,Biology
+4187160,202301,Business,Business,Business,Business
+4187589,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4187870,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4187911,202301,Health Sciences,Nursing,Social Sciences,Psychology
+4188148,202301,Social Sciences,Education,Social Sciences,Education
+4188265,202301,Undeclared,Undeclared,Not Enrolled,Not Enrolled
+4188424,202301,Health Sciences,Nursing,Not Enrolled,Not Enrolled
+4188654,202301,Undeclared,Undeclared,STEM,Computer Science
+4188731,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4189571,202301,Undeclared,Undeclared,Arts & Humanities,English
+4189760,202301,STEM,Engineering,STEM,Engineering
+4190158,202301,Undeclared,Undeclared,Social Sciences,Education
+4190346,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4190713,202301,STEM,Computer Science,STEM,Computer Science
+4190790,202301,Undeclared,Undeclared,Undeclared,Undeclared
+4191044,202301,Health Sciences,Nursing,STEM,Biology
+4191309,202301,STEM,Biology,Not Enrolled,Not Enrolled
+4191853,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4191975,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4192063,202301,Social Sciences,Psychology,Social Sciences,Education
+4192193,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4192372,202301,STEM,Engineering,STEM,Engineering
+4192417,202301,Social Sciences,Education,Social Sciences,Education
+4192479,202301,Business,Business,Not Enrolled,Not Enrolled
+4192508,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4192531,202301,Arts & Humanities,English,Arts & Humanities,English
+4193389,202301,Social Sciences,Education,Social Sciences,Psychology
+4193412,202301,STEM,Engineering,Not Enrolled,Not Enrolled
+4193587,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4194205,202301,Social Sciences,Education,Social Sciences,Education
+4194591,202301,Business,Business,Business,Business
+4194678,202301,STEM,Biology,Health Sciences,Nursing
+4195230,202301,Arts & Humanities,English,Not Enrolled,Not Enrolled
+4195294,202301,STEM,Computer Science,STEM,Computer Science
+4196057,202301,Undeclared,Undeclared,Undeclared,Undeclared
+4196679,202301,STEM,Computer Science,STEM,Computer Science
+4196768,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4197865,202301,Business,Business,Business,Business
+4197871,202301,Business,Business,Business,Business
+4198008,202301,Undeclared,Undeclared,Business,Business
+4198350,202301,STEM,Biology,STEM,Biology
+4199427,202301,STEM,Engineering,Business,Business
+4199538,202301,Health Sciences,Nursing,Health Sciences,Nursing
+4199611,202301,Business,Business,Business,Business
+4199943,202301,Social Sciences,Psychology,Social Sciences,Psychology
+4199958,202301,Arts & Humanities,Mariology Studies,Arts & Humanities,Mariology Studies
+4199964,202301,Arts & Humanities,Mariology Studies,Arts & Humanities,Mariology Studies
+4199971,202301,Arts & Humanities,Mariology Studies,Arts & Humanities,Mariology Studies
+4199980,202301,Arts & Humanities,Mariology Studies,Arts & Humanities,English
+4199986,202301,Arts & Humanities,Mariology Studies,Not Enrolled,Not Enrolled
+4199993,202301,Arts & Humanities,Mariology Studies,Social Sciences,Education
