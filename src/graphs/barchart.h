@@ -1642,6 +1642,13 @@ namespace Wisteria::Graphs
         /// @param barLength The length of bar (in terms of axis range).
         void AdjustScalingAxisFromBarLength(double barLength);
 
+        /// @brief Sets the horizontal alignment of the decals on vertical bars.
+        /// @param alignment The alignment of the decals within their blocks.
+        void SetVerticalBarDecalAlignment(const PageHorizontalAlignment alignment) noexcept
+            {
+            m_verticalDecalAlignment = alignment;
+            }
+
         /** @brief Sets the DPI scaling.
             @param scaling The DPI scaling.*/
         void SetDPIScaleFactor(const double scaling) override
@@ -1991,6 +1998,7 @@ namespace Wisteria::Graphs
         bool m_constrainScalingAxisToBars{ false };
         bool m_applyBrushesToUngroupedBars{ false };
         Orientation m_barOrientation{ Orientation::Vertical };
+        PageHorizontalAlignment m_verticalDecalAlignment{ PageHorizontalAlignment::Centered };
 
         SerpentineMode m_serpentineMode{ SerpentineMode::None };
         double m_serpentineThreshold{ 3.0 };

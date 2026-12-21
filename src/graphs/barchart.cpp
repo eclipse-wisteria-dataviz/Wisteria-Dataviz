@@ -1633,7 +1633,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
             decalLabel->SetBoundingBox(decalRect, barRenderInfo.m_dc, GetScaling());
             if (!isHorizontal)
                 {
-                decalLabel->SetPageHorizontalAlignment(PageHorizontalAlignment::Centered);
+                decalLabel->SetPageHorizontalAlignment(m_verticalDecalAlignment);
                 }
             decalLabel->SetPageVerticalAlignment(PageVerticalAlignment::Centered);
             }
@@ -1718,29 +1718,38 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BarChart, Wisteria::Graphs::GroupGra
             }
         else
             {
+            const wxCoord decalLeft = [&]() -> wxCoord
+            {
+                switch (m_verticalDecalAlignment)
+                    {
+                case PageHorizontalAlignment::LeftAligned:
+                    return barNeckRect.GetLeft() + leftPadding;
+                case PageHorizontalAlignment::RightAligned:
+                    return barNeckRect.GetRight() - (labelBox.GetWidth() + leftPadding);
+                case PageHorizontalAlignment::Centered:
+                    [[fallthrough]];
+                default:
+                    return barNeckRect.GetLeft() +
+                           safe_divide(barNeckRect.GetWidth() - labelBox.GetWidth(), 2);
+                    }
+            }();
             if (decalLabel->GetRelativeAlignment() == RelativeAlignment::FlushBottom)
                 {
                 decalLabel->SetAnchorPoint(
-                    wxPoint((barNeckRect.GetLeft() +
-                             safe_divide(barNeckRect.GetWidth() - labelBox.GetWidth(), 2)),
-                            (barNeckRect.GetBottom() - leftPadding)));
+                    wxPoint{ decalLeft, (barNeckRect.GetBottom() - leftPadding) });
                 }
             else if (decalLabel->GetRelativeAlignment() == RelativeAlignment::Centered)
                 {
                 decalLabel->SetAnchoring(Wisteria::Anchoring::TopLeftCorner);
-                decalLabel->SetAnchorPoint(
-                    wxPoint((barNeckRect.GetLeft() +
-                             safe_divide(barNeckRect.GetWidth() - labelBox.GetWidth(), 2)),
-                            (barNeckRect.GetTop() +
-                             safe_divide(barNeckRect.GetHeight() - labelBox.GetHeight(), 2))));
+                decalLabel->SetAnchorPoint(wxPoint{
+                    decalLeft, (barNeckRect.GetTop() +
+                                safe_divide(barNeckRect.GetHeight() - labelBox.GetHeight(), 2)) });
                 }
             else // flush top
                 {
                 decalLabel->SetAnchoring(Wisteria::Anchoring::TopLeftCorner);
                 decalLabel->SetAnchorPoint(
-                    wxPoint((barNeckRect.GetLeft() +
-                             safe_divide(barNeckRect.GetWidth() - labelBox.GetWidth(), 2)),
-                            (barNeckRect.GetTop() + leftPadding)));
+                    wxPoint{ decalLeft, (barNeckRect.GetTop() + leftPadding) });
                 }
             }
         // if drawing a color and hatch pattern, then show the decal with an outline

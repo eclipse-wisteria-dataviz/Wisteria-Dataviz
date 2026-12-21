@@ -26,6 +26,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScaleChart, Wisteria::Graphs::BarCha
                                                Wisteria::Icons::Schemes::StandardShapes()));
 
         SetBarOrientation(Wisteria::Orientation::Vertical);
+        SetVerticalBarDecalAlignment(PageHorizontalAlignment::LeftAligned);
         GetScalingAxis().SetRange(0, 100, 0, 10, 10);
 
         AddBar(Bar{ 1, std::vector<BarBlock>{}, wxString{}, Wisteria::GraphItems::Label{},
