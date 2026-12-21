@@ -7,10 +7,55 @@ source('../R/appdown.r')
 
 # Student Surveys {#sec-student-surveys}
 
-## Data Layout {#sec-surveys-data}
+## Loading the Survey {#sec-surveys-data}
+
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **student_survey** from the **Institutional research** submenu.
+
+The dataset has one row for each of the 180 respondents, with their **Class Standing**, **Enrollment Status**, and a column for each question.
+Responses are coded as whole numbers, from 1 (the most negative) up to the most positive.
+A 0 means that the question was skipped.
+
+On the **Import Dataset** dialog, select the **Respondent** column in the preview grid.
+Select **Text** from the **Column data type** list so that the IDs are read as text.
+Then select **Respondent** as the **ID column**.
+Keep 7 as the **Max discrete value**, so that the questions are read as codes.
+Click `r keys("OK")` to create the project.
 
 ## Scale Types {#sec-surveys-scales}
 
+The advising and library questions use a 5-point agreement scale, while the campus life questions use a 4-point satisfaction scale.
+Each Likert chart can only show one scale, so these need separate charts.
+
+Click `r menu(c("Graphs", "2D Graphs", "Survey"))` and select **Likert Chart**.
+Select **student_survey** as the **Dataset** and click `r keys("Select...")`.
+Select the six advising and library questions as the **Questions** (from *My advisor is available when I need help* through *Library staff are helpful*) and click `r keys("OK")`.
+Click `r keys("OK")` to create the chart.
+
+Repeat these steps for a second chart, selecting the four *Satisfaction with* questions.
+In this chart, parking has the lowest satisfaction of the campus life questions.
+
 ## Sections and Respondent Groups {#sec-surveys-groups}
 
+Select the first chart in the **Graphs** section of the sidebar and click `r menu(c("Home", "Editing", "Edit"))`.
+Next to **Question brackets**, click the add button.
+Enter *Advising* for the **Title**, select *My advisor is available when I need help* as the **Start question**, and *I know what I need to graduate* as the **End question**.
+Click `r keys("OK")`.
+Add another bracket titled *Library*, from *Library hours meet my needs* through *Library staff are helpful*.
+Click `r keys("OK")` to update the chart.
+
+To compare groups of respondents, create a new Likert chart with *I know what I need to graduate* as the only **Question** and **Class Standing** as the **Group**.
+Only 12% of freshmen agree that they know what they need to graduate, compared with ~68% of seniors.
+
+Create another chart with *Satisfaction with student activities* as the only **Question** and **Enrollment Status** as the **Group**.
+Only ~23% of part-time students are satisfied with student activities, compared with ~58% of full-time students.
+
 ## Counts and Percentages {#sec-surveys-reporting}
+
+Edit any of the charts.
+Check **Show response counts** and **Show percentages**, and click `r keys("OK")`.
+Each question now shows how many students answered it, and each bar segment shows its percentage.
+
+To list a single question's counts as a table, click `r menu(c("Analyses", "Descriptive Statistics", "Frequencies"))`.
+Select **student_survey** as the **Dataset**, click `r keys("Select Variable...")`, and select the question.
+Check **Show total** and click `r keys("OK")`.
+The skipped responses are counted in the 0 row.
