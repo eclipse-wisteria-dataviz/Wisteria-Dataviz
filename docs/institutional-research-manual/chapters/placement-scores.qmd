@@ -7,6 +7,72 @@ source('../R/appdown.r')
 
 # Placement Scores and Grading Scales {#sec-placement-scores}
 
-## Scores Against Scales {#sec-placement-scales}
+## Scores Against Letter Grades {#sec-placement-grades}
+
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **final_exam_scores** from the **Institutional research** submenu.
+The dataset has the final exam score for each of the 20 students in a course.
+On the **Import Dataset** dialog, select **Student** as the **ID column** so that each point on the chart can show the student's name.
+Click `r keys("OK")`.
+
+Click `r menu(c("Graphs", "2D Graphs", "Education"))` and select **Scale Chart**.
+Select **final_exam_scores** as the **Dataset** and click `r keys("Select...")`.
+Select **Final Exam** as the **Score** and click `r keys("OK")`.
+Enter *Final Exam* for the **Data header**.
+
+Select the **Scales** page.
+Two letter-grade scales are filled in for you, which we will use as they are.
+The first has the letter grades A through F, and the second breaks each grade into plus and minus.
+Click `r keys("OK")`.
+
+Each student's score is placed along the 0–100 axis, next to the grades that it falls into.
+As we can see, two students failed the exam, and three earned an A.
+
+The points are not labeled on the chart, but each one holds the student's name from the ID column.
+Click a point to see whose score it is.
+For example, the highest point (97, an A+) is *Nancy*, and the lowest (52) is *Dave*.
+
+## Scores Against Placement Levels {#sec-placement-scales}
+
+The scales do not have to be letter grades.
+In this example, we will build a scale of math placement levels.
+
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **placement_scores** from the **Institutional research** submenu.
+On the **Import Dataset** dialog, select **Student** as the **ID column** and click `r keys("OK")`.
+
+Click `r menu(c("Graphs", "2D Graphs", "Education"))` and select **Scale Chart**.
+Select **placement_scores** as the **Dataset** and click `r keys("Select...")`.
+Select **Math Score** as the **Score** and click `r keys("OK")`.
+Enter *Math Placement* for the **Data header**.
+
+Select the **Scales** page.
+Select each of the two letter-grade scales and click `r keys("Remove")` under **Scales**.
+Then click `r keys("Add")` under **Scales** and enter *Placement* for the new scale's **Header**.
+
+Under **Blocks**, click `r keys("Add")` and enter a **Label** and **Length** for each of the following, in this order:
+
+| Label         | Length |
+| :--           | --:    |
+| Developmental | 44     |
+| Gateway       | 25     |
+| College-Level | 31     |
+
+The blocks are stacked from the bottom of the scale, so these cover scores of 0–44, 45–69, and 70–100.
+A score at the top of a block belongs to that block, and the next block starts with the score after it.
+This is the same as the letter-grade scale, where the F block has a length of 59, so a 59 is an F and a 60 is a D.
+Select a different **Color** for each block so that the levels are easy to tell apart.
+
+Click `r keys("OK")`.
+Each student's score is now placed next to the placement level that it falls into.
+As we can see, seven of the 36 students place into developmental math.
 
 ## Labels and Groups {#sec-placement-labels-groups}
+
+Select the chart in the **Graphs** section of the sidebar and click `r menu(c("Home", "Editing", "Edit"))`.
+Click `r keys("Select...")`, select **High School** as the **Grouping**, and click `r keys("OK")`.
+Click `r keys("OK")` to update the chart.
+
+The scores are now shown separately for each high school.
+Students from *Gotham Academy* all place into gateway or college-level math.
+*Ridgemont High* and *Bayside High School* each have two students in developmental math.
+
+To chart English placement, repeat these steps with **English Score** as the **Score**.
