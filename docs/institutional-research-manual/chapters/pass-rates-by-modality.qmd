@@ -7,16 +7,75 @@ source('../R/appdown.r')
 
 # Pass Rates by Modality {#sec-pass-rates-modality}
 
+## Loading the Course Outcomes {#sec-pass-rates-data}
+
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **course_outcomes** from the **Institutional research** submenu.
+
+The dataset has one row for each student enrollment in the 202501, 202502, and 202503 terms, with the course's **Modality** and the student's **Outcome** (*Pass* or *Fail*).
+
+On the **Import Dataset** dialog, select the **Term** column in the preview grid.
+Select **Text** from the **Column data type** list, so that the terms are read as categories.
+Click `r keys("OK")` to create the project.
+
 ## Comparing Pass Rates {#sec-pass-rates-question}
 
-## Counts, Not Rates {#sec-pass-rates-counts}
+Click `r menu(c("Analyses", "Descriptive Statistics", "Crosstabs"))`.
+Select **course_outcomes** as the **Dataset**.
+Click `r keys("Select Variables...")`, select **Modality** as the **Rows** and **Outcome** as the **Columns**, and click `r keys("OK")`.
 
-## Shaping the Data {#sec-pass-rates-data}
+Select **Percent of each row** for **Cell values** and check **Show totals**.
+Enter 1 for **Decimal places** so that the percentages show one decimal place.
+Enter *Pass Rates by Modality* as the **Output name** and click `r keys("OK")`.
+
+The *Pass* column shows each modality's pass rate:
+
+| Modality     | Pass rate |
+| :--          | --:       |
+| Face-to-Face | 81.6%     |
+| Hybrid       | 78.3%     |
+| Online       | 68.2%     |
+
+The *Total* column shows how many students each rate is out of.
 
 ## Testing for a Difference {#sec-pass-rates-tests}
 
+Select the analysis in the **Analyses** section of the sidebar and click `r menu(c("Home", "Editing", "Edit"))`.
+Check **Include chi-square tests** and click `r keys("OK")`.
+
+Click the *Chi-Square Tests* tab above the results.
+The Pearson chi-square is 35.96 (df = 2), with a p-value below 0.0001.
+This means that the pass rates differ by modality.
+Cramér's V is 0.14, so the relationship is real but not strong.
+
 ## Finding Which Modalities Differ {#sec-pass-rates-residuals}
+
+Edit the analysis again.
+Check **Include adjusted residuals** and **Include pairwise comparisons**, and click `r keys("OK")`.
+
+Click the *Adjusted Residuals* tab.
+The *Pass* column shows:
+
+- *Face-to-Face*: 4.85, so more students passed than expected.
+- *Hybrid*: 1.14, which is about as expected.
+- *Online*: −5.88, so fewer students passed than expected.
+
+Click the *Pairwise Comparisons* tab and use the **Holm-Adjusted p-value** column:
+
+- *Face-to-Face vs. Online*: below 0.0001
+- *Hybrid vs. Online*: 0.0017
+- *Face-to-Face vs. Hybrid*: 0.2095 (not significant)
+
+Online sections have a lower pass rate than both face-to-face and hybrid sections, while face-to-face and hybrid sections do not differ.
 
 ## Controlling for Term {#sec-pass-rates-term}
 
-## Reading the Results {#sec-pass-rates-reading}
+Summer has more online sections and lower pass rates overall, which could make online sections look worse than they are.
+Edit the analysis and click `r keys("Select Variables...")`.
+Select **Term** as the **Layer** and click `r keys("OK")` twice.
+
+The *Chi-Square Tests* table now includes the Cochran–Mantel–Haenszel test, which is 23.95 with a p-value below 0.0001.
+The pass rates still differ by modality within each term, so the difference is not caused by the summer term.
+
+To show the results on a page, the project first needs a page to copy them to.
+Click `r menu(c("Layout", "Pages", "Add"))` to add one (see @sec-review-layout for an example).
+Then select a results tab and click `r menu(c("Home", "Editing", "Copy to Page"))`.

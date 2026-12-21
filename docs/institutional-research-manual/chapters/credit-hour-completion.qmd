@@ -9,10 +9,72 @@ source('../R/appdown.r')
 
 ## Setting Up a Cohort {#sec-completion-cohort}
 
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **credit_hour_cohort** from the **Institutional research** submenu.
+
+The dataset has one row for each student in the 202301 and 202401 cohorts.
+**Last Term** is the term code of the student's last enrolled term.
+**Last Term Sequence** is that same term, counted from the student's first term (1, 2, 3...), including summers.
+For example, a 202301 student whose last term was 202601 has a **Last Term Sequence** of 10.
+The plot uses this count instead of the term code, so that students from different cohorts are measured from the same starting point.
+**Status** is 1 if the student completed or 0 if they stopped out or are still enrolled.
+The **Reached** columns hold the term that the student reached 15, 30, and 45 credit hours, and are blank if they never did.
+
+On the **Import Dataset** dialog, enter 1 for **Max discrete value**.
+This imports the term columns as numbers, while **Status** stays as codes.
+Then select the **Cohort** column in the preview grid and select **Text** from the **Column data type** list, so that the term codes are read as categories.
+Do the same for the **Last Term** column.
+Click `r keys("OK")` to create the project.
+
+Next, we will create a subset with only the 202301 cohort.
+That way, every student in the plot started in the same term, and every student was followed up to the same point in time (202601, when the data were pulled).
+With a shared start and end, each student's terms are measured on the same scale, and no student had more time than the others to reach a threshold.
+
+Click `r menu(c("Data", "Transformations", "Subset"))`.
+Select **credit_hour_cohort** as the **Dataset** and **Single** as the **Filter Type**.
+Select **Cohort** as the **Column**, `=` as the **Operator**, and enter 202301 for the **Values**.
+Enter *cohort_202301* as the **Output name** and click `r keys("OK")`.
+
 ## Credit-Hour Thresholds {#sec-completion-thresholds}
+
+Click `r menu(c("Graphs", "2D Graphs", "Statistical"))` and select **Wilmarth Bridge Plot**.
+Select **cohort_202301** as the **Dataset** and click `r keys("Select...")`.
+Select the following and click `r keys("OK")`:
+
+- **Label**: **Student**
+- **Exit**: **Last Term Sequence**
+- **Status**: **Status**
+- **Intermediate events**: **Reached 15 Hours**, **Reached 30 Hours**, and **Reached 45 Hours** (in that order)
+
+Under **Study Period**, enter 10 for **Study end**.
+This is the cohort's tenth term (202601), when the data were pulled.
+
+Under **Options**, select **At-risk count** for **Survival statistics**.
+Under **Labels**, enter the following:
+
+- **Period title**: *Term*
+- **Event**: *Completed*
+- **Censored**: *Stopped out*
+- **Survived**: *Still enrolled*
+
+Click `r keys("OK")`.
 
 ## Reading the Plot {#sec-completion-reading}
 
-## Limiting the Period Range {#sec-completion-period-range}
+Each student is a column, and each row is a term.
+A student's cells change color in the term they reach each credit-hour threshold.
+A dot below a column marks a completion, a prohibited sign marks a student who stopped out, and a hollow circle marks a student still enrolled.
+
+As we can see, the first students (*Nancy* and *Tom*) completed in term 5, and half of the cohort completed by term 8.
+*Steve*, *Mizzy*, and *Dave* stopped out within their first two terms, and *Steve* never reached 15 hours.
+*Isabelle* and *Jim* are still enrolled in term 10.
 
 ## Comparing Cohorts {#sec-completion-comparing}
+
+Repeat the steps in @sec-completion-cohort to create a subset of the 202401 cohort, entering 202401 for the **Values** and *cohort_202401* as the **Output name**.
+
+Then repeat the steps in @sec-completion-thresholds with **cohort_202401** as the **Dataset**.
+Enter 7 for **Study end**, because 202601 is this cohort's seventh term.
+(A student censored before the study end is shown as stopped out, so the study end must be the last term that the cohort was followed.)
+
+By term 5, three students in the 202401 cohort had completed, compared with two in the 202301 cohort.
+Both cohorts lost four students who stopped out.

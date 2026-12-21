@@ -1,0 +1,25 @@
+Student,Cohort,Last Term,Last Term Sequence,Outcome,Status,Reached 15 Hours,Reached 30 Hours,Reached 45 Hours
+Isabelle,202301,202601,10,Still Enrolled,0,2,5,8
+Jim,202301,202601,10,Still Enrolled,0,4,7,
+Paul,202301,202502,8,Completed,1,1,4,5
+Emma,202301,202502,8,Completed,1,2,4,7
+Luna,202301,202501,7,Completed,1,1,2,5
+Gabi,202301,202403,6,Completed,1,1,2,4
+Nancy,202301,202402,5,Completed,1,1,2,4
+Tom,202301,202402,5,Completed,1,1,2,4
+Mark,202301,202401,4,Stopped Out,0,1,2,
+Mizzy,202301,202302,2,Stopped Out,0,1,,
+Dave,202301,202302,2,Stopped Out,0,2,,
+Steve,202301,202301,1,Stopped Out,0,,,
+Salem,202401,202601,7,Completed,1,1,2,4
+Angel,202401,202601,7,Still Enrolled,0,1,2,5
+Joe,202401,202601,7,Still Enrolled,0,1,4,
+Maddie,202401,202601,7,Still Enrolled,0,2,5,
+Rick,202401,202503,6,Completed,1,1,2,4
+Armelle,202401,202502,5,Completed,1,1,2,4
+Sophie,202401,202502,5,Completed,1,1,2,4
+Angie,202401,202502,5,Completed,1,1,2,4
+Jo,202401,202501,4,Stopped Out,0,1,2,
+Julia,202401,202501,4,Stopped Out,0,2,,
+Ivy,202401,202402,2,Stopped Out,0,1,,
+Claire,202401,202401,1,Stopped Out,0,,,
