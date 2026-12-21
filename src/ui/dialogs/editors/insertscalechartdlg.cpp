@@ -712,6 +712,32 @@ namespace Wisteria::UI
             return false;
             }
 
+        // every scale needs at least one block
+        if (const auto emptyScale = std::ranges::find_if(m_scales, [](const auto& scale)
+                                                         { return scale.m_blocks.empty(); });
+            emptyScale != m_scales.end())
+            {
+            for (size_t i = 0; i < GetSideBarBook()->GetPageCount(); ++i)
+                {
+                if (GetSideBarBook()->GetPage(i)->IsDescendant(m_scalesList))
+                    {
+                    GetSideBarBook()->SetSelection(i);
+                    break;
+                    }
+                }
+            const auto scaleIndex =
+                static_cast<long>(std::ranges::distance(m_scales.begin(), emptyScale));
+            m_scalesList->Select(scaleIndex);
+            m_scalesList->EnsureVisible(scaleIndex);
+            OnScaleSelected();
+            m_scalesList->SetFocus();
+            wxMessageBox(wxString::Format(_(L"The scale \"%s\" has no blocks. "
+                                            "Please add at least one block to it."),
+                                          emptyScale->m_header),
+                         _(L"Empty Scale"), wxOK | wxICON_WARNING, this);
+            return false;
+            }
+
         if (!ValidateColorScheme())
             {
             return false;
