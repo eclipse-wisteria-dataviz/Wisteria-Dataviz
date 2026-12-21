@@ -564,6 +564,129 @@ TEST_CASE("String table with ID 0 as real data alongside MD", "[data][md]")
     CHECK(col->ContainsMissingData());
     }
 
+TEST_CASE("DeduceImportType", "[data][columninfo]")
+    {
+    constexpr auto MD_CODE{ ColumnWithStringTable::MISSING_DATA_CODE };
+
+    const auto deduce = [](const ColumnWithStringTable::StringTableType& stringTable,
+                           const std::vector<GroupIdType>& values)
+    {
+        Dataset ds;
+        ds.AddCategoricalColumn(L"cat", stringTable);
+        for (const auto& value : values)
+            {
+            ds.AddRow(RowInfo().Categoricals({ value }));
+            }
+        return ds.GetCategoricalColumn(L"cat")->DeduceImportType();
+    };
+
+    SECTION("Labeled with more than two values is a string")
+        {
+        CHECK(deduce({ { 0, L"A" }, { 1, L"B" }, { 2, L"C" } }, { 0, 1, 2, 1 }) ==
+              ColumnImportType::String);
+        }
+
+    SECTION("Labeled with two values is a dichotomous string")
+        {
+        CHECK(deduce({ { 0, L"No" }, { 1, L"Yes" } }, { 0, 1, 1, 0 }) ==
+              ColumnImportType::DichotomousString);
+        }
+
+    SECTION("Labeled with one value is a string")
+        {
+        CHECK(deduce({ { 0, L"No" }, { 1, L"Yes" } }, { 1, 1 }) == ColumnImportType::String);
+        }
+
+    SECTION("Unlabeled with more than two values is discrete")
+        {
+        CHECK(deduce({}, { 1, 2, 3, 4 }) == ColumnImportType::Discrete);
+        }
+
+    SECTION("Unlabeled with two values is dichotomous discrete")
+        {
+        CHECK(deduce({}, { 0, 1, 0, 1 }) == ColumnImportType::DichotomousDiscrete);
+        }
+
+    SECTION("Missing data is not counted as a value")
+        {
+        CHECK(deduce({ { 0, L"No" }, { 1, L"Yes" }, { MD_CODE, wxString{} } },
+                     { 0, MD_CODE, 1, MD_CODE }) == ColumnImportType::DichotomousString);
+        CHECK(deduce({ { MD_CODE, wxString{} } }, { 0, MD_CODE, 1 }) ==
+              ColumnImportType::DichotomousDiscrete);
+        }
+
+    SECTION("A custom missing-data code is not counted as a value")
+        {
+        // code 2 maps to an empty string, so it is missing data
+        CHECK(deduce({ { 0, L"No" }, { 1, L"Yes" }, { 2, wxString{} } }, { 0, 1, 2, 2 }) ==
+              ColumnImportType::DichotomousString);
+        }
+
+    SECTION("Entirely missing data is a string")
+        {
+        CHECK(deduce({}, { MD_CODE, MD_CODE }) == ColumnImportType::String);
+        CHECK(deduce({ { MD_CODE, wxString{} } }, { MD_CODE, MD_CODE }) ==
+              ColumnImportType::String);
+        }
+
+    SECTION("Empty column is a string") { CHECK(deduce({}, {}) == ColumnImportType::String); }
+    }
+
+TEST_CASE("BuildColumnPreviewInfo", "[data][columninfo]")
+    {
+    Dataset ds;
+    ds.GetIdColumn().SetName(L"Student");
+    ds.AddContinuousColumn(L"Score");
+    ds.AddCategoricalColumn(L"Major", { { 0, L"Art" }, { 1, L"Math" }, { 2, L"History" } });
+    ds.AddCategoricalColumn(L"Status");
+    ds.AddDateColumn(L"Enrolled");
+
+    const wxDateTime enrolled{ 1, wxDateTime::Sep, 2025 };
+    ds.AddRow(RowInfo().Id(L"Emma").Continuous({ 88 }).Categoricals({ 0, 1 }).Dates({ enrolled }));
+    ds.AddRow(RowInfo().Id(L"Luna").Continuous({ 92 }).Categoricals({ 1, 0 }).Dates({ enrolled }));
+    ds.AddRow(RowInfo().Id(L"Salem").Continuous({ 75 }).Categoricals({ 2, 1 }).Dates({ enrolled }));
+
+    const auto checkColumn =
+        [](const Dataset::ColumnPreview& col, const wxString& name, const ColumnImportType type)
+    {
+        CHECK(col.m_name == name);
+        CHECK(col.m_type == type);
+        CHECK(col.m_currencySymbol.empty());
+    };
+
+    SECTION("Without the ID column")
+        {
+        const auto info = ds.BuildColumnPreviewInfo(false);
+        REQUIRE(info.size() == 4);
+        checkColumn(info[0], L"Score", ColumnImportType::Numeric);
+        checkColumn(info[1], L"Major", ColumnImportType::String);
+        checkColumn(info[2], L"Status", ColumnImportType::DichotomousDiscrete);
+        checkColumn(info[3], L"Enrolled", ColumnImportType::Date);
+        }
+
+    SECTION("With the ID column")
+        {
+        const auto info = ds.BuildColumnPreviewInfo(true);
+        REQUIRE(info.size() == 5);
+        checkColumn(info[0], L"Student", ColumnImportType::String);
+        checkColumn(info[1], L"Score", ColumnImportType::Numeric);
+        checkColumn(info[2], L"Major", ColumnImportType::String);
+        checkColumn(info[3], L"Status", ColumnImportType::DichotomousDiscrete);
+        checkColumn(info[4], L"Enrolled", ColumnImportType::Date);
+        }
+
+    SECTION("ID column without data is left out")
+        {
+        Dataset noIds;
+        noIds.GetIdColumn().SetName(L"Student");
+        noIds.AddContinuousColumn(L"Score");
+        noIds.AddRow(RowInfo().Continuous({ 88 }));
+        const auto info = noIds.BuildColumnPreviewInfo(true);
+        REQUIRE(info.size() == 1);
+        checkColumn(info[0], L"Score", ColumnImportType::Numeric);
+        }
+    }
+
 TEST_CASE("Import CSV with empty categorical cells as MD", "[data][md]")
     {
     // write a temp CSV: a string column with some empty cells

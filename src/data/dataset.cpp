@@ -1285,6 +1285,64 @@ namespace Wisteria::Data
         }
 
     //----------------------------------------------
+    ColumnImportType ColumnWithStringTable::DeduceImportType() const
+        {
+        // a column without labels holds integer codes (i.e., discrete)
+        const bool isDiscrete{ !HasValidStringTableEntries() };
+        const auto mdCode = FindMissingDataCode();
+        std::set<GroupIdType> distinctCodes;
+        for (const auto& code : GetValues())
+            {
+            if (code == MISSING_DATA_CODE || (mdCode.has_value() && code == mdCode.value()))
+                {
+                continue;
+                }
+            distinctCodes.insert(code);
+            if (distinctCodes.size() > 2)
+                {
+                break;
+                }
+            }
+        // entirely missing data is treated as text, the same as on import
+        if (distinctCodes.empty())
+            {
+            return ColumnImportType::String;
+            }
+        const bool isDichotomous{ distinctCodes.size() == 2 };
+        if (isDiscrete)
+            {
+            return isDichotomous ? ColumnImportType::DichotomousDiscrete :
+                                   ColumnImportType::Discrete;
+            }
+        return isDichotomous ? ColumnImportType::DichotomousString : ColumnImportType::String;
+        }
+
+    //----------------------------------------------
+    Dataset::ColumnPreviewInfo Dataset::BuildColumnPreviewInfo(const bool includeIdColumn) const
+        {
+        ColumnPreviewInfo info;
+
+        if (includeIdColumn && HasValidIdData())
+            {
+            info.emplace_back(GetIdColumn().GetName(), ColumnImportType::String, wxString{});
+            }
+        for (const auto& col : GetContinuousColumns())
+            {
+            info.emplace_back(col.GetName(), ColumnImportType::Numeric, wxString{});
+            }
+        for (const auto& col : GetCategoricalColumns())
+            {
+            info.emplace_back(col.GetName(), col.DeduceImportType(), wxString{});
+            }
+        for (const auto& col : GetDateColumns())
+            {
+            info.emplace_back(col.GetName(), ColumnImportType::Date, wxString{});
+            }
+
+        return info;
+        }
+
+    //----------------------------------------------
     Dataset::ColumnPreviewInfo
     Dataset::ReadColumnInfo(const wxString& filePath,
                             const ImportInfo& importInfo /*= ImportInfo{}*/,

@@ -230,7 +230,7 @@ namespace Wisteria::UI
             }
         if (columnInfo.empty())
             {
-            columnInfo = BuildColumnPreviewInfo(*dataset);
+            columnInfo = dataset->BuildColumnPreviewInfo(true);
             }
 
         // the selection is only kept once it's valid, so canceling leaves the previous one
@@ -397,33 +397,6 @@ namespace Wisteria::UI
         m_outputNameCtrl->SetValue((m_reportBuilder != nullptr) ?
                                        m_reportBuilder->GenerateUniqueDatasetName(baseName) :
                                        baseName);
-        }
-
-    //-------------------------------------------
-    Data::Dataset::ColumnPreviewInfo
-    PivotLongerDlg::BuildColumnPreviewInfo(const Data::Dataset& dataset) const
-        {
-        Data::Dataset::ColumnPreviewInfo info;
-
-        if (dataset.HasValidIdData())
-            {
-            info.emplace_back(dataset.GetIdColumn().GetName(),
-                              Data::Dataset::ColumnImportType::String, wxString{});
-            }
-        for (const auto& col : dataset.GetCategoricalColumns())
-            {
-            info.emplace_back(col.GetName(), Data::Dataset::ColumnImportType::String, wxString{});
-            }
-        for (const auto& col : dataset.GetDateColumns())
-            {
-            info.emplace_back(col.GetName(), Data::Dataset::ColumnImportType::Date, wxString{});
-            }
-        for (const auto& col : dataset.GetContinuousColumns())
-            {
-            info.emplace_back(col.GetName(), Data::Dataset::ColumnImportType::Numeric, wxString{});
-            }
-
-        return info;
         }
 
     //-------------------------------------------

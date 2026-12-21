@@ -326,7 +326,7 @@ namespace Wisteria::UI
             }
         if (columnInfo.empty())
             {
-            columnInfo = BuildColumnPreviewInfo(*dataset);
+            columnInfo = dataset->BuildColumnPreviewInfo(false);
             }
 
         using FID = Graphs::ChernoffFacesPlot::FeatureId;

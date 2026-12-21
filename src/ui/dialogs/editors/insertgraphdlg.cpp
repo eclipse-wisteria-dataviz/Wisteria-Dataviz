@@ -2206,28 +2206,6 @@ namespace Wisteria::UI
         }
 
     //-------------------------------------------
-    Data::Dataset::ColumnPreviewInfo
-    InsertGraphDlg::BuildColumnPreviewInfo(const Data::Dataset& dataset)
-        {
-        Data::Dataset::ColumnPreviewInfo info;
-
-        for (const auto& col : dataset.GetContinuousColumns())
-            {
-            info.emplace_back(col.GetName(), Data::Dataset::ColumnImportType::Numeric, wxString{});
-            }
-        for (const auto& col : dataset.GetCategoricalColumns())
-            {
-            info.emplace_back(col.GetName(), Data::Dataset::ColumnImportType::String, wxString{});
-            }
-        for (const auto& col : dataset.GetDateColumns())
-            {
-            info.emplace_back(col.GetName(), Data::Dataset::ColumnImportType::Date, wxString{});
-            }
-
-        return info;
-        }
-
-    //-------------------------------------------
     wxChoice* InsertGraphDlg::CreateDatasetChoice(wxWindow* parent,
                                                   const bool includeAnalysisResults)
         {

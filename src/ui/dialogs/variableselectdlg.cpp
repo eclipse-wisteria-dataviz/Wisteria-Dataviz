@@ -507,14 +507,8 @@ namespace Wisteria::UI
 
                 const auto acceptsAll = [&selectedTypes](const VariableList& varList)
                 {
-                    return varList.m_acceptedTypes.empty() ||
-                           std::ranges::all_of(selectedTypes,
-                                               [&varList](const auto colType)
-                                               {
-                                                   return std::ranges::find(varList.m_acceptedTypes,
-                                                                            colType) !=
-                                                          varList.m_acceptedTypes.cend();
-                                               });
+                    return std::ranges::all_of(selectedTypes, [&varList](const auto colType)
+                                               { return IsTypeAccepted(varList, colType); });
                 };
 
                 auto targetList = std::ranges::find_if(
@@ -572,6 +566,31 @@ namespace Wisteria::UI
         }
 
     //-------------------------------------------------------------
+    bool VariableSelectDlg::IsTypeAccepted(const VariableList& varList,
+                                           const Data::Dataset::ColumnImportType colType)
+        {
+        const auto isListed = [&varList](const Data::Dataset::ColumnImportType type)
+        {
+            return std::ranges::find(varList.m_acceptedTypes, type) !=
+                   varList.m_acceptedTypes.cend();
+        };
+
+        if (varList.m_acceptedTypes.empty() || isListed(colType))
+            {
+            return true;
+            }
+        if (colType == Data::Dataset::ColumnImportType::DichotomousString)
+            {
+            return isListed(Data::Dataset::ColumnImportType::String);
+            }
+        if (colType == Data::Dataset::ColumnImportType::DichotomousDiscrete)
+            {
+            return isListed(Data::Dataset::ColumnImportType::Discrete);
+            }
+        return false;
+        }
+
+    //-------------------------------------------------------------
     bool VariableSelectDlg::Validate()
         {
         // make sure any variable lists set to required have something selected
@@ -603,8 +622,7 @@ namespace Wisteria::UI
                     {
                     continue;
                     }
-                if (std::ranges::find(varList.m_acceptedTypes, colIt->m_type) ==
-                    varList.m_acceptedTypes.cend())
+                if (!IsTypeAccepted(varList, colIt->m_type))
                     {
                     wxMessageBox(wxString::Format(_(L"'%s' is not a valid variable type for '%s'."),
                                                   varName, varList.m_label),

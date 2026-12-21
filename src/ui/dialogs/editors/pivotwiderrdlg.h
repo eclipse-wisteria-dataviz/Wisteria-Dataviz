@@ -133,8 +133,6 @@ namespace Wisteria::UI
             return L"NaN";
             }
 
-        Data::Dataset::ColumnPreviewInfo BuildColumnPreviewInfo(const Data::Dataset& dataset) const;
-
         const ReportBuilder* m_reportBuilder{ nullptr };
 
         wxChoice* m_datasetChoice{ nullptr };

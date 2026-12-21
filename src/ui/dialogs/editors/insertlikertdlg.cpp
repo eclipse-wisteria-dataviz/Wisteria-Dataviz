@@ -416,7 +416,7 @@ namespace Wisteria::UI
             }
         if (columnInfo.empty())
             {
-            columnInfo = BuildColumnPreviewInfo(*dataset);
+            columnInfo = dataset->BuildColumnPreviewInfo(false);
             }
 
         // expand constants in the defaults so the selection dialog can match them

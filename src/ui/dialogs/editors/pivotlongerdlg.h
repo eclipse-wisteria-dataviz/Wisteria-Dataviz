@@ -125,7 +125,6 @@ namespace Wisteria::UI
         void UpdateColumnLabels();
         void UpdatePreview();
         void SetDefaultOutputName();
-        Data::Dataset::ColumnPreviewInfo BuildColumnPreviewInfo(const Data::Dataset& dataset) const;
 
         /// @returns The default name for the grouping column created by pivot longer.
         [[nodiscard]]

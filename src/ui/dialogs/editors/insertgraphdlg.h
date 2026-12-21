@@ -370,13 +370,6 @@ namespace Wisteria::UI
         [[nodiscard]]
         bool ValidateGraphId();
 
-        /// @brief Builds column information for the variable selection dialog from a dataset.
-        /// @param dataset The dataset to read the columns from.
-        /// @returns The name and (generic) import type of every column in @p dataset.
-        [[nodiscard]]
-        static Data::Dataset::ColumnPreviewInfo
-        BuildColumnPreviewInfo(const Data::Dataset& dataset);
-
         /** @brief Creates and adds the "General" sidebar page.
             @details This page contains controls common to all Graph2D types:
                 title, subtitle, caption, background color, and background image.

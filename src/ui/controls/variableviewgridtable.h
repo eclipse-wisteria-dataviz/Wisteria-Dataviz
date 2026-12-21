@@ -281,15 +281,12 @@ namespace Wisteria::UI
                         {
                         break;
                         }
-                    // integer-coded columns either came from the file that way,
-                    // or (without import info) have no labels in their string table
-                    const bool isNumeric{
-                        (preview != nullptr) ?
-                            (preview->m_type == Data::Dataset::ColumnImportType::Discrete ||
-                             preview->m_type ==
-                                 Data::Dataset::ColumnImportType::DichotomousDiscrete) :
-                            !catCol->HasValidStringTableEntries()
-                    };
+                    // without import info, the type is deduced from the column's data
+                    const auto importType{ (preview != nullptr) ? preview->m_type :
+                                                                  catCol->DeduceImportType() };
+                    const bool isNumeric{ importType == Data::ColumnImportType::Discrete ||
+                                          importType ==
+                                              Data::ColumnImportType::DichotomousDiscrete };
                     varRow.m_type = isNumeric ? _(L"Numeric") : _(L"String");
                     varRow.m_label = FormatValueLabels(*catCol, false);
                     if (const auto valuesText = FormatValueLabels(*catCol, true);

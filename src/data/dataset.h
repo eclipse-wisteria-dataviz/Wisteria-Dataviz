@@ -66,6 +66,20 @@ namespace Wisteria::Data
     /// @brief Value used in either an ID or categorical column.
     using CategoricalOrIdDataType = std::variant<wxString, GroupIdType>;
 
+    /// @brief Description of a column's deduced type when previewing.
+    /// @details This is used by Dataset::ReadColumnInfo().
+    enum class ColumnImportType
+        {
+        String,             /*!< %Column is text.*/
+        Discrete,           /*!< %Column is integral (small range, representing codes).*/
+        Numeric,            /*!< %Column is floating point or wide range of integers.*/
+        Date,               /*!< %Column is a date.*/
+        DichotomousString,  /*!< %Column is text with exactly two distinct values.
+                                 Only deduced when all rows are scanned.*/
+        DichotomousDiscrete /*!< %Column is integral with exactly two distinct values.
+                                 Only deduced when all rows are scanned.*/
+        };
+
     /// @brief Helper functor to compare wxStrings case insensitively.
     /// @details This is useful as a predicate for maps and sets.
     class wxStringLessNoCase
@@ -550,6 +564,11 @@ namespace Wisteria::Data
 
         /// @brief Removes string-table entries whose IDs do not appear in the data.
         void RemoveUnusedStringTableEntries();
+
+        /// @brief Deduces the column's import type from its data.
+        /// @returns Discrete or string, and dichotomous if it has exactly two values.
+        [[nodiscard]]
+        ColumnImportType DeduceImportType() const;
 
       private:
         /// @brief Combines duplicate values in the string table and recodes
@@ -1170,18 +1189,7 @@ namespace Wisteria::Data
 
       public:
         /// @brief Description of a column's deduced type when previewing.
-        /// @details This is used by ReadColumnInfo().
-        enum class ColumnImportType
-            {
-            String,             /*!< %Column is text.*/
-            Discrete,           /*!< %Column is integral (small range, representing codes).*/
-            Numeric,            /*!< %Column is floating point or wide range of integers.*/
-            Date,               /*!< %Column is a date.*/
-            DichotomousString,  /*!< %Column is text with exactly two distinct values.
-                                     Only deduced when all rows are scanned.*/
-            DichotomousDiscrete /*!< %Column is integral with exactly two distinct values.
-                                     Only deduced when all rows are scanned.*/
-            };
+        using ColumnImportType = Data::ColumnImportType;
 
         /// @brief Preview information for a single column.
         /// @details Includes the column name, deduced data type, and an optional
@@ -1836,6 +1844,11 @@ namespace Wisteria::Data
             @sa ReadColumnInfo(), ImportCSV(), ImportTSV().*/
         [[nodiscard]]
         static ImportInfo ImportInfoFromPreview(const ColumnPreviewInfo& previewInfo);
+        /// @brief Builds column information from the dataset's columns.
+        /// @param includeIdColumn @c true to include the ID column (as a string column).
+        /// @returns The name and deduced import type of each column.
+        [[nodiscard]]
+        ColumnPreviewInfo BuildColumnPreviewInfo(bool includeIdColumn) const;
         /** @brief Imports a text file into the dataset.
             @param filePath The path to the data file.
             @param info The definition for which columns to import and how to map them.\n

@@ -521,7 +521,7 @@ namespace Wisteria::UI
             }
         if (columnInfo.empty())
             {
-            columnInfo = BuildColumnPreviewInfo(*dataset);
+            columnInfo = dataset->BuildColumnPreviewInfo(false);
             }
 
         const auto parameters = GetParameters();

@@ -166,6 +166,14 @@ namespace Wisteria::UI
             std::vector<Data::Dataset::ColumnImportType> m_acceptedTypes;
             };
 
+        /// @returns @c true if @p varList accepts columns of type @p colType.
+        ///     A dichotomous type is also accepted where its general type is.
+        /// @param varList The variable list to check.
+        /// @param colType The column type to check.
+        [[nodiscard]]
+        static bool IsTypeAccepted(const VariableList& varList,
+                                   Data::Dataset::ColumnImportType colType);
+
         bool Validate() final;
         void CreateControls(const std::vector<VariableListInfo>& varInfo);
         /// @brief Moves the selected variables in one list to another.

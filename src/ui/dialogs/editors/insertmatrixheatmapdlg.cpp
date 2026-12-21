@@ -278,7 +278,7 @@ namespace Wisteria::UI
             }
         if (columnInfo.empty())
             {
-            columnInfo = BuildColumnPreviewInfo(*dataset);
+            columnInfo = dataset->BuildColumnPreviewInfo(false);
             }
 
         // expand any constant placeholders so the variable selection list

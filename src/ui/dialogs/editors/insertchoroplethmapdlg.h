@@ -230,13 +230,6 @@ namespace Wisteria::UI
 
         void UpdateVariableLabels();
 
-        /// @brief Builds column preview info (name + type) for a project dataset,
-        ///     so it can drive a VariableSelectDlg.
-        /// @param dataset The dataset to describe.
-        /// @returns The preview info, ID column first, then continuous and categorical.
-        [[nodiscard]]
-        Data::Dataset::ColumnPreviewInfo BuildColumnPreviewInfo(const Data::Dataset& dataset) const;
-
         void OnKMLFileChanged();
 
         /// @brief Fills the region-key-field dropdown with the attribute fields

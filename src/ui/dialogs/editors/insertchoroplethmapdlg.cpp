@@ -373,7 +373,7 @@ namespace Wisteria::UI
         { return name.empty() ? std::vector<wxString>{} : std::vector<wxString>{ name }; };
 
         const auto parameters = GetParameters();
-        VariableSelectDlg selectDlg(this, BuildColumnPreviewInfo(*dataset),
+        VariableSelectDlg selectDlg(this, dataset->BuildColumnPreviewInfo(true),
                                     { MakeVariableList(parameters[0], asDefault(m_keyColumn)),
                                       MakeVariableList(parameters[1], asDefault(m_valueColumn)),
                                       MakeVariableList(parameters[2], asDefault(m_categoryColumn)),
@@ -449,31 +449,6 @@ namespace Wisteria::UI
             GetSideBarBook()->GetCurrentPage()->Layout();
             GetSideBarBook()->GetCurrentPage()->Refresh();
             }
-        }
-
-    //-------------------------------------------
-    Data::Dataset::ColumnPreviewInfo
-    InsertChoroplethMapDlg::BuildColumnPreviewInfo(const Data::Dataset& dataset) const
-        {
-        Data::Dataset::ColumnPreviewInfo info;
-
-        if (!dataset.GetIdColumn().GetName().empty())
-            {
-            info.emplace_back(dataset.GetIdColumn().GetName(),
-                              Data::Dataset::ColumnImportType::String, wxString{});
-            }
-        for (const auto& column : dataset.GetContinuousColumns())
-            {
-            info.emplace_back(column.GetName(), Data::Dataset::ColumnImportType::Numeric,
-                              wxString{});
-            }
-        for (const auto& column : dataset.GetCategoricalColumns())
-            {
-            info.emplace_back(column.GetName(), Data::Dataset::ColumnImportType::String,
-                              wxString{});
-            }
-
-        return info;
         }
 
     //-------------------------------------------
