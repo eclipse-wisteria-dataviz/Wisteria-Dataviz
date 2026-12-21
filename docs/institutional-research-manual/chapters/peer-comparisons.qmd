@@ -9,6 +9,39 @@ source('../R/appdown.r')
 
 ## Choosing Peers and Variables {#sec-peers-variables}
 
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **peer_institutions** from the **Institutional research** submenu.
+
+The dataset has one row for *Miskatonic University* and each of its eight peers, with IPEDS-style measures such as retention, graduation, and net price.
+
+On the **Import Dataset** dialog, select **Institution** as the **ID column** and click `r keys("OK")`.
+
 ## Assigning Features {#sec-peers-features}
 
+Click `r menu(c("Graphs", "2D Graphs", "Statistical"))` and select **Chernoff Faces Plot**.
+Select **peer_institutions** as the **Dataset** and click `r keys("Select...")`.
+Select the following and click `r keys("OK")`:
+
+- **Face width**: **Total Enrollment**
+- **Eye size**: **First-Year Retention Rate**
+- **Mouth curvature**: **Six-Year Graduation Rate**
+- **Eyebrow slant**: **Average Net Price**
+- **Nose size**: **Student-Faculty Ratio**
+- **Face color**: **Percent Pell**
+- **Ear size**: **Percent First-Generation**
+
+Under **Appearance**, check **Show labels (from ID column)**.
+On the **Legend** page, check **Use enhanced legend**.
+Click `r keys("OK")`.
+
 ## Reading the Faces {#sec-peers-reading}
+
+Each face is an institution, labeled beneath it.
+Each feature is scaled from the lowest to the highest value among the nine institutions.
+
+*Hearst College* has the largest eyes and widest smile, from the highest retention (91%) and graduation (84%) rates.
+Its eyebrows angle up the most, because it also has the highest net price.
+*Hudson University* has the widest face, as the largest institution.
+*Faber College* has the most saturated face and largest ears, from the highest percentages of Pell and first-generation students.
+*Huxley College* has the narrowest face and deepest frown.
+
+*Miskatonic University* is in the middle on most features, and resembles *Barden University* and *Whitmore College*.
