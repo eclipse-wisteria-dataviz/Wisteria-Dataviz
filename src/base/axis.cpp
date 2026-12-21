@@ -3099,8 +3099,9 @@ namespace Wisteria::GraphItems
     //--------------------------------------
     double Axis::CalcBestScalingToFitLabels(wxDC& dc)
         {
-        // no labels?
-        if (GetAxisPointsCount() == 0 || GetLabelDisplay() == AxisLabelDisplay::NoDisplay)
+        // no labels? (a hidden axis shouldn't shrink the labels of the other axes)
+        if (!IsShown() || GetAxisPointsCount() == 0 ||
+            GetLabelDisplay() == AxisLabelDisplay::NoDisplay)
             {
             return GetScaling();
             }
