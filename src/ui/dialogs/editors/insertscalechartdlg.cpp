@@ -511,7 +511,7 @@ namespace Wisteria::UI
             {
             m_scales[scaleSel].m_blocks.emplace_back(dlg.GetBlock());
             RefreshBlocksList();
-            RefreshScalesList();
+            m_scalesList->SetItem(scaleSel, 1, std::to_wstring(m_scales[scaleSel].m_blocks.size()));
             }
         }
 
@@ -547,7 +547,7 @@ namespace Wisteria::UI
         auto& blocks = m_scales[scaleSel].m_blocks;
         blocks.erase(blocks.begin() + blockSel);
         RefreshBlocksList();
-        RefreshScalesList();
+        m_scalesList->SetItem(scaleSel, 1, std::to_wstring(blocks.size()));
         if (!blocks.empty())
             {
             const long newSel = std::min(blockSel, static_cast<long>(blocks.size()) - 1);
