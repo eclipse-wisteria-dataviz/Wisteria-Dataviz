@@ -317,7 +317,8 @@ namespace Wisteria::UI
         auto* scalesBox = new wxStaticBoxSizer(wxVERTICAL, scalesPage, _(L"Scales"));
 
         m_scalesList = new wxListView(scalesBox->GetStaticBox(), wxID_ANY, wxDefaultPosition,
-                                      wxSize{ -1, FromDIP(80) }, wxLC_REPORT | wxLC_SINGLE_SEL);
+                                      wxSize{ -1, FromDIP(80) },
+                                      wxLC_REPORT | wxLC_SINGLE_SEL | wxLC_EDIT_LABELS);
         m_scalesList->InsertColumn(0, _(L"Header"), wxLIST_FORMAT_LEFT, FromDIP(200));
         m_scalesList->InsertColumn(1, _(L"Blocks"), wxLIST_FORMAT_LEFT, FromDIP(60));
         scalesBox->Add(m_scalesList, wxSizerFlags{ 1 }.Expand().Border());
@@ -374,6 +375,25 @@ namespace Wisteria::UI
         // bind events
         m_scalesList->Bind(wxEVT_LIST_ITEM_SELECTED,
                            [this]([[maybe_unused]] wxListEvent&) { OnScaleSelected(); });
+
+        // double-clicking a scale edits its header in place
+        m_scalesList->Bind(wxEVT_LIST_ITEM_ACTIVATED, [this](wxListEvent& event)
+                           { m_scalesList->EditLabel(event.GetIndex()); });
+        m_scalesList->Bind(wxEVT_LIST_END_LABEL_EDIT,
+                           [this](wxListEvent& event)
+                           {
+                               const long sel = event.GetIndex();
+                               if (event.IsEditCancelled() || sel < 0 ||
+                                   std::cmp_greater_equal(sel, m_scales.size()))
+                                   {
+                                   return;
+                                   }
+                               m_scales[sel].m_header = event.GetLabel();
+                               if (sel == GetSelectedScaleIndex())
+                                   {
+                                   m_scaleHeaderCtrl->ChangeValue(m_scales[sel].m_header);
+                                   }
+                           });
 
         m_scaleHeaderCtrl->Bind(wxEVT_TEXT,
                                 [this]([[maybe_unused]] wxCommandEvent&)
