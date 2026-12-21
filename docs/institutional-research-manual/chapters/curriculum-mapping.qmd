@@ -7,12 +7,60 @@ source('../R/appdown.r')
 
 # Curriculum Mapping {#sec-curriculum-mapping}
 
-## Outcomes, Courses, and Levels {#sec-curriculum-levels}
+## Creating the Map {#sec-curriculum-data}
 
-## Structuring the Data {#sec-curriculum-data}
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **curriculum_map** from the **Institutional research** submenu.
+Click `r keys("OK")` on the **Import Dataset** dialog to create the project.
+
+The dataset has one row for each course and outcome pair, with the level that the course addresses the outcome at:
+
+- *I* (*Introduced*): the course first presents the outcome.
+- *R* (*Reinforced*): the course builds on the outcome.
+- *M* (*Mastered*): students are expected to show proficiency in the outcome.
+
+An */A* after a level (e.g., *R/A*) means that the outcome is assessed in that course.
+
+Click `r menu(c("Graphs", "2D Graphs", "Education"))` and select **Curriculum Map**.
+Select **curriculum_map** as the **Dataset** and click `r keys("Select...")`.
+Select the following variables and click `r keys("OK")`:
+
+- **Course**: **Course**
+- **Outcome**: **Outcome**
+- **Level**: **Level**
+- **Course group**: **Year**
+- **Outcome group**: **Outcome Type**
+
+Keep **I, R, M** as the **Levels** and *A* as the **Assessed code**.
+Check **Show each outcome's highest level** and click `r keys("OK")`.
 
 ## Reading the Map {#sec-curriculum-reading}
 
+The courses run down the rows, grouped by year, and the outcomes run across the columns, grouped into program and general education outcomes.
+The dots mark where each outcome is assessed.
+
+The summary row shows that *Ethical Reasoning* and *Information Literacy* never reach *Mastered*, so both are outlined in red.
+Neither outcome is assessed in any course, so both also have a red ring.
+These are the gaps for the program to address.
+
 ## Sequencing {#sec-curriculum-sequencing}
 
+Select the map in the **Graphs** section of the sidebar and click `r menu(c("Home", "Editing", "Edit"))`.
+Check **Outline levels that are out of sequence** and click `r keys("OK")`.
+
+Two cells now have dashed red outlines:
+
+- *COM 330* introduces *Oral Communication* in Year 3, after it was reinforced in Years 1 and 2.
+- *COM 495* introduces *Information Literacy* in Year 4, after it was reinforced in Years 2 and 3.
+
+Either the levels were entered incorrectly or these courses repeat material that students have already covered.
+
 ## Outcome Totals and Showcasing {#sec-curriculum-showcasing}
+
+Edit the map again.
+Check **Show how many courses address each outcome** and **Show how many outcomes each course addresses**.
+
+Next, check **Showcase courses** and check **COM 495** in the list below it.
+Click `r keys("OK")`.
+
+The other courses are faded, which shows what the capstone course covers.
+The totals show that *Ethical Reasoning* and *Research Methods* are each addressed by only three courses, while *Oral Communication* and *Critical Thinking* are each addressed by five.
