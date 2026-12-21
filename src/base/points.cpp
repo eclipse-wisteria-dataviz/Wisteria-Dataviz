@@ -260,11 +260,13 @@ namespace Wisteria::GraphItems
                 }
             else
                 {
+                wxPen segmentPen{ GetPen() };
+                segmentPen.SetColour(GetMaybeGhostedColor(segmentPen.GetColour()));
                 for (size_t i = 0; i < m_points.size() - 1; ++i)
                     {
                     if (m_points[i].IsOk() && m_points[i + 1].IsOk())
                         {
-                        Lines lns(GetPen(), GetScaling());
+                        Lines lns(segmentPen, GetScaling());
                         lns.SetDPIScaleFactor(GetDPIScaleFactor());
                         lns.AddLine(m_points[i].GetAnchorPoint(), m_points[i + 1].GetAnchorPoint());
                         lns.SetLineStyle(GetLineStyle());
