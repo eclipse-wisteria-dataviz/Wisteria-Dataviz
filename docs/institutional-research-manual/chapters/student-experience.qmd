@@ -9,6 +9,35 @@ source('../R/appdown.r')
 
 ## Sense of Belonging {#sec-experience-belonging}
 
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **sense_of_belonging** from the **Institutional research** submenu.
+Click `r keys("OK")` on the **Import Dataset** dialog to create the project.
+
+The dataset has one row for each time a student rated their sense of belonging (**BELONG**), with the year of college it was rated in (**YEAR**).
+Ratings partway through a year are entered as fractions (e.g., 1.5 for the middle of the first year).
+
+Click `r menu(c("Graphs", "2D Graphs", "Social Sciences"))` and select **W-Curve Plot**.
+Select **sense_of_belonging** as the **Dataset** and click `r keys("Select...")`.
+Select the following and click `r keys("OK")`:
+
+- **Y (sentiment)**: **BELONG**
+- **X (time interval)**: **YEAR**
+- **Grouping**: **NAME**
+
+Enter *year* for the **Time interval label** and click `r keys("OK")`.
+
 ## The W-Curve Pattern {#sec-experience-wcurve}
 
+Each student is drawn as a line across their four years.
+Most students start with a strong sense of belonging, drop by the second year, and rise again in the third year.
+*Sharry* drops again in the fourth year, which completes the W shape.
+
+*Frank*'s line rises and falls several times during the first year before dropping to 2 at the start of the second year.
+*Tina* is the exception, starting low and climbing steadily to 5.25 in the fourth year.
+
 ## Showcasing Students {#sec-experience-showcasing}
+
+Select the plot in the **Graphs** section of the sidebar and click `r menu(c("Home", "Editing", "Edit"))`.
+Under **Showcasing**, add *Nancy* to **Showcase lines** and click `r keys("OK")`.
+
+The other students are faded, which makes *Nancy*'s path easier to follow.
+Her sense of belonging falls from 6 to 2 by the start of her second year, then recovers to 5 in her third and fourth years.
