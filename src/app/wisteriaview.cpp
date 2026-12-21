@@ -4412,6 +4412,7 @@ wxString WisteriaView::GetGraphDisplayName(const Wisteria::Canvas& canvas) const
     };
 
     wxString title;
+    wxString typeName;
     const auto [rowCount, colCount] = canvas.GetFixedObjectsGridSize();
     for (size_t row = 0; row < rowCount && title.empty(); ++row)
         {
@@ -4434,11 +4435,32 @@ wxString WisteriaView::GetGraphDisplayName(const Wisteria::Canvas& canvas) const
                 title = graph->GetTitle().GetText();
                 title.Replace(L"\n", L" ");
                 title.Trim(true).Trim(false);
+                if (typeName.empty())
+                    {
+                    const auto& graphTypes = GetFilterableGraphTypes();
+                    const auto graphType =
+                        std::ranges::find_if(graphTypes, [graph](const auto& type)
+                                             { return graph->GetClassInfo() == type.m_classInfo; });
+                    if (graphType != graphTypes.cend())
+                        {
+                        typeName = graphType->m_label;
+                        }
+                    else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::Table)))
+                        {
+                        typeName = _(L"Table");
+                        }
+                    }
                 }
             }
         }
 
-    // a graph without a title gets the first unused "Graph N"
+    // a graph without a title is named after its type
+    if (title.empty())
+        {
+        title = typeName;
+        }
+
+    // a graph of an unknown type without a title gets the first unused "Graph N"
     if (title.empty())
         {
         for (size_t graphNumber = 1;; ++graphNumber)
