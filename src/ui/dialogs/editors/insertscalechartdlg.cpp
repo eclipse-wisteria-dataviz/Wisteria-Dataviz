@@ -346,6 +346,14 @@ namespace Wisteria::UI
         // blocks list + buttons
         auto* blocksBox = new wxStaticBoxSizer(wxVERTICAL, scalesPage, _(L"Blocks"));
 
+        blocksBox->Add(
+            new wxStaticText(blocksBox->GetStaticBox(), wxID_ANY,
+                             _(L"The first block starts at 0, and each block after it starts "
+                               L"one past where the block above it in the list ends.\n"
+                               L"For example, a first block with a length of 59 covers 0–59, "
+                               L"and the next block starts at 60.")),
+            wxSizerFlags{}.Border());
+
         m_blocksList = new wxListView(blocksBox->GetStaticBox(), wxID_ANY, wxDefaultPosition,
                                       wxSize{ -1, FromDIP(150) }, wxLC_REPORT | wxLC_SINGLE_SEL);
         m_blocksList->InsertColumn(0, _(L"Label"), wxLIST_FORMAT_LEFT, FromDIP(120));
