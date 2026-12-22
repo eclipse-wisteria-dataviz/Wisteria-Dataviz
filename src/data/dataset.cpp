@@ -164,8 +164,8 @@ namespace Wisteria::Data
                     .ToUTF8());
             }
 
-        // backup the source labels, as the source and target may be the same column
-        const auto& srcStringTable = srcVar->GetStringTable();
+        // backup a copy of the source labels, as the source and target may be the same column
+        const auto srcStringTable = srcVar->GetStringTable();
 
         // prep target string table
         targetVar->GetStringTable().clear();

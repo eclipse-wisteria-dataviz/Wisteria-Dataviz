@@ -429,13 +429,15 @@ TEST_CASE("GetNextKey starts at 0 for empty tables", "[data][md]")
     const ColumnWithStringTable::StringTableType st{ { 0, L"A" }, { 1, L"B" } };
     CHECK(ColumnWithStringTable::GetNextKey(st) == 2);
 
-    // even with MISSING_DATA_CODE in the table
+    // MISSING_DATA_CODE is ignored
     const ColumnWithStringTable::StringTableType stWithMd{
         { 0, L"A" }, { ColumnWithStringTable::MISSING_DATA_CODE, wxString{} }
     };
-    // next key would overflow, but GetNextKey just returns max + 1
-    CHECK(ColumnWithStringTable::GetNextKey(stWithMd) ==
-          ColumnWithStringTable::MISSING_DATA_CODE + 1);
+    CHECK(ColumnWithStringTable::GetNextKey(stWithMd) == 1);
+
+    const ColumnWithStringTable::StringTableType onlyMd{ { ColumnWithStringTable::MISSING_DATA_CODE,
+                                                           wxString{} } };
+    CHECK(ColumnWithStringTable::GetNextKey(onlyMd) == 0);
     }
 
 TEST_CASE("HasValidStringTableEntries", "[data][md]")
@@ -761,6 +763,137 @@ TEST_CASE("Import CSV with empty categorical cells as MD", "[data][md]")
         }
 
     wxRemoveFile(tempPath);
+    }
+
+TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
+    {
+    Dataset ds;
+    ds.AddCategoricalColumn(L"Class",
+                            ColumnWithStringTable::StringTableType{
+                                { 0, L"Freshman" },
+                                { 1, L"Sophomore" },
+                                { 2, L"Junior" },
+                                { 3, L"Senior" },
+                                { ColumnWithStringTable::MISSING_DATA_CODE, wxString{} } });
+    for (const GroupIdType classId : { GroupIdType{ 0 }, GroupIdType{ 1 }, GroupIdType{ 2 },
+                                       GroupIdType{ 3 }, ColumnWithStringTable::MISSING_DATA_CODE })
+        {
+        ds.AddRow(RowInfo().Categoricals({ classId }));
+        }
+
+    const auto makeRule = [](const wxString& pattern, const wxString& replacement)
+    { return std::make_pair(std::make_shared<wxRegEx>(pattern), replacement); };
+
+    const auto getLabels = [&ds](const wxString& columnName)
+    {
+        const auto col = ds.GetCategoricalColumn(columnName);
+        REQUIRE(col != ds.GetCategoricalColumns().cend());
+        std::vector<wxString> labels;
+        for (size_t i = 0; i < ds.GetRowCount(); ++i)
+            {
+            labels.push_back(col->GetValueAsLabel(i));
+            }
+        return labels;
+    };
+
+    const std::vector<wxString> originalLabels{ L"Freshman", L"Sophomore", L"Junior", L"Senior",
+                                                wxString{} };
+
+    SECTION("Different replacements get different labels")
+        {
+        ds.MutateCategoricalColumn(L"Class", L"Code",
+                                   { makeRule(L"^Freshman$", L"FR"),
+                                     makeRule(L"^Sophomore$", L"SO"), makeRule(L"^Junior$", L"JR"),
+                                     makeRule(L"^Senior$", L"SR") });
+        CHECK(getLabels(L"Code") ==
+              std::vector<wxString>{ L"FR", L"SO", L"JR", L"SR", wxString{} });
+        // the source is unchanged
+        CHECK(getLabels(L"Class") == originalLabels);
+
+        // IDs follow the order of the rules
+        const auto col = ds.GetCategoricalColumn(L"Code");
+        CHECK(col->GetIDFromLabel(L"FR") < col->GetIDFromLabel(L"SO"));
+        CHECK(col->GetIDFromLabel(L"SO") < col->GetIDFromLabel(L"JR"));
+        CHECK(col->GetIDFromLabel(L"JR") < col->GetIDFromLabel(L"SR"));
+        }
+
+    SECTION("First matching pattern is used")
+        {
+        ds.MutateCategoricalColumn(L"Class", L"Level",
+                                   { makeRule(L"^Freshman$", L"New"), makeRule(L".+", L"Other") });
+        CHECK(getLabels(L"Level") ==
+              std::vector<wxString>{ L"New", L"Other", L"Other", L"Other", wxString{} });
+        }
+
+    SECTION("Patterns can share a replacement")
+        {
+        ds.MutateCategoricalColumn(
+            L"Class", L"Division",
+            { makeRule(L"^Freshman$", L"Lower"), makeRule(L"^Sophomore$", L"Lower"),
+              makeRule(L"^Junior$", L"Upper"), makeRule(L"^Senior$", L"Upper") });
+        CHECK(getLabels(L"Division") ==
+              std::vector<wxString>{ L"Lower", L"Lower", L"Upper", L"Upper", wxString{} });
+        // two labels and missing data
+        CHECK(ds.GetCategoricalColumn(L"Division")->GetStringTable().size() == 3);
+        }
+
+    SECTION("Shared replacements ignore case and use the first spelling")
+        {
+        ds.MutateCategoricalColumn(
+            L"Class", L"Division",
+            { makeRule(L"^Freshman$", L"Lower"), makeRule(L"^Sophomore$", L"LOWER") });
+        const auto labels = getLabels(L"Division");
+        CHECK(labels[0] == L"Lower");
+        CHECK(labels[1] == L"Lower");
+        CHECK(ds.GetCategoricalColumn(L"Division")->GetStringTable().size() == 2);
+        }
+
+    SECTION("Unmatched values are missing data")
+        {
+        ds.MutateCategoricalColumn(L"Class", L"Level", { makeRule(L"^Freshman$", L"New") });
+        const auto col = ds.GetCategoricalColumn(L"Level");
+        CHECK(col->GetValueAsLabel(0) == L"New");
+        for (size_t i = 1; i < ds.GetRowCount(); ++i)
+            {
+            CHECK(col->GetValue(i) == ColumnWithStringTable::MISSING_DATA_CODE);
+            }
+        }
+
+    SECTION("Missing data can be given a label")
+        {
+        ds.MutateCategoricalColumn(L"Class", L"Status",
+                                   { makeRule(L"^$", L"Unknown"), makeRule(L".+", L"Known") });
+        CHECK(getLabels(L"Status") ==
+              std::vector<wxString>{ L"Known", L"Known", L"Known", L"Known", L"Unknown" });
+        }
+
+    SECTION("Source and target can be the same column")
+        {
+        ds.MutateCategoricalColumn(
+            L"Class", L"Class",
+            { makeRule(L"^(Freshman|Sophomore)$", L"Lower"), makeRule(L"^Junior$", L"Upper") });
+        CHECK(ds.GetCategoricalColumns().size() == 1);
+        CHECK(getLabels(L"Class") ==
+              std::vector<wxString>{ L"Lower", L"Lower", L"Upper", wxString{}, wxString{} });
+        }
+
+    SECTION("Blank replacement is missing data")
+        {
+        ds.MutateCategoricalColumn(
+            L"Class", L"Level", { makeRule(L"^Senior$", wxString{}), makeRule(L".+", L"Current") });
+        const auto col = ds.GetCategoricalColumn(L"Level");
+        CHECK(col->GetValueAsLabel(0) == L"Current");
+        CHECK(col->GetValue(3) == ColumnWithStringTable::MISSING_DATA_CODE);
+        // missing data is only in the string table once
+        CHECK(col->GetStringTable().size() == 2);
+        }
+
+    SECTION("Unknown source column and empty rules throw")
+        {
+        CHECK_THROWS(
+            ds.MutateCategoricalColumn(L"Invalid", L"Level", { makeRule(L".+", L"Other") }));
+        CHECK_THROWS(ds.MutateCategoricalColumn(L"Class", L"Level", RegExMap{}));
+        }
     }
 
 SCENARIO("Add categorical variables", "[data]")
