@@ -1771,7 +1771,8 @@ namespace Wisteria::Data
             @param targetColumnName The target column to alter (or create).
             @param replacementMap The map of regular expressions to match against the source column
                 and their respective values to apply to the target column upon a match.\n
-                If no matches are found, then the target value will be missing data.*/
+                If no matches are found, then the target value will be missing data.
+                If the source and target are the same column, then the value is kept instead.*/
         void MutateCategoricalColumn(const wxString& srcColumnName,
                                      const wxString& targetColumnName,
                                      const RegExMap& replacementMap);

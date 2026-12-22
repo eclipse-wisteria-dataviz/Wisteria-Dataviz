@@ -873,8 +873,39 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
             L"Class", L"Class",
             { makeRule(L"^(Freshman|Sophomore)$", L"Lower"), makeRule(L"^Junior$", L"Upper") });
         CHECK(ds.GetCategoricalColumns().size() == 1);
+        // "Senior" doesn't match any patterns, so it is kept
         CHECK(getLabels(L"Class") ==
-              std::vector<wxString>{ L"Lower", L"Lower", L"Upper", wxString{}, wxString{} });
+              std::vector<wxString>{ L"Lower", L"Lower", L"Upper", L"Senior", wxString{} });
+        }
+
+    SECTION("Same column keeps the order of unmatched labels")
+        {
+        ds.MutateCategoricalColumn(L"Class", L"Class", { makeRule(L"^Freshman$", L"New") });
+        CHECK(getLabels(L"Class") ==
+              std::vector<wxString>{ L"New", L"Sophomore", L"Junior", L"Senior", wxString{} });
+
+        const auto col = ds.GetCategoricalColumn(L"Class");
+        CHECK(col->GetIDFromLabel(L"Sophomore") < col->GetIDFromLabel(L"Junior"));
+        CHECK(col->GetIDFromLabel(L"Junior") < col->GetIDFromLabel(L"Senior"));
+        // unmatched missing data is still missing data
+        CHECK(col->GetValue(4) == ColumnWithStringTable::MISSING_DATA_CODE);
+        }
+
+    SECTION("Same column can recode into an unmatched label")
+        {
+        ds.MutateCategoricalColumn(L"Class", L"Class", { makeRule(L"^Junior$", L"Senior") });
+        CHECK(getLabels(L"Class") ==
+              std::vector<wxString>{ L"Freshman", L"Sophomore", L"Senior", L"Senior", wxString{} });
+        // three labels and missing data
+        CHECK(ds.GetCategoricalColumn(L"Class")->GetStringTable().size() == 4);
+        }
+
+    SECTION("Same column can blank out all other values")
+        {
+        ds.MutateCategoricalColumn(
+            L"Class", L"Class", { makeRule(L"^Senior$", L"Senior"), makeRule(L".+", wxString{}) });
+        CHECK(getLabels(L"Class") ==
+              std::vector<wxString>{ wxString{}, wxString{}, wxString{}, L"Senior", wxString{} });
         }
 
     SECTION("Blank replacement is missing data")

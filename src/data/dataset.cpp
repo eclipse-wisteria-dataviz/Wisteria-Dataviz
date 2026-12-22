@@ -175,14 +175,35 @@ namespace Wisteria::Data
         std::map<wxString, GroupIdType, wxStringLessNoCase> idMap{
             { wxString{}, ColumnWithStringTable::MISSING_DATA_CODE }
         };
-        for (const auto& reg : replacementMap)
-            {
-            // patterns with the same replacement share an ID
-            if (!idMap.contains(reg.second))
+        const auto addLabel = [&targetVar, &idMap](const wxString& label)
+        {
+            // the same label shares an ID
+            if (!idMap.contains(label))
                 {
                 const auto nextId{ targetVar->GetNextKey() };
-                targetVar->GetStringTable().insert(std::make_pair(nextId, reg.second));
-                idMap.insert(std::make_pair(reg.second, nextId));
+                targetVar->GetStringTable().insert(std::make_pair(nextId, label));
+                idMap.insert(std::make_pair(label, nextId));
+                }
+        };
+        for (const auto& reg : replacementMap)
+            {
+            addLabel(reg.second);
+            }
+
+        // if editing a column in place, then keep its unmatched labels (in their original order)
+        const bool keepUnmatched{ targetVar == srcVar };
+        if (keepUnmatched)
+            {
+            const std::set<GroupIdType> srcIds(srcVar->GetValues().cbegin(),
+                                               srcVar->GetValues().cend());
+            for (const auto srcId : srcIds)
+                {
+                const auto srcLabel = ColumnWithStringTable::GetLabelFromID(srcStringTable, srcId);
+                if (std::ranges::none_of(replacementMap, [&srcLabel](const auto& reg)
+                                         { return reg.first->Matches(srcLabel); }))
+                    {
+                    addLabel(srcLabel);
+                    }
                 }
             }
 
@@ -219,7 +240,8 @@ namespace Wisteria::Data
                 }
             if (!foundMatch)
                 {
-                targetVar->SetValue(i, ColumnWithStringTable::MISSING_DATA_CODE);
+                targetVar->SetValue(i, keepUnmatched ? idMap.at(currentSrcLabel) :
+                                                       ColumnWithStringTable::MISSING_DATA_CODE);
                 }
             }
         }
