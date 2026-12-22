@@ -287,6 +287,11 @@ namespace Wisteria::Data
 
         for (auto& strEntry : GetStringTable())
             {
+            // missing data stays missing
+            if (strEntry.second.empty())
+                {
+                continue;
+                }
             if (const auto foundPos =
                     std::ranges::find_if(labelsToKeep, [&strEntry](const auto& labelToKeep)
                                          { return strEntry.second.CmpNoCase(labelToKeep) == 0; });
@@ -331,11 +336,12 @@ namespace Wisteria::Data
                 // cppcheck-suppress assertWithSideEffect
                 wxASSERT_MSG(foundPos != GetStringTable().cend(),
                              L"Unable to find key in string table!");
-                if (foundPos != GetStringTable().cend())
+                // missing data stays missing
+                if (foundPos != GetStringTable().cend() && !foundPos->second.empty())
                     {
                     foundPos->second = otherLabel;
+                    recodingNeeded = true;
                     }
-                recodingNeeded = true;
                 }
             }
         if (recodingNeeded)

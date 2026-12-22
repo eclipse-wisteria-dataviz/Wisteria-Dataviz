@@ -139,12 +139,14 @@ These are performed in the following order:
   - `"replacement"`: The replacement text.
     Note that capture groups are supported.
 - `"collapse-min"`: collapses strings which appear fewer than a minimum number of times.
+    Missing data is not collapsed.
     This is an array of specifications which contain the following:
     - `"column"`: The categorical column to collapse.
     - `"min"`: The minimum number of times a string must appear in the column to remain in the string table.
     - `"other-label"`: The label to use for the new category where low-frequency values are lumped into.
       Default is `"Other"`.
 - `"collapse-except"`: Command to collapse strings into an `"Other"` category, except for a list of provided labels. \
+    Missing data is not collapsed.
     This is an array of specifications which contain the following:
     - `"column"`: The categorical column to collapse.
     - `"labels-to-keep"`: An array of strings to preserve; all others will be lumped into a new `"Other"` category.

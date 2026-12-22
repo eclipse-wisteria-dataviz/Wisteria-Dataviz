@@ -972,7 +972,7 @@ TEST_CASE("GetLabelCounts", "[data]")
                                        ColumnWithStringTable::MISSING_DATA_CODE, GroupIdType{ 2 } })
         {
         ds.AddRow(RowInfo{}.Categoricals({ classId }));
-    }
+        }
 
     // in ID order, without the unused label
     const auto labelCounts = ds.GetCategoricalColumn(L"Class")->GetLabelCounts();
@@ -983,6 +983,76 @@ TEST_CASE("GetLabelCounts", "[data]")
     CHECK(labelCounts[1].second == 2);
     CHECK(labelCounts[2].first.empty());
     CHECK(labelCounts[2].second == 1);
+    }
+
+TEST_CASE("Collapse categories", "[data][collapse]")
+    {
+    constexpr auto MD_CODE = ColumnWithStringTable::MISSING_DATA_CODE;
+
+    Dataset ds;
+    ds.AddCategoricalColumn(
+        L"Class",
+        ColumnWithStringTable::StringTableType{
+            { 0, L"Freshman" }, { 1, L"Sophomore" }, { 2, L"Junior" }, { MD_CODE, wxString{} } });
+    const auto addRow = [&ds](const GroupIdType classId)
+    { ds.AddRow(RowInfo().Categoricals({ classId })); };
+    for (const GroupIdType classId :
+         { GroupIdType{ 0 }, GroupIdType{ 0 }, GroupIdType{ 1 }, GroupIdType{ 2 } })
+        {
+        addRow(classId);
+        }
+
+    // the label shown for a given row
+    const auto getLabel = [&ds](const size_t row)
+    {
+        const auto column = ds.GetCategoricalColumn(L"Class");
+        return column->GetLabelFromID(column->GetValue(row));
+    };
+
+    SECTION("CollapseMin combines rare values")
+        {
+        ds.CollapseMin(L"Class", 2, L"Other");
+        CHECK(getLabel(0) == L"Freshman");
+        CHECK(getLabel(1) == L"Freshman");
+        CHECK(getLabel(2) == L"Other");
+        CHECK(getLabel(3) == L"Other");
+        // combined values share an ID
+        const auto column = ds.GetCategoricalColumn(L"Class");
+        CHECK(column->GetValue(2) == column->GetValue(3));
+        }
+
+    SECTION("CollapseMin keeps missing data as missing")
+        {
+        addRow(MD_CODE);
+        ds.CollapseMin(L"Class", 2, L"Other");
+        CHECK(getLabel(0) == L"Freshman");
+        CHECK(getLabel(2) == L"Other");
+        CHECK(getLabel(3) == L"Other");
+        CHECK(getLabel(4) == wxString{});
+        CHECK(ds.GetCategoricalColumn(L"Class")->GetValue(4) == MD_CODE);
+        }
+
+    SECTION("CollapseExcept combines unlisted values")
+        {
+        ds.CollapseExcept(L"Class", std::vector<wxString>{ L"Freshman" }, L"Other");
+        CHECK(getLabel(0) == L"Freshman");
+        CHECK(getLabel(1) == L"Freshman");
+        CHECK(getLabel(2) == L"Other");
+        CHECK(getLabel(3) == L"Other");
+        const auto column = ds.GetCategoricalColumn(L"Class");
+        CHECK(column->GetValue(2) == column->GetValue(3));
+        }
+
+    SECTION("CollapseExcept keeps missing data as missing")
+        {
+        addRow(MD_CODE);
+        ds.CollapseExcept(L"Class", std::vector<wxString>{ L"Freshman" }, L"Other");
+        CHECK(getLabel(0) == L"Freshman");
+        CHECK(getLabel(2) == L"Other");
+        CHECK(getLabel(3) == L"Other");
+        CHECK(getLabel(4) == wxString{});
+        CHECK(ds.GetCategoricalColumn(L"Class")->GetValue(4) == MD_CODE);
+        }
     }
 
 SCENARIO("Add categorical variables", "[data]")

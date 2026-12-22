@@ -421,7 +421,8 @@ namespace Wisteria::Data
             @details This is useful for suppression in higher education reporting.
                 For example, you can specify @c 5 as the min value to combine a categorical
                 column (e.g., county residency) for student data.\n
-                This is similar to what @c forcats::fct_lump_min() does in R.
+                This is similar to what @c forcats::fct_lump_min() does in R.\n
+                Missing data is not collapsed.
             @param minVal The minimum number of times a string must appear in the column to
                 remain in the string table. If its frequency is less than @p minVal, then
                 the value will be lumped into an "other" label.
@@ -431,6 +432,7 @@ namespace Wisteria::Data
 
         /** @brief Collapses strings into an "Other" categorical,
                 except for a list of provided labels.
+            @details Missing data is not collapsed.
             @param labelsToKeep The strings to preserve; all others will be lumped
                 into a new "Other" category.
             @param otherLabel The label to use for the new category "Other" category.*/
@@ -1772,6 +1774,7 @@ namespace Wisteria::Data
 
         /** @brief Collapses strings into an "Other" categorical,
                 except for a list of provided labels.
+                See `ColumnWithStringTable::CollapseExcept()` for further details.
             @param colName The categorical column to edit.
             @param labelsToKeep The strings to preserve; all others will be lumped
                 into a new "Other" category.
