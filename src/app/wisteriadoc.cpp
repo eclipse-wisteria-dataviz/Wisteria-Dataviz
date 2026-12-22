@@ -2221,6 +2221,10 @@ void WisteriaDoc::SaveTransformOptions(
             auto mcObj = wxSimpleJSON::Create(L"{\"replacements\": []}");
             mcObj->Add(L"source-column", mc.m_sourceColumn);
             mcObj->Add(L"target-column", mc.m_targetColumn);
+            if (mc.m_keepUnmatched)
+                {
+                mcObj->Add(L"keep-unmatched", true);
+                }
             auto replArray = mcObj->GetProperty(L"replacements");
             for (const auto& [pattern, replacement] : mc.m_replacements)
                 {

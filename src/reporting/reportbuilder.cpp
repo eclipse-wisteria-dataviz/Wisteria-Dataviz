@@ -2363,6 +2363,8 @@ namespace Wisteria
                 DatasetMutateCategoricalColumn mutateOpt;
                 mutateOpt.m_sourceColumn = mutateCat->GetProperty(L"source-column")->AsString();
                 mutateOpt.m_targetColumn = mutateCat->GetProperty(L"target-column")->AsString();
+                mutateOpt.m_keepUnmatched =
+                    mutateCat->GetProperty(L"keep-unmatched")->AsBool(false);
 
                 Data::RegExMap reMap;
                 const auto replacements = mutateCat->GetProperty(L"replacements")->AsNodes();
@@ -2375,7 +2377,7 @@ namespace Wisteria
                     }
 
                 dataset->MutateCategoricalColumn(mutateOpt.m_sourceColumn, mutateOpt.m_targetColumn,
-                                                 reMap);
+                                                 reMap, mutateOpt.m_keepUnmatched);
                 transformOpts.m_mutateCategoricalColumns.push_back(std::move(mutateOpt));
                 }
 

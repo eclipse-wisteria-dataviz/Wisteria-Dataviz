@@ -804,7 +804,8 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
         ds.MutateCategoricalColumn(L"Class", L"Code",
                                    { makeRule(L"^Freshman$", L"FR"),
                                      makeRule(L"^Sophomore$", L"SO"), makeRule(L"^Junior$", L"JR"),
-                                     makeRule(L"^Senior$", L"SR") });
+                                     makeRule(L"^Senior$", L"SR") },
+                                   false);
         CHECK(getLabels(L"Code") ==
               std::vector<wxString>{ L"FR", L"SO", L"JR", L"SR", wxString{} });
         // the source is unchanged
@@ -820,7 +821,8 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
     SECTION("First matching pattern is used")
         {
         ds.MutateCategoricalColumn(L"Class", L"Level",
-                                   { makeRule(L"^Freshman$", L"New"), makeRule(L".+", L"Other") });
+                                   { makeRule(L"^Freshman$", L"New"), makeRule(L".+", L"Other") },
+                                   false);
         CHECK(getLabels(L"Level") ==
               std::vector<wxString>{ L"New", L"Other", L"Other", L"Other", wxString{} });
         }
@@ -830,7 +832,8 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
         ds.MutateCategoricalColumn(
             L"Class", L"Division",
             { makeRule(L"^Freshman$", L"Lower"), makeRule(L"^Sophomore$", L"Lower"),
-              makeRule(L"^Junior$", L"Upper"), makeRule(L"^Senior$", L"Upper") });
+              makeRule(L"^Junior$", L"Upper"), makeRule(L"^Senior$", L"Upper") },
+            false);
         CHECK(getLabels(L"Division") ==
               std::vector<wxString>{ L"Lower", L"Lower", L"Upper", L"Upper", wxString{} });
         // two labels and missing data
@@ -841,7 +844,7 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
         {
         ds.MutateCategoricalColumn(
             L"Class", L"Division",
-            { makeRule(L"^Freshman$", L"Lower"), makeRule(L"^Sophomore$", L"LOWER") });
+            { makeRule(L"^Freshman$", L"Lower"), makeRule(L"^Sophomore$", L"LOWER") }, false);
         const auto labels = getLabels(L"Division");
         CHECK(labels[0] == L"Lower");
         CHECK(labels[1] == L"Lower");
@@ -850,7 +853,7 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
 
     SECTION("Unmatched values are missing data")
         {
-        ds.MutateCategoricalColumn(L"Class", L"Level", { makeRule(L"^Freshman$", L"New") });
+        ds.MutateCategoricalColumn(L"Class", L"Level", { makeRule(L"^Freshman$", L"New") }, false);
         const auto col = ds.GetCategoricalColumn(L"Level");
         CHECK(col->GetValueAsLabel(0) == L"New");
         for (size_t i = 1; i < ds.GetRowCount(); ++i)
@@ -861,8 +864,8 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
 
     SECTION("Missing data can be given a label")
         {
-        ds.MutateCategoricalColumn(L"Class", L"Status",
-                                   { makeRule(L"^$", L"Unknown"), makeRule(L".+", L"Known") });
+        ds.MutateCategoricalColumn(
+            L"Class", L"Status", { makeRule(L"^$", L"Unknown"), makeRule(L".+", L"Known") }, false);
         CHECK(getLabels(L"Status") ==
               std::vector<wxString>{ L"Known", L"Known", L"Known", L"Known", L"Unknown" });
         }
@@ -871,7 +874,8 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
         {
         ds.MutateCategoricalColumn(
             L"Class", L"Class",
-            { makeRule(L"^(Freshman|Sophomore)$", L"Lower"), makeRule(L"^Junior$", L"Upper") });
+            { makeRule(L"^(Freshman|Sophomore)$", L"Lower"), makeRule(L"^Junior$", L"Upper") },
+            false);
         CHECK(ds.GetCategoricalColumns().size() == 1);
         // "Senior" doesn't match any patterns, so it is kept
         CHECK(getLabels(L"Class") ==
@@ -880,7 +884,7 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
 
     SECTION("Same column keeps the order of unmatched labels")
         {
-        ds.MutateCategoricalColumn(L"Class", L"Class", { makeRule(L"^Freshman$", L"New") });
+        ds.MutateCategoricalColumn(L"Class", L"Class", { makeRule(L"^Freshman$", L"New") }, false);
         CHECK(getLabels(L"Class") ==
               std::vector<wxString>{ L"New", L"Sophomore", L"Junior", L"Senior", wxString{} });
 
@@ -893,7 +897,7 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
 
     SECTION("Same column can recode into an unmatched label")
         {
-        ds.MutateCategoricalColumn(L"Class", L"Class", { makeRule(L"^Junior$", L"Senior") });
+        ds.MutateCategoricalColumn(L"Class", L"Class", { makeRule(L"^Junior$", L"Senior") }, false);
         CHECK(getLabels(L"Class") ==
               std::vector<wxString>{ L"Freshman", L"Sophomore", L"Senior", L"Senior", wxString{} });
         // three labels and missing data
@@ -903,15 +907,41 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
     SECTION("Same column can blank out all other values")
         {
         ds.MutateCategoricalColumn(
-            L"Class", L"Class", { makeRule(L"^Senior$", L"Senior"), makeRule(L".+", wxString{}) });
+            L"Class", L"Class", { makeRule(L"^Senior$", L"Senior"), makeRule(L".+", wxString{}) },
+            false);
         CHECK(getLabels(L"Class") ==
               std::vector<wxString>{ wxString{}, wxString{}, wxString{}, L"Senior", wxString{} });
+        }
+
+    SECTION("New column can keep unmatched values")
+        {
+        ds.MutateCategoricalColumn(L"Class", L"Level", { makeRule(L"^Freshman$", L"New") }, true);
+        CHECK(getLabels(L"Level") ==
+              std::vector<wxString>{ L"New", L"Sophomore", L"Junior", L"Senior", wxString{} });
+        // the source is unchanged
+        CHECK(getLabels(L"Class") == originalLabels);
+
+        const auto col = ds.GetCategoricalColumn(L"Level");
+        CHECK(col->GetIDFromLabel(L"Sophomore") < col->GetIDFromLabel(L"Junior"));
+        CHECK(col->GetIDFromLabel(L"Junior") < col->GetIDFromLabel(L"Senior"));
+        // unmatched missing data is still missing data
+        CHECK(col->GetValue(4) == ColumnWithStringTable::MISSING_DATA_CODE);
+        }
+
+    SECTION("New column can recode into a kept label")
+        {
+        ds.MutateCategoricalColumn(L"Class", L"Level", { makeRule(L"^Junior$", L"Senior") }, true);
+        CHECK(getLabels(L"Level") ==
+              std::vector<wxString>{ L"Freshman", L"Sophomore", L"Senior", L"Senior", wxString{} });
+        // three labels and missing data
+        CHECK(ds.GetCategoricalColumn(L"Level")->GetStringTable().size() == 4);
         }
 
     SECTION("Blank replacement is missing data")
         {
         ds.MutateCategoricalColumn(
-            L"Class", L"Level", { makeRule(L"^Senior$", wxString{}), makeRule(L".+", L"Current") });
+            L"Class", L"Level", { makeRule(L"^Senior$", wxString{}), makeRule(L".+", L"Current") },
+            false);
         const auto col = ds.GetCategoricalColumn(L"Level");
         CHECK(col->GetValueAsLabel(0) == L"Current");
         CHECK(col->GetValue(3) == ColumnWithStringTable::MISSING_DATA_CODE);
@@ -922,8 +952,8 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
     SECTION("Unknown source column and empty rules throw")
         {
         CHECK_THROWS(
-            ds.MutateCategoricalColumn(L"Invalid", L"Level", { makeRule(L".+", L"Other") }));
-        CHECK_THROWS(ds.MutateCategoricalColumn(L"Class", L"Level", RegExMap{}));
+            ds.MutateCategoricalColumn(L"Invalid", L"Level", { makeRule(L".+", L"Other") }, false));
+        CHECK_THROWS(ds.MutateCategoricalColumn(L"Class", L"Level", RegExMap{}, false));
         }
     }
 

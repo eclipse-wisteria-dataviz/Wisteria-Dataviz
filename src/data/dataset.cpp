@@ -133,7 +133,7 @@ namespace Wisteria::Data
     //----------------------------------------------
     void Dataset::MutateCategoricalColumn(const wxString& srcColumnName,
                                           const wxString& targetColumnName,
-                                          const RegExMap& replacementMap)
+                                          const RegExMap& replacementMap, const bool keepUnmatched)
         {
         if (replacementMap.empty())
             {
@@ -190,9 +190,10 @@ namespace Wisteria::Data
             addLabel(reg.second);
             }
 
-        // if editing a column in place, then keep its unmatched labels (in their original order)
-        const bool keepUnmatched{ targetVar == srcVar };
-        if (keepUnmatched)
+        // keep unmatched labels (in their original order) if requested,
+        // or always if editing a column in place
+        const bool keepLabels{ keepUnmatched || targetVar == srcVar };
+        if (keepLabels)
             {
             const std::set<GroupIdType> srcIds(srcVar->GetValues().cbegin(),
                                                srcVar->GetValues().cend());
@@ -240,8 +241,8 @@ namespace Wisteria::Data
                 }
             if (!foundMatch)
                 {
-                targetVar->SetValue(i, keepUnmatched ? idMap.at(currentSrcLabel) :
-                                                       ColumnWithStringTable::MISSING_DATA_CODE);
+                targetVar->SetValue(i, keepLabels ? idMap.at(currentSrcLabel) :
+                                                    ColumnWithStringTable::MISSING_DATA_CODE);
                 }
             }
         }

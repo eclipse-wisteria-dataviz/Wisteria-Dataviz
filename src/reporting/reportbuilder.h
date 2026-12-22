@@ -287,6 +287,8 @@ namespace Wisteria
             wxString m_targetColumn;
             /// pattern/replacement pairs
             std::vector<std::pair<wxString, wxString>> m_replacements;
+            /// whether to keep values that don't match any patterns.
+            bool m_keepUnmatched{ false };
             };
 
         /// @brief A regular expression recode specification.

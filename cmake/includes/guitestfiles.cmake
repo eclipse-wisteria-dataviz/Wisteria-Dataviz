@@ -56,6 +56,7 @@ SET(TEST_SRC_FILES
     racetrackchartrendertests.cpp
     reportbuilderdetachedgraphtests.cpp
     reportbuilderformulatests.cpp
+    reportbuildermutatetests.cpp
     runchartrendertests.cpp
     sankeydiagramrendertests.cpp
     scalechartrendertests.cpp

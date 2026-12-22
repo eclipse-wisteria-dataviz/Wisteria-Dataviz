@@ -118,10 +118,17 @@ These are performed in the following order:
   - `"source-column"`: The source categorical column to review.
   - `"target-column"`: The categorical column being mutated.
     (If it doesn't exist, then it will be added.)
+    This can be the same as the source column to edit it in place.
+  - `"keep-unmatched"`: `true` to keep values that don't match any of the patterns.
+    `false` will set them to missing data.
+    If the source and target are the same column, then this is ignored and unmatched values are always kept.
+    Default is `false`.
   - `"replacements"`: An array of pattern and replacement pairs.
     Each of these contain the following:
     - `"pattern"`: The regular expression pattern to match against the source column.
     - `"replacement"`: The replacement text.
+      Multiple patterns can use the same replacement, which will combine their values.
+      If this is blank, then matching values will be set to missing data.
 - `"columns-select"`: The columns to select (using a regular expression pattern). \
     Columns that do not match this pattern will be removed.
 - `"recode-re"`: An array of categorical column recode commands.
