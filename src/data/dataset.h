@@ -565,6 +565,25 @@ namespace Wisteria::Data
                                        { return !entry.second.empty(); });
             }
 
+        /// @returns The labels used in the data and how many times each one appears,
+        ///     in the order of their IDs.
+        [[nodiscard]]
+        std::vector<std::pair<wxString, size_t>> GetLabelCounts() const
+            {
+            std::map<GroupIdType, size_t> idCounts;
+            for (const auto value : GetValues())
+                {
+                ++idCounts[value];
+                }
+            std::vector<std::pair<wxString, size_t>> labelCounts;
+            labelCounts.reserve(idCounts.size());
+            for (const auto& idCount : idCounts)
+                {
+                labelCounts.emplace_back(GetLabelFromID(idCount.first), idCount.second);
+                }
+            return labelCounts;
+            }
+
         /// @brief Removes string-table entries whose IDs do not appear in the data.
         void RemoveUnusedStringTableEntries();
 

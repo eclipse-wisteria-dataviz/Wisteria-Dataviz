@@ -957,6 +957,34 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
         }
     }
 
+TEST_CASE("GetLabelCounts", "[data]")
+    {
+    Dataset ds;
+    ds.AddCategoricalColumn(L"Class",
+                            ColumnWithStringTable::StringTableType{
+                                { 0, L"Freshman" },
+                                { 1, L"Sophomore" },
+                                { 2, L"Junior" },
+                                { ColumnWithStringTable::MISSING_DATA_CODE, wxString{} } });
+    CHECK(ds.GetCategoricalColumn(L"Class")->GetLabelCounts().empty());
+
+    for (const GroupIdType classId : { GroupIdType{ 2 }, GroupIdType{ 0 },
+                                       ColumnWithStringTable::MISSING_DATA_CODE, GroupIdType{ 2 } })
+        {
+        ds.AddRow(RowInfo{}.Categoricals({ classId }));
+    }
+
+    // in ID order, without the unused label
+    const auto labelCounts = ds.GetCategoricalColumn(L"Class")->GetLabelCounts();
+    REQUIRE(labelCounts.size() == 3);
+    CHECK(labelCounts[0].first == L"Freshman");
+    CHECK(labelCounts[0].second == 1);
+    CHECK(labelCounts[1].first == L"Junior");
+    CHECK(labelCounts[1].second == 2);
+    CHECK(labelCounts[2].first.empty());
+    CHECK(labelCounts[2].second == 1);
+    }
+
 SCENARIO("Add categorical variables", "[data]")
     {
     Data::Dataset ds;
