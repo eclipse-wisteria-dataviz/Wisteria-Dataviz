@@ -9,6 +9,50 @@ source('../R/appdown.r')
 
 ## Laying Out the Page {#sec-review-layout}
 
+Start with the project from @sec-curriculum-mapping, which has the curriculum map in its **Graphs** section.
+
+Click `r menu(c("Data", "Datasets", "Add"))`.
+Browse to the `datasets/institutional_research` folder where the program is installed and select `placement_scores.csv`.
+On the **Import Dataset** dialog, select **Student** as the **ID column** and click `r keys("OK")`.
+Then create the math placement scale chart, following the steps in @sec-placement-scales.
+
+Next, click `r menu(c("Layout", "Pages", "Add"))`.
+Enter *Communication Program Review* as the **Name**.
+Enter 3 for **Rows** and 1 for **Columns**, and click `r keys("OK")`.
+
+Click the curriculum map in the **Graphs** section and click `r menu(c("Home", "Editing", "Copy to Page"))`.
+Select *Communication Program Review* as the page.
+On the **Placement** page of the graph's editor, select the middle cell and click `r keys("OK")`.
+
+Repeat this for the scale chart, placing it in the bottom cell.
+
 ## Titles, Captions, and Notes {#sec-review-annotations}
 
+Select the page in the sidebar and click `r menu(c("Objects", "Insert", "Label"))`.
+Enter the following for the **Text**:
+
+```text
+Communication Program Review
+Curriculum and Placement, Fall 2025
+```
+
+Check **Treat first line as header**.
+On the **Placement** page, select the top cell and check **Fit row to content**.
+Click `r keys("OK")`.
+
+Next, select the curriculum map on the page and click `r menu(c("Home", "Editing", "Edit"))`.
+On the **General** page, click `r keys("Edit...")` next to **Caption** and enter *Ethical Reasoning and Information Literacy are not assessed in any course.*
+Click `r keys("OK")`.
+
+Edit the scale chart the same way, entering *Placement scores of first-time students, term 202501.* for its caption.
+
 ## Exporting and Printing {#sec-review-exporting}
+
+Click `r menu(c("File", "Export"))`, select **PDF**, and click its export button.
+If the project has more than one page, check only *Communication Program Review* in the list of pages.
+
+On the **PDF Export Options** dialog, click `r keys("Page Setup...")` and select a portrait orientation.
+Enter *Communication Program Review* as the **Title** and click `r keys("OK")`.
+Select where to save the file and click `r keys("Save")`.
+
+The PDF can now be attached to the program review report or sent to the department chair.

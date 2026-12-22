@@ -9,6 +9,32 @@ source('../R/appdown.r')
 
 ## Bringing in Regression Output {#sec-regression-output}
 
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **first-year_osprey** from the **Institutional research** submenu.
+Click `r keys("OK")` on the **Import Dataset** dialog to create the project.
+
+The dataset has one row for each predictor (**Factor**) from a regression model of first-year retention, with its **Coefficient**.
+Regression output from other statistical software can be pasted into a spreadsheet with these two columns (and optionally a column of p-values) and imported the same way.
+
 ## Helpers and Obstacles {#sec-regression-roadmap}
 
+Click `r menu(c("Graphs", "2D Graphs", "Social Sciences"))` and select **Linear Regression Roadmap**.
+Select **first-year_osprey** as the **Dataset** and click `r keys("Select...")`.
+Select **Factor** as the **Predictor** and **Coefficient** as the **Coefficient**, and click `r keys("OK")`.
+
+Enter *first-year retention* for the **Dependent variable description**.
+Select **Name and value** for **Marker labels** and check **Add explanatory caption**.
+Click `r keys("OK")`.
+
+Factors with a positive coefficient are drawn as helpers along the road, and those with a negative coefficient are drawn as obstacles.
+The largest helper is *Being an athlete* (0.29), and the largest obstacles are *Work off campus 21+ hours a week* (−0.19) and *Being older, closer to 26 than 18* (−0.17).
+
 ## Comparing Models {#sec-regression-comparing}
+
+Click `r menu(c("Data", "Datasets", "Add"))`.
+Browse to the `datasets/institutional_research` folder where the program is installed and select `junior_osprey.csv`.
+Click `r keys("OK")` on the **Import Dataset** dialog.
+
+Repeat the steps in @sec-regression-roadmap with **junior_osprey** as the **Dataset**, entering *retention to the junior year* for the **Dependent variable description**.
+
+Comparing the two roads, working off campus remains an obstacle for juniors (−0.23).
+The largest obstacle for juniors is being an *Undeclared major* (−0.53), which is not in the first-year model.

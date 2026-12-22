@@ -7,10 +7,61 @@ source('../R/appdown.r')
 
 # Preparing Institutional Data {#sec-preparing-data}
 
-## Importing SIS and IPEDS Extracts {#sec-importing-extracts}
+## Importing an SIS Extract {#sec-importing-extracts}
+
+Click the arrow on `r menu(c("Help", "Documentation", "Example Datasets"))` and select **sis_extract** from the **Institutional research** submenu.
+The **Import Dataset** dialog will appear.
+
+In the preview grid, select the **Student ID** column.
+Select **Text** from the **Column data type** list so that the IDs are read as text.
+Then select **Student ID** as the **ID column**.
+
+Next, select the **Entry Term** column.
+Select **Text** from the **Column data type** list so that the term codes are read as labels, rather than numbers.
+
+In the preview grid, select the **Hours 202503** column.
+Then select **Numeric** from the **Column data type** list.
+(Summer hours only go up to 6, so this column was read as categorical codes.)
+
+Click `r keys("OK")` to create the project.
+The dataset is added to the **Data** section of the sidebar, with one row for each of the 40 students.
+Blank cells (e.g., summer hours for students who did not enroll) are shown as missing data.
 
 ## Long and Wide Data {#sec-long-wide-data}
 
-## Recoding Categorical Values {#sec-recoding-values}
+The extract has one row for each student, with a column of credit hours for each term.
+To give each student a row for each term, click `r menu(c("Data", "Transformations", "Pivot Longer"))`.
+
+Select **sis_extract** as the **Dataset**.
+Click `r keys("Select Variables...")` and select the following:
+
+- **Columns to keep**: **Student ID**, **Entry Term**, **Enrollment Status**, and **Program Code**
+- **Columns to pivot**: **Hours 202501**, **Hours 202502**, and **Hours 202503**
+
+Click `r keys("OK")`.
+Under **Target Columns**, enter *Term* for **Names to** and *Hours* for **Values to**.
+Optionally, enter `Hours (.*)` for **Names pattern**.
+This removes the *Hours* prefix from the labels (e.g., *Hours 202501* becomes *202501*), making them easier to read.
+
+Enter *sis_extract_by_term* as the **Output name** and click `r keys("OK")`.
+The new dataset has 120 rows, three for each student.
+
+## Checking Categorical Codes {#sec-recoding-values}
+
+Click `r menu(c("Analyses", "Descriptive Statistics", "Frequencies"))`.
+Select **sis_extract** as the **Dataset**.
+Click `r keys("Select Variable...")`, select **Ethnicity Code**, and click `r keys("OK")`.
+Check **Show total** and click `r keys("OK")`.
+
+As we can see, most students are coded *WHT* (20) or *BLK* (8).
+Three students have no code and are counted in the *Missing* row.
+These should be followed up with the registrar before the data are reported.
 
 ## Protecting Student Privacy {#sec-student-privacy}
+
+The frequencies above include a single *NR* (U.S. Nonresident) student, which could identify that person.
+Select the analysis in the **Analyses** section of the sidebar and click `r menu(c("Home", "Editing", "Edit"))`.
+Enter 5 in **Remove values with a count below** and click `r keys("OK")`.
+
+The groups with fewer than five students are now left out, and the percentages are of the remaining students.
+The same option is available for rows and columns in **Crosstabs** (**Remove rows with a total below** and **Remove columns with a total below**).
