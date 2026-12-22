@@ -211,6 +211,7 @@ namespace Wisteria::Data
                                 .ToUTF8());
                         }
                     foundMatch = true;
+                    break;
                     }
                 }
             if (!foundMatch)
