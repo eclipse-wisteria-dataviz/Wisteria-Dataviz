@@ -869,6 +869,24 @@ class WisteriaView final : public wxView
     [[nodiscard]]
     static wxString BuildAggPosJson(const wxString& pos, const wxString& dimension, int offset = 0);
 
+    /// @returns @c true if @p canvas is in the Graphs section.
+    /// @param canvas The canvas to review.
+    [[nodiscard]]
+    bool IsGraphsSectionCanvas(const Wisteria::Canvas* canvas) const noexcept;
+
+    /// @returns @c true if a Graphs section graph other than @p canvas is listed by @p name.
+    /// @param name The name to look for (case insensitive).
+    /// @param canvas The graph's own canvas, which is skipped.
+    [[nodiscard]]
+    bool IsGraphNameTaken(const wxString& name, const Wisteria::Canvas* canvas) const;
+
+    /// @returns @p name, with a number after it if another Graphs section graph
+    ///     is listed by it (e.g., "Bar Chart (2)").
+    /// @param name The name.
+    /// @param canvas The graph's own canvas, which is skipped.
+    [[nodiscard]]
+    wxString GetUniqueGraphName(const wxString& name, const Wisteria::Canvas* canvas) const;
+
   private:
     /// @returns The sidebar icon that displays where a dataset comes from
     ///     (i.e., imported vs. a pivot operation).
@@ -883,11 +901,6 @@ class WisteriaView final : public wxView
     [[nodiscard]]
     Wisteria::Canvas* GetActivePage() const noexcept;
 
-    /// @returns @c true if @p canvas is in the Graphs section.
-    /// @param canvas The canvas to review.
-    [[nodiscard]]
-    bool IsGraphsSectionCanvas(const Wisteria::Canvas* canvas) const noexcept;
-
     /// @returns A new, hidden canvas for the Graphs section that fills its window.
     [[nodiscard]]
     Wisteria::Canvas* CreateGraphCanvas();
@@ -900,10 +913,16 @@ class WisteriaView final : public wxView
     /// @param canvas The canvas to remove.
     void RemoveGraphFromSection(Wisteria::Canvas* canvas);
 
-    /// @returns The sidebar label for a Graphs section canvas, based on its graph's title.
+    /// @returns The sidebar label for a Graphs section canvas, based on its name
+    ///     (or its graph's title, if it has no name).
     /// @param canvas The Graphs section canvas.
     [[nodiscard]]
     wxString GetGraphDisplayName(const Wisteria::Canvas& canvas) const;
+
+    /// @brief Sets a Graphs section canvas's label from GetGraphDisplayName().
+    /// @details A name that was numbered to keep it unique is saved as the canvas's name.
+    /// @param canvas The Graphs section canvas.
+    void UpdateGraphLabel(Wisteria::Canvas& canvas) const;
 
     /// @returns A new, hidden results window for an analysis (not yet in the sidebar).
     /// @param analysis The analysis whose results to show.

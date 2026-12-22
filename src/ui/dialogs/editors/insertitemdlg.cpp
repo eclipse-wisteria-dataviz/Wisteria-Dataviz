@@ -157,6 +157,8 @@ namespace Wisteria::UI
         m_destinationChoice->GetValidator()->TransferToWindow();
         m_placementSizer->Show(m_destinationSizer, true);
         OnDestinationChanged();
+        // make room for the controls that were hidden when the dialog was sized
+        GetSizer()->SetSizeHints(this);
         }
 
     //-------------------------------------------
@@ -188,6 +190,8 @@ namespace Wisteria::UI
             }
         SelectFirstAvailableCell();
 
+        ShowGraphNameControls(!isPage);
+
         // a graph in the Graphs section fills its own canvas, so there is no cell to pick
         if (m_gridSizeSizer != nullptr)
             {
@@ -203,6 +207,146 @@ namespace Wisteria::UI
             m_gridPanel->Refresh();
             }
         m_placementSizer->Layout();
+        }
+
+    //-------------------------------------------
+    bool InsertItemDlg::IsGraphsSectionDestination() const
+        {
+        if (GetEditMode() == EditMode::Edit)
+            {
+            return m_isEditingGraphsSectionCanvas;
+            }
+        // the Graphs section is only offered once the destinations are set up
+        return m_destinationChoice != nullptr && !m_destinationChoice->IsEmpty() &&
+               m_canvas == m_graphsCanvas;
+        }
+
+    //-------------------------------------------
+    void InsertItemDlg::CreateGraphNameControls()
+        {
+        const auto* frame = dynamic_cast<const wxDocChildFrame*>(GetParent());
+        m_view = (frame != nullptr) ? dynamic_cast<const WisteriaView*>(frame->GetView()) : nullptr;
+        if (m_view == nullptr || m_canvas == nullptr || m_sideBarBook == nullptr)
+            {
+            return;
+            }
+
+        // the page shown first (the item's main options)
+        m_graphNamePage = m_sideBarBook->GetCurrentPage();
+        if (m_graphNamePage == nullptr || m_graphNamePage->GetSizer() == nullptr)
+            {
+            m_graphNamePage = nullptr;
+            return;
+            }
+
+        if (GetEditMode() == EditMode::Edit)
+            {
+            m_isEditingGraphsSectionCanvas = m_view->IsGraphsSectionCanvas(m_canvas);
+            if (!m_isEditingGraphsSectionCanvas)
+                {
+                m_graphNamePage = nullptr;
+                return;
+                }
+            if (m_canvas->GetNameTemplate().empty())
+                {
+                m_titleBasedName = m_canvas->GetLabel();
+                m_graphName = m_titleBasedName;
+                }
+            else
+                {
+                m_graphName = m_canvas->GetNameTemplate();
+                }
+            }
+        else
+            {
+            // a new graph is named after its type (the label of its main page)
+            const int selection = m_sideBarBook->GetSelection();
+            const wxString typeName =
+                (selection != wxNOT_FOUND) ?
+                    m_sideBarBook->GetSideBar()->GetFolderText(static_cast<size_t>(selection)) :
+                    wxString{};
+            m_graphName = m_view->GetUniqueGraphName(
+                !typeName.empty() ? typeName : wxString{ _(L"Graph") }, m_canvas);
+            }
+
+        m_graphNameSizer = new wxBoxSizer(wxHORIZONTAL);
+        m_graphNameSizer->Add(new wxStaticText(m_graphNamePage, wxID_ANY, _(L"Name:")),
+                              wxSizerFlags{}.CenterVertical().Border(wxRIGHT));
+            {
+            m_graphNameCtrl =
+                new wxTextCtrl(m_graphNamePage, wxID_ANY, wxString{}, wxDefaultPosition,
+                               wxSize{ FromDIP(300), -1 }, 0, wxGenericValidator{ &m_graphName });
+            m_graphNameSizer->Add(m_graphNameCtrl, wxSizerFlags{}.CenterVertical());
+            }
+
+        // put the name above the page's own controls
+        auto* pageSizer = m_graphNamePage->GetSizer();
+        auto* outerSizer = new wxBoxSizer(wxVERTICAL);
+        m_graphNamePage->SetSizer(outerSizer, false);
+        outerSizer->Add(m_graphNameSizer, wxSizerFlags{}.Border());
+        outerSizer->Add(pageSizer, wxSizerFlags{ 1 }.Expand());
+        pageSizer->SetContainingWindow(m_graphNamePage);
+
+        ShowGraphNameControls(m_isEditingGraphsSectionCanvas);
+        }
+
+    //-------------------------------------------
+    void InsertItemDlg::ShowGraphNameControls(const bool show)
+        {
+        if (m_graphNamePage == nullptr || m_graphNameSizer == nullptr)
+            {
+            return;
+            }
+        m_graphNamePage->GetSizer()->Show(m_graphNameSizer, show);
+        m_graphNamePage->Layout();
+        }
+
+    //-------------------------------------------
+    bool InsertItemDlg::ValidateGraphName()
+        {
+        if (!IsGraphsSectionDestination() || m_view == nullptr)
+            {
+            return true;
+            }
+
+        // shows the name's page and selects the name, so that it can be fixed
+        const auto showNameCtrl = [this]()
+        {
+            for (size_t i = 0; i < m_sideBarBook->GetPageCount(); ++i)
+                {
+                if (m_sideBarBook->GetPage(i) == m_graphNamePage)
+                    {
+                    m_sideBarBook->SetSelection(i);
+                    break;
+                    }
+                }
+            if (m_graphNameCtrl != nullptr)
+                {
+                m_graphNameCtrl->SetFocus();
+                m_graphNameCtrl->SelectAll();
+                }
+        };
+
+        m_graphName.Trim(true).Trim(false);
+        wxString expandedName = ExpandVariable(m_graphName);
+        expandedName.Trim(true).Trim(false);
+        if (expandedName.empty())
+            {
+            wxMessageBox(_(L"Please enter a name for the graph."), _(L"Name Not Specified"),
+                         wxOK | wxICON_WARNING, this);
+            showNameCtrl();
+            return false;
+            }
+        if (m_view->IsGraphNameTaken(expandedName, m_canvas))
+            {
+            wxMessageBox(wxString::Format(_(L"Another graph is already named \"%s\". "
+                                            "Please enter a different name."),
+                                          expandedName),
+                         _(L"Name In Use"), wxOK | wxICON_WARNING, this);
+            showNameCtrl();
+            return false;
+            }
+        return true;
         }
 
     //-------------------------------------------
@@ -948,6 +1092,7 @@ namespace Wisteria::UI
     //-------------------------------------------
     void InsertItemDlg::FinalizeControls()
         {
+        CreateGraphNameControls();
         CreateAccessibilityPage();
         GetSizer()->Add(CreateSeparatedButtonSizer(wxOK | wxCANCEL | wxHELP),
                         wxSizerFlags{}.Expand().Border());
@@ -958,12 +1103,20 @@ namespace Wisteria::UI
             [this]([[maybe_unused]] wxCommandEvent&)
             {
                 TransferDataFromWindow();
-                if (!Validate() || !TransferDataFromWindow() || !ConfirmOverwrite())
+                if (!Validate() || !TransferDataFromWindow() || !ValidateGraphName() ||
+                    !ConfirmOverwrite())
                     {
                     return;
                     }
 
                 ApplyGridSize();
+
+                // a graph named after its title keeps following it unless it was renamed
+                if (IsGraphsSectionDestination() && m_canvas != nullptr &&
+                    (m_titleBasedName.empty() || m_graphName != m_titleBasedName))
+                    {
+                    m_canvas->SetNameTemplate(m_graphName);
+                    }
 
                 if (IsModal())
                     {

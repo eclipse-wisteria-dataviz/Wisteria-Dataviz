@@ -71,9 +71,10 @@ Click a graph in this section to view it.
 Each graph is shown by itself and fills the window, rather than being sized like a printed page.
 If the graph has a legend, then the legend is shown on the side of the graph chosen in its legend options.
 
-The graph is listed by its title (unless the project file gives it a name).
-Graphs without a title are listed as *Graph 1*, *Graph 2*, and so on.
-If more than one graph has the same title, then a number is added after it (e.g., *Sales (2)*).
+The graph is listed by the **Name** entered in its editor (see [**Selecting a Dataset & Variables**](#sec-editor-variables)).
+A graph without a name (e.g., one from a project file that doesn't give it a name) is listed by its title, and is relabeled when its title changes.
+If it has no title, then it is listed by its type (e.g., *Pie Chart*), or as *Graph 1*, *Graph 2*, and so on.
+If more than one graph would be listed the same way, then a number is added after it (e.g., *Sales (2)*).
 
 To work with the graph being shown:
 

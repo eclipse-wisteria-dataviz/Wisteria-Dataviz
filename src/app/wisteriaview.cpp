@@ -4342,15 +4342,15 @@ void WisteriaView::AddGraphToSection(Wisteria::Canvas* canvas)
         return;
         }
 
-    // named after the graph's title (no name template), so that edits relabel it
-    const wxString displayName = GetGraphDisplayName(*canvas);
-    canvas->SetLabel(displayName);
+    // listed by its name, or by its graph's title if it has no name
+    UpdateGraphLabel(*canvas);
     canvas->SetId(wxNewId());
 
     m_graphs.push_back(canvas);
     m_workArea->GetSizer()->Add(canvas, wxSizerFlags{ 1 }.Expand());
     m_workWindows.AddWindow(canvas);
-    m_sideBar->InsertSubItemById(m_graphsFolderId, displayName, canvas->GetId(), GRAPHS_ICON_INDEX);
+    m_sideBar->InsertSubItemById(m_graphsFolderId, canvas->GetLabel(), canvas->GetId(),
+                                 GRAPHS_ICON_INDEX);
     m_sideBar->GetFolder(GRAPHS_FOLDER_INDEX).Expand();
     m_sideBar->SelectSubItemById(m_graphsFolderId, canvas->GetId());
 
@@ -4398,20 +4398,41 @@ void WisteriaView::RemoveGraphFromSection(Wisteria::Canvas* canvas)
     }
 
 //-------------------------------------------
-wxString WisteriaView::GetGraphDisplayName(const Wisteria::Canvas& canvas) const
+bool WisteriaView::IsGraphNameTaken(const wxString& name, const Wisteria::Canvas* canvas) const
     {
     // labels must be unique, so that a graph can be found by its label
-    const auto isLabelTaken = [this, &canvas](const wxString& label)
-    {
-        return std::ranges::any_of(m_graphs,
-                                   [&canvas, &label](const auto* graphCanvas)
-                                   {
-                                       return graphCanvas != nullptr && graphCanvas != &canvas &&
-                                              graphCanvas->GetLabel().CmpNoCase(label) == 0;
-                                   });
-    };
+    return std::ranges::any_of(m_graphs,
+                               [canvas, &name](const auto* graphCanvas)
+                               {
+                                   return graphCanvas != nullptr && graphCanvas != canvas &&
+                                          graphCanvas->GetLabel().CmpNoCase(name) == 0;
+                               });
+    }
 
-    wxString title;
+//-------------------------------------------
+wxString WisteriaView::GetUniqueGraphName(const wxString& name,
+                                          const Wisteria::Canvas* canvas) const
+    {
+    if (!IsGraphNameTaken(name, canvas))
+        {
+        return name;
+        }
+    for (size_t copyNumber = 2;; ++copyNumber)
+        {
+        const wxString numberedName = wxString::Format(L"%s (%zu)", name, copyNumber);
+        if (!IsGraphNameTaken(numberedName, canvas))
+            {
+            return numberedName;
+            }
+        }
+    }
+
+//-------------------------------------------
+wxString WisteriaView::GetGraphDisplayName(const Wisteria::Canvas& canvas) const
+    {
+    // a graph given its own name is listed by that, rather than its title
+    wxString title = m_reportBuilder.ExpandConstants(canvas.GetNameTemplate());
+    title.Trim(true).Trim(false);
     wxString typeName;
     const auto [rowCount, colCount] = canvas.GetFixedObjectsGridSize();
     for (size_t row = 0; row < rowCount && title.empty(); ++row)
@@ -4467,7 +4488,7 @@ wxString WisteriaView::GetGraphDisplayName(const Wisteria::Canvas& canvas) const
             {
             // TRANSLATORS: Default name for an untitled graph. %zu is the graph's number.
             const wxString defaultName = wxString::Format(_(L"Graph %zu"), graphNumber);
-            if (!isLabelTaken(defaultName))
+            if (!IsGraphNameTaken(defaultName, &canvas))
                 {
                 return defaultName;
                 }
@@ -4475,17 +4496,29 @@ wxString WisteriaView::GetGraphDisplayName(const Wisteria::Canvas& canvas) const
         }
 
     // a title shared with another graph gets a number after it
-    if (!isLabelTaken(title))
+    return GetUniqueGraphName(title, &canvas);
+    }
+
+//-------------------------------------------
+void WisteriaView::UpdateGraphLabel(Wisteria::Canvas& canvas) const
+    {
+    const wxString displayName = GetGraphDisplayName(canvas);
+    canvas.SetLabel(displayName);
+    if (canvas.GetNameTemplate().empty())
         {
-        return title;
+        return;
         }
-    for (size_t copyNumber = 2;; ++copyNumber)
+
+    // names are loaded as-is, so a numbered name must be saved with its number
+    // (added to the name as entered, so that its constants are kept)
+    wxString baseName = m_reportBuilder.ExpandConstants(canvas.GetNameTemplate());
+    baseName.Trim(true).Trim(false);
+    if (!baseName.empty() && displayName.length() > baseName.length() &&
+        displayName.find(baseName) == 0)
         {
-        const wxString numberedTitle = wxString::Format(L"%s (%zu)", title, copyNumber);
-        if (!isLabelTaken(numberedTitle))
-            {
-            return numberedTitle;
-            }
+        wxString nameTemplate = canvas.GetNameTemplate();
+        nameTemplate.Trim(true).Trim(false);
+        canvas.SetNameTemplate(nameTemplate + displayName.substr(baseName.length()));
         }
     }
 
@@ -5127,15 +5160,14 @@ void WisteriaView::EditCanvasItem(Wisteria::Canvas* canvas, const bool selectedO
         return;
         }
 
-    // a Graphs section graph without its own name is listed by its title,
+    // a Graphs section graph is listed by its name (or its title),
     // which the edit may have changed
     const auto updateGraphLabel = [this, canvas]()
     {
-        if (IsGraphsSectionCanvas(canvas) && canvas->GetNameTemplate().empty())
+        if (IsGraphsSectionCanvas(canvas))
             {
-            const wxString displayName = GetGraphDisplayName(*canvas);
-            canvas->SetLabel(displayName);
-            m_sideBar->SetSubItemLabel(m_graphsFolderId, canvas->GetId(), displayName);
+            UpdateGraphLabel(*canvas);
+            m_sideBar->SetSubItemLabel(m_graphsFolderId, canvas->GetId(), canvas->GetLabel());
             }
     };
 
@@ -5168,6 +5200,11 @@ void WisteriaView::EditGraphByType(Wisteria::Graphs::Graph2D& graph, Wisteria::C
                                    const size_t graphRow, const size_t graphCol,
                                    const bool pasteAsNew)
     {
+    // the editor saves a Graphs section graph's name when OK is clicked,
+    // so it is put back if the graph isn't then rebuilt
+    const wxString previousName = (canvas != nullptr) ? canvas->GetNameTemplate() : wxString{};
+    m_lastPlacedGraph.reset();
+
     // dispatch to the appropriate edit function based on graph type
     // (check derived classes before their base classes)
     if (graph.IsKindOf(wxCLASSINFO(Wisteria::Graphs::BubblePlot)))
@@ -5321,6 +5358,11 @@ void WisteriaView::EditGraphByType(Wisteria::Graphs::Graph2D& graph, Wisteria::C
     else if (graph.IsKindOf(wxCLASSINFO(Wisteria::Graphs::Table)))
         {
         EditTable(graph, canvas, graphRow, graphCol, pasteAsNew);
+        }
+
+    if (canvas != nullptr && m_lastPlacedGraph.expired())
+        {
+        canvas->SetNameTemplate(previousName);
         }
     }
 

@@ -26,6 +26,8 @@
 #include <wx/valgen.h>
 #include <wx/wx.h>
 
+class WisteriaView;
+
 namespace Wisteria::UI
     {
     class AccessibilityOptionsPanel;
@@ -323,6 +325,18 @@ namespace Wisteria::UI
         void SelectFirstAvailableCell();
         /// @brief Switches the placement grid to the canvas chosen as the destination.
         void OnDestinationChanged();
+        /// @returns @c true if the item goes into (or is in) the Graphs section.
+        [[nodiscard]]
+        bool IsGraphsSectionDestination() const;
+        /// @brief Adds the name of a Graphs section graph to the top of the first page.
+        void CreateGraphNameControls();
+        /// @brief Shows or hides the graph name controls.
+        /// @param show @c true to show the controls.
+        void ShowGraphNameControls(bool show);
+        /// @returns @c true if the graph's name is entered and not used by another graph.
+        ///     Otherwise, tells the user and returns @c false.
+        [[nodiscard]]
+        bool ValidateGraphName();
 
         Canvas* m_canvas{ nullptr };
         // the new Graphs section canvas, and the pages, that the item can be placed on
@@ -331,6 +345,15 @@ namespace Wisteria::UI
         int m_destination{ 0 };
         wxChoice* m_destinationChoice{ nullptr };
         wxSizer* m_destinationSizer{ nullptr };
+        // the name of a graph in the Graphs section, and the view that lists the others
+        wxString m_graphName;
+        // the label of an edited graph without a name, which follows its title until renamed
+        wxString m_titleBasedName;
+        const WisteriaView* m_view{ nullptr };
+        bool m_isEditingGraphsSectionCanvas{ false };
+        wxSizer* m_graphNameSizer{ nullptr };
+        wxWindow* m_graphNamePage{ nullptr };
+        wxTextCtrl* m_graphNameCtrl{ nullptr };
         wxSizer* m_gridSizeSizer{ nullptr };
         wxStaticText* m_cellPrompt{ nullptr };
         wxSizer* m_placementSizer{ nullptr };

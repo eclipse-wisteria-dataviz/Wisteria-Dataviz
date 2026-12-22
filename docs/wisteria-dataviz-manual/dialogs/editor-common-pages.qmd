@@ -42,6 +42,11 @@ It includes:
 
 Most graph editors have the following options on their first page:
 
+**Name**: Enter the name that the graph is listed by in the [**Graphs**](#sec-graphs-section) section of the sidebar.
+A new graph is named after its type, with a number added if another graph has that name (e.g., *Bar Chart (2)*).
+Each graph must have a different name.
+This option is only shown for graphs in the **Graphs** section (see [**Insert into**](#sec-editor-placement)).
+
 **Dataset**: Select the dataset that the graph will use.
 
 **Variables**: Shows the columns that are currently selected for the graph.
