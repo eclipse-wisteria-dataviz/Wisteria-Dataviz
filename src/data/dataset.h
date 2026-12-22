@@ -533,17 +533,20 @@ namespace Wisteria::Data
             }
 
         /** @returns The next group ID that can be inserted into a string table.
+                @c MISSING_DATA_CODE is ignored when finding the highest ID.
             @param stringTable The string table to review.*/
         [[nodiscard]]
         static GroupIdType GetNextKey(const StringTableType& stringTable)
             {
-            if (!stringTable.empty())
+            // get last entry in string table (if there are any)
+            auto lastEntry = stringTable.crbegin();
+            // if last entry is valid, but MD, we step over it
+            if (lastEntry != stringTable.crend() && lastEntry->first == MISSING_DATA_CODE)
                 {
-                // cppcheck-suppress unassignedVariable
-                const auto& [key, value] = *stringTable.crbegin();
-                return key + 1;
+                ++lastEntry;
                 }
-            return 0;
+            // if valid, then add one to ID and return that (or 0 if there were no other entries)
+            return (lastEntry != stringTable.crend()) ? lastEntry->first + 1 : 0;
             }
 
         /** @returns The next group ID that can be inserted into the string table.*/

@@ -174,8 +174,8 @@ namespace Wisteria::Data
             // patterns with the same replacement share an ID
             if (!idMap.contains(reg.second))
                 {
-            const auto nextId{ targetVar->GetNextKey() };
-            targetVar->GetStringTable().insert(std::make_pair(nextId, reg.second));
+                const auto nextId{ targetVar->GetNextKey() };
+                targetVar->GetStringTable().insert(std::make_pair(nextId, reg.second));
                 idMap.insert(std::make_pair(reg.second, nextId));
                 }
             }
