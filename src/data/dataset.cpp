@@ -171,16 +171,12 @@ namespace Wisteria::Data
         std::map<wxString, GroupIdType, wxStringLessNoCase> idMap;
         for (const auto& reg : replacementMap)
             {
+            // patterns with the same replacement share an ID
+            if (!idMap.contains(reg.second))
+                {
             const auto nextId{ targetVar->GetNextKey() };
             targetVar->GetStringTable().insert(std::make_pair(nextId, reg.second));
-            const auto [insertPos, inserted] = idMap.insert(std::make_pair(reg.second, nextId));
-            if (!inserted)
-                {
-                throw std::runtime_error(
-                    wxString::Format(
-                        _(L"'%s': duplicate string replacement encountered for category mutation."),
-                        reg.second)
-                        .ToUTF8());
+                idMap.insert(std::make_pair(reg.second, nextId));
                 }
             }
 
