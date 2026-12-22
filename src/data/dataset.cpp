@@ -164,6 +164,9 @@ namespace Wisteria::Data
                     .ToUTF8());
             }
 
+        // backup the source labels, as the source and target may be the same column
+        const auto srcStringTable = srcVar->GetStringTable();
+
         // prep target string table
         constexpr GroupIdType MD_CODE{ ColumnWithStringTable::MISSING_DATA_CODE };
         targetVar->GetStringTable().clear();
@@ -184,9 +187,10 @@ namespace Wisteria::Data
         for (size_t i = 0; i < GetRowCount(); ++i)
             {
             bool foundMatch{ false };
+            const auto currentSrcLabel =
+                ColumnWithStringTable::GetLabelFromID(srcStringTable, srcVar->GetValue(i));
             for (const auto& reg : replacementMap)
                 {
-                const auto currentSrcLabel = srcVar->GetValueAsLabel(i);
                 if (reg.first->Matches(currentSrcLabel))
                     {
                     const auto foundId = idMap.find(reg.second);
