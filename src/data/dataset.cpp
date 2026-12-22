@@ -413,7 +413,7 @@ namespace Wisteria::Data
         else
             {
             throw std::runtime_error(
-                wxString::Format(_(L"'%s': column not found for renaming."), newColName).ToUTF8());
+                wxString::Format(_(L"'%s': column not found for renaming."), colName).ToUTF8());
             }
         }
 
