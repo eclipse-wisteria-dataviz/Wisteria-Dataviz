@@ -165,13 +165,16 @@ namespace Wisteria::Data
             }
 
         // backup the source labels, as the source and target may be the same column
-        const auto srcStringTable = srcVar->GetStringTable();
+        const auto& srcStringTable = srcVar->GetStringTable();
 
         // prep target string table
-        constexpr GroupIdType MD_CODE{ ColumnWithStringTable::MISSING_DATA_CODE };
         targetVar->GetStringTable().clear();
-        targetVar->GetStringTable().insert(std::make_pair(MD_CODE, wxString{}));
-        std::map<wxString, GroupIdType, wxStringLessNoCase> idMap;
+        targetVar->GetStringTable().insert(
+            std::make_pair(ColumnWithStringTable::MISSING_DATA_CODE, wxString{}));
+        // blank replacements should be MD
+        std::map<wxString, GroupIdType, wxStringLessNoCase> idMap{
+            { wxString{}, ColumnWithStringTable::MISSING_DATA_CODE }
+        };
         for (const auto& reg : replacementMap)
             {
             // patterns with the same replacement share an ID
@@ -216,7 +219,7 @@ namespace Wisteria::Data
                 }
             if (!foundMatch)
                 {
-                targetVar->SetValue(i, MD_CODE);
+                targetVar->SetValue(i, ColumnWithStringTable::MISSING_DATA_CODE);
                 }
             }
         }
