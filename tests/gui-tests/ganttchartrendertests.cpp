@@ -12,22 +12,19 @@
 // horizontal bar. The assertions are invariance based; a separate exact-value
 // guard compares against a recorded baseline.
 
+#include "../../src/graphs/ganttchart.h"
+#include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
-
-#include <wx/datetime.h>
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
 #include <memory>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/ganttchart.h"
-#include "graphrenderharness.h"
+#include <wx/datetime.h>
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -124,31 +121,27 @@ namespace
         specs.push_back({ "three-sequential-monthly", ChartSpec{} });
         specs.push_back(
             { "three-overlapping-weekly",
-              ChartSpec{ .m_taskNames = { L"A", L"B", L"C" },
-                         .m_startDates = { On(1, wxDateTime::Jan, 2024),
-                                           On(8, wxDateTime::Jan, 2024),
-                                           On(15, wxDateTime::Jan, 2024) },
-                         .m_endDates = { On(21, wxDateTime::Jan, 2024),
-                                         On(28, wxDateTime::Jan, 2024),
-                                         On(4, wxDateTime::Feb, 2024) },
-                         .m_interval = DateInterval::Weekly } });
-        specs.push_back({ "one-task",
-                          ChartSpec{ .m_taskNames = { L"Solo" },
+              ChartSpec{
+                  .m_taskNames = { L"A", L"B", L"C" },
+                  .m_startDates = { On(1, wxDateTime::Jan, 2024), On(8, wxDateTime::Jan, 2024),
+                                    On(15, wxDateTime::Jan, 2024) },
+                  .m_endDates = { On(21, wxDateTime::Jan, 2024), On(28, wxDateTime::Jan, 2024),
+                                  On(4, wxDateTime::Feb, 2024) },
+                  .m_interval = DateInterval::Weekly } });
+        specs.push_back(
+            { "one-task", ChartSpec{ .m_taskNames = { L"Solo" },
                                      .m_startDates = { On(1, wxDateTime::Jan, 2024) },
                                      .m_endDates = { On(1, wxDateTime::Apr, 2024) } } });
         specs.push_back(
             { "five-tasks-monthly",
-              ChartSpec{ .m_taskNames = { L"T1", L"T2", L"T3", L"T4", L"T5" },
-                         .m_startDates = { On(1, wxDateTime::Jan, 2024),
-                                           On(1, wxDateTime::Feb, 2024),
-                                           On(1, wxDateTime::Mar, 2024),
-                                           On(1, wxDateTime::Apr, 2024),
-                                           On(1, wxDateTime::May, 2024) },
-                         .m_endDates = { On(15, wxDateTime::Feb, 2024),
-                                         On(15, wxDateTime::Mar, 2024),
-                                         On(15, wxDateTime::Apr, 2024),
-                                         On(15, wxDateTime::May, 2024),
-                                         On(15, wxDateTime::Jun, 2024) } } });
+              ChartSpec{
+                  .m_taskNames = { L"T1", L"T2", L"T3", L"T4", L"T5" },
+                  .m_startDates = { On(1, wxDateTime::Jan, 2024), On(1, wxDateTime::Feb, 2024),
+                                    On(1, wxDateTime::Mar, 2024), On(1, wxDateTime::Apr, 2024),
+                                    On(1, wxDateTime::May, 2024) },
+                  .m_endDates = { On(15, wxDateTime::Feb, 2024), On(15, wxDateTime::Mar, 2024),
+                                  On(15, wxDateTime::Apr, 2024), On(15, wxDateTime::May, 2024),
+                                  On(15, wxDateTime::Jun, 2024) } } });
         return specs;
         }
 
@@ -162,27 +155,25 @@ namespace
         //         bar count, object count
         if (specName == "three-sequential-monthly")
             {
-            return LayoutFingerprint{ { 0, 273, 1, 0, false, 274 },
-                                      { -1, 3, 1, 0, true, 5 },
-                                      3, 13 };
+            return LayoutFingerprint{
+                { 0, 273, 1, 0, false, 274 }, { -1, 3, 1, 0, true, 5 }, 3, 13
+            };
             }
         if (specName == "three-overlapping-weekly")
             {
-            return LayoutFingerprint{ { 0, 35, 1, 0, false, 36 },
-                                      { -1, 3, 1, 0, true, 5 },
-                                      3, 13 };
+            return LayoutFingerprint{ { 0, 35, 1, 0, false, 36 }, { -1, 3, 1, 0, true, 5 }, 3, 13 };
             }
         if (specName == "one-task")
             {
-            return LayoutFingerprint{ { 0, 120, 1, 0, false, 121 },
-                                      { -1, 1, 1, 0, true, 3 },
-                                      1, 7 };
+            return LayoutFingerprint{
+                { 0, 120, 1, 0, false, 121 }, { -1, 1, 1, 0, true, 3 }, 1, 7
+            };
             }
         if (specName == "five-tasks-monthly")
             {
-            return LayoutFingerprint{ { 0, 181, 1, 0, false, 182 },
-                                      { -1, 5, 1, 0, true, 7 },
-                                      5, 19 };
+            return LayoutFingerprint{
+                { 0, 181, 1, 0, false, 182 }, { -1, 5, 1, 0, true, 7 }, 5, 19
+            };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
@@ -247,6 +238,73 @@ TEST_CASE("GanttChart builds one bar per task", "[ganttchart][render]")
         }
     }
 
+TEST_CASE("GanttChart showcases bars", "[ganttchart][render][showcase]")
+    {
+    constexpr uint8_t GHOST_OPACITY{ 40 };
+    const std::vector<wxString> showcasedTasks{ L"Build" };
+
+    auto* canvas = MakeCanvas();
+    auto chart = BuildChart(canvas, ChartSpec{});
+    chart->SetGhostOpacity(GHOST_OPACITY);
+
+    const auto checkBars = [&chart](const bool hidesGhostedLabels)
+    {
+        REQUIRE(chart->GetBars().size() == 3);
+        for (auto& bar : chart->GetBars())
+            {
+            const wxString taskName{ bar.GetAxisLabel().GetText() };
+            const bool isShowcased{ taskName == L"Build" };
+            INFO("task: " << taskName.ToStdString());
+            CHECK(bar.GetOpacity() == (isShowcased ? wxALPHA_OPAQUE : GHOST_OPACITY));
+            CHECK(bar.GetLabel().IsShown() == (isShowcased || !hidesGhostedLabels));
+            for (const auto& block : bar.GetBlocks())
+                {
+                CHECK(block.IsGhosted() == !isShowcased);
+                }
+            }
+    };
+
+    SECTION("showcased before layout")
+        {
+        chart->ShowcaseBars(showcasedTasks, true);
+        LayOutOffscreen(canvas, chart);
+        checkBars(true);
+        CHECK(chart->GetShowcasedLabels() == showcasedTasks);
+        }
+    SECTION("showcasing survives another layout")
+        {
+        LayOutOffscreen(canvas, chart);
+        chart->ShowcaseBars(showcasedTasks, true);
+        LayOutOffscreen(canvas, chart);
+        checkBars(true);
+        CHECK(chart->GetShowcasedLabels() == showcasedTasks);
+        }
+    SECTION("labels on ghosted bars can be kept")
+        {
+        chart->ShowcaseBars(showcasedTasks, false);
+        LayOutOffscreen(canvas, chart);
+        checkBars(false);
+        CHECK_FALSE(chart->IsHidingGhostedLabels());
+        }
+    }
+
+TEST_CASE("GanttChart ghosts nothing without showcasing", "[ganttchart][render][showcase]")
+    {
+    auto* canvas = MakeCanvas();
+    auto chart = BuildChart(canvas, ChartSpec{});
+    LayOutOffscreen(canvas, chart);
+
+    REQUIRE(chart->GetBars().size() == 3);
+    for (const auto& bar : chart->GetBars())
+        {
+        CHECK(bar.GetOpacity() == wxALPHA_OPAQUE);
+        for (const auto& block : bar.GetBlocks())
+            {
+            CHECK_FALSE(block.IsGhosted());
+            }
+        }
+    }
+
 // Best-effort human-readable dump of every fingerprint, written next to the test
 // executable.
 TEST_CASE("GanttChart characterization dump", "[ganttchart][render][.dump]")
@@ -267,7 +325,7 @@ TEST_CASE("GanttChart characterization dump", "[ganttchart][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

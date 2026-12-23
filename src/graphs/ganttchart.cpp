@@ -382,6 +382,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::GanttChart, Wisteria::Graphs::BarCha
                 }
             }
 
+        // deep copy because ShowcaseBars() assigns to the list that GetShowcasedLabels() refers to
+        const std::vector<wxString> showcasedLabels{ GetShowcasedLabels() };
+        ShowcaseBars(showcasedLabels, IsHidingGhostedLabels());
+
         BarChart::RecalcSizes(dc);
         }
 
