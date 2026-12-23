@@ -3,8 +3,10 @@
 #include "catch2/matchers/catch_matchers_floating_point.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
+#include <wx/app.h>
 #include <wx/file.h>
 #include <wx/filename.h>
+#include <wx/log.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -1278,6 +1280,190 @@ TEST_CASE("Original column names from renames", "[data][rename]")
         CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Finance01") == L"Finance01");
         CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Revenue") == L"F2B01");
         }
+    }
+
+TEST_CASE("Join with a dataset that is loaded later", "[reportbuilder][merge]")
+    {
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-merge-order-test.csv" };
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"Name,Class,Score\nIsabelle,Freshman,90\nEmma,Sophomore,85\n"
+                      "Luna,Freshman,70\nMizzy,Sophomore,95\n");
+        }
+
+    // "Alpha" joins with "Beta," which is listed after it
+    const wxString config{ LR"({
+  "name": "Merge order test",
+  "datasets": [
+    {
+      "name": "Students",
+      "path": "wisteria-merge-order-test.csv",
+      "categorical-columns": [ { "name": "Name" }, { "name": "Class" } ],
+      "continuous-columns": [ "Score" ],
+      "subsets": [
+        {
+          "name": "Alpha",
+          "filter": { "column": "Class", "operator": "=", "values": [ "Freshman" ] },
+          "merges": [
+            {
+              "name": "Joined",
+              "other-dataset": "Beta",
+              "by": [ { "left-column": "Name", "right-column": "Name" } ],
+              "subsets": [
+                {
+                  "name": "Final",
+                  "filter": { "column": "Score", "operator": ">", "values": [ 80 ] }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Beta",
+          "filter": { "column": "Class", "operator": "=", "values": [ "Sophomore" ] }
+        }
+      ]
+    }
+  ],
+  "pages": []
+})" };
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfiguration(
+        config, tempDir + L"wisteria-merge-order-test.json", wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    CHECK(pages.empty());
+
+    const auto& datasets = builder.GetDatasets();
+    CHECK(datasets.contains(L"Students"));
+    CHECK(datasets.contains(L"Alpha"));
+    CHECK(datasets.contains(L"Beta"));
+    REQUIRE(datasets.contains(L"Joined"));
+    CHECK(datasets.find(L"Joined")->second->GetRowCount() == 2);
+    REQUIRE(datasets.contains(L"Final"));
+    CHECK(datasets.find(L"Final")->second->GetRowCount() == 1);
+
+    const auto mergeOpts = builder.GetDatasetMergeOptions().find(L"Joined");
+    REQUIRE(mergeOpts != builder.GetDatasetMergeOptions().cend());
+    CHECK(mergeOpts->second.m_sourceDatasetName == L"Alpha");
+    CHECK(mergeOpts->second.m_otherDatasetName == L"Beta");
+    }
+
+TEST_CASE("Join with another join that is loaded later", "[reportbuilder][merge]")
+    {
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-merge-chain-test.csv" };
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"Name,Class,Score\nIsabelle,Freshman,90\nEmma,Sophomore,85\n"
+                      "Luna,Freshman,70\nMizzy,Sophomore,95\n");
+        }
+
+    // "Final Join" waits on "Joined," which waits on "Charlie"
+    const wxString config{ LR"({
+  "name": "Merge chain test",
+  "datasets": [
+    {
+      "name": "Students",
+      "path": "wisteria-merge-chain-test.csv",
+      "categorical-columns": [ { "name": "Name" }, { "name": "Class" } ],
+      "continuous-columns": [ "Score" ],
+      "subsets": [
+        {
+          "name": "Alpha",
+          "filter": { "column": "Class", "operator": "=", "values": [ "Freshman" ] },
+          "merges": [
+            {
+              "name": "Final Join",
+              "other-dataset": "Joined",
+              "by": [ { "left-column": "Name", "right-column": "Name" } ]
+            }
+          ]
+        },
+        {
+          "name": "Bravo",
+          "filter": { "column": "Class", "operator": "=", "values": [ "Freshman" ] },
+          "merges": [
+            {
+              "name": "Joined",
+              "other-dataset": "Charlie",
+              "by": [ { "left-column": "Name", "right-column": "Name" } ]
+            }
+          ]
+        },
+        {
+          "name": "Charlie",
+          "filter": { "column": "Class", "operator": "=", "values": [ "Sophomore" ] }
+        }
+      ]
+    }
+  ],
+  "pages": []
+})" };
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfiguration(
+        config, tempDir + L"wisteria-merge-chain-test.json", wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    CHECK(pages.empty());
+    CHECK(builder.UnloadPendingErrorMessages().empty());
+
+    const auto& datasets = builder.GetDatasets();
+    REQUIRE(datasets.contains(L"Joined"));
+    CHECK(datasets.find(L"Joined")->second->GetRowCount() == 2);
+    REQUIRE(datasets.contains(L"Final Join"));
+    CHECK(datasets.find(L"Final Join")->second->GetRowCount() == 2);
+
+    const auto mergeOpts = builder.GetDatasetMergeOptions().find(L"Final Join");
+    REQUIRE(mergeOpts != builder.GetDatasetMergeOptions().cend());
+    CHECK(mergeOpts->second.m_sourceDatasetName == L"Alpha");
+    CHECK(mergeOpts->second.m_otherDatasetName == L"Joined");
+    }
+
+TEST_CASE("Join with a dataset that doesn't exist", "[reportbuilder][merge]")
+    {
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-merge-missing-test.csv" };
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"Name,Class,Score\nIsabelle,Freshman,90\nEmma,Sophomore,85\n");
+        }
+
+    const wxString config{ LR"({
+  "name": "Merge missing test",
+  "datasets": [
+    {
+      "name": "Students",
+      "path": "wisteria-merge-missing-test.csv",
+      "categorical-columns": [ { "name": "Name" }, { "name": "Class" } ],
+      "continuous-columns": [ "Score" ],
+      "merges": [
+        {
+          "name": "Joined",
+          "other-dataset": "Nonexistent",
+          "by": [ { "left-column": "Name", "right-column": "Name" } ]
+        }
+      ]
+    }
+  ],
+  "pages": []
+})" };
+
+    const wxLogNull noLog;
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfiguration(
+        config, tempDir + L"wisteria-merge-missing-test.json", wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    CHECK(pages.empty());
+    CHECK_FALSE(builder.GetDatasets().contains(L"Joined"));
+
+    const auto errors = builder.UnloadPendingErrorMessages();
+    REQUIRE(errors.size() == 1);
+    CHECK(errors[0].m_message.Contains(L"Nonexistent"));
     }
 
 SCENARIO("Add categorical variables", "[data]")

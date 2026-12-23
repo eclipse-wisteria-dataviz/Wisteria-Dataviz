@@ -1918,94 +1918,94 @@ namespace Wisteria
         {
         if (mergesNode->IsOk())
             {
-            // find the parent dataset name
-            wxString parentDsName;
-            for (const auto& [name, ds] : m_datasets)
-                {
-                if (ds == datasetToMerge)
-                    {
-                    parentDsName = name;
-                    break;
-                    }
-                }
-
             auto merges = mergesNode->AsNodes();
             for (const auto& merge : merges)
                 {
-                if (merge->IsOk())
+                // joins with a dataset that isn't loaded yet are loaded after the other datasets
+                if (merge->IsOk() && !LoadMerge(merge, datasetToMerge))
                     {
-                    const wxString otherDsName = merge->GetProperty(L"other-dataset")->AsString();
-                    const auto foundPos = m_datasets.find(otherDsName);
-                    if (foundPos == m_datasets.cend() || foundPos->second == nullptr)
-                        {
-                        throw std::runtime_error(
-                            wxString::Format(_(L"%s: dataset not found for dataset merging."),
-                                             otherDsName)
-                                .ToUTF8());
-                        }
-
-                    const auto mergeType =
-                        merge->GetProperty(L"type")->AsString(L"left-join-unique-last");
-                    if (mergeType.CmpNoCase(L"left-join-unique-last") == 0 ||
-                        mergeType.CmpNoCase(L"left-join-unique-first") == 0 ||
-                        mergeType.CmpNoCase(L"left-join") == 0 ||
-                        mergeType.CmpNoCase(L"inner-join") == 0)
-                        {
-                        std::vector<std::pair<wxString, wxString>> bys;
-                        const auto byCols = merge->GetProperty(L"by")->AsNodes();
-                        bys.reserve(byCols.size());
-                        for (const auto& byCol : byCols)
-                            {
-                            bys.emplace_back(byCol->GetProperty(L"left-column")->AsString(),
-                                             byCol->GetProperty(L"right-column")->AsString());
-                            }
-                        const auto suffix = merge->GetProperty(L"suffix")->AsString(L".x");
-                        auto mergedData = (mergeType.CmpNoCase(L"inner-join") == 0) ?
-                                              Data::DatasetInnerJoin::InnerJoin(
-                                                  datasetToMerge, foundPos->second, bys, suffix) :
-                                          (mergeType.CmpNoCase(L"left-join-unique-first") == 0) ?
-                                              Data::DatasetLeftJoin::LeftJoinUniqueFirst(
-                                                  datasetToMerge, foundPos->second, bys, suffix) :
-                                          (mergeType.CmpNoCase(L"left-join") == 0) ?
-                                              Data::DatasetLeftJoin::LeftJoin(
-                                                  datasetToMerge, foundPos->second, bys, suffix) :
-                                              Data::DatasetLeftJoin::LeftJoinUniqueLast(
-                                                  datasetToMerge, foundPos->second, bys, suffix);
-
-                        if (mergedData)
-                            {
-                            const auto mergeName = merge->GetProperty(_DT(L"name"))->AsString();
-                            if (m_datasets.contains(mergeName))
-                                {
-                                wxLogWarning(L"Dataset '%s' already exists "
-                                             "and cannot be overwritten by a merge.",
-                                             mergeName);
-                                continue;
-                                }
-                            m_datasets.insert_or_assign(mergeName, mergedData);
-                            m_datasetInsertionOrder.push_back(mergeName);
-
-                            DatasetMergeOptions mergeOpts;
-                            mergeOpts.m_sourceDatasetName = parentDsName;
-                            mergeOpts.m_otherDatasetName = otherDsName;
-                            mergeOpts.m_type = mergeType;
-                            mergeOpts.m_byColumns = bys;
-                            mergeOpts.m_suffix = suffix;
-                            SetDatasetMergeOptions(mergeName, mergeOpts);
-
-                            LoadDatasetTransformations(merge, mergedData);
-                            }
-                        }
-                    else
-                        {
-                        throw std::runtime_error(
-                            wxString::Format(_(L"%s: unrecognized dataset merging method."),
-                                             mergeType)
-                                .ToUTF8());
-                        }
+                    m_pendingMerges.emplace_back(merge, datasetToMerge);
                     }
                 }
             }
+        }
+
+    //---------------------------------------------------
+    bool ReportBuilder::LoadMerge(const wxSimpleJSON::Ptr_t& mergeNode,
+                                  const std::shared_ptr<const Data::Dataset>& datasetToMerge)
+        {
+        const wxString otherDsName = mergeNode->GetProperty(L"other-dataset")->AsString();
+        const auto foundPos = m_datasets.find(otherDsName);
+        if (foundPos == m_datasets.cend() || foundPos->second == nullptr)
+            {
+            return false;
+            }
+
+        // find the parent dataset name
+        wxString parentDsName;
+        for (const auto& [name, ds] : m_datasets)
+            {
+            if (ds == datasetToMerge)
+                {
+                parentDsName = name;
+                break;
+                }
+            }
+
+        const auto mergeType = mergeNode->GetProperty(L"type")->AsString(L"left-join-unique-last");
+        if (mergeType.CmpNoCase(L"left-join-unique-last") != 0 &&
+            mergeType.CmpNoCase(L"left-join-unique-first") != 0 &&
+            mergeType.CmpNoCase(L"left-join") != 0 && mergeType.CmpNoCase(L"inner-join") != 0)
+            {
+            throw std::runtime_error(
+                wxString::Format(_(L"%s: unrecognized dataset merging method."), mergeType)
+                    .ToUTF8());
+            }
+
+        std::vector<std::pair<wxString, wxString>> bys;
+        const auto byCols = mergeNode->GetProperty(L"by")->AsNodes();
+        bys.reserve(byCols.size());
+        for (const auto& byCol : byCols)
+            {
+            bys.emplace_back(byCol->GetProperty(L"left-column")->AsString(),
+                             byCol->GetProperty(L"right-column")->AsString());
+            }
+        const auto suffix = mergeNode->GetProperty(L"suffix")->AsString(L".x");
+        auto mergedData =
+            (mergeType.CmpNoCase(L"inner-join") == 0) ?
+                Data::DatasetInnerJoin::InnerJoin(datasetToMerge, foundPos->second, bys, suffix) :
+            (mergeType.CmpNoCase(L"left-join-unique-first") == 0) ?
+                Data::DatasetLeftJoin::LeftJoinUniqueFirst(datasetToMerge, foundPos->second, bys,
+                                                           suffix) :
+            (mergeType.CmpNoCase(L"left-join") == 0) ?
+                Data::DatasetLeftJoin::LeftJoin(datasetToMerge, foundPos->second, bys, suffix) :
+                Data::DatasetLeftJoin::LeftJoinUniqueLast(datasetToMerge, foundPos->second, bys,
+                                                          suffix);
+
+        if (mergedData)
+            {
+            const auto mergeName = mergeNode->GetProperty(_DT(L"name"))->AsString();
+            if (m_datasets.contains(mergeName))
+                {
+                wxLogWarning(L"Dataset '%s' already exists "
+                             "and cannot be overwritten by a merge.",
+                             mergeName);
+                return true;
+                }
+            m_datasets.insert_or_assign(mergeName, mergedData);
+            m_datasetInsertionOrder.push_back(mergeName);
+
+            DatasetMergeOptions mergeOpts;
+            mergeOpts.m_sourceDatasetName = parentDsName;
+            mergeOpts.m_otherDatasetName = otherDsName;
+            mergeOpts.m_type = mergeType;
+            mergeOpts.m_byColumns = bys;
+            mergeOpts.m_suffix = suffix;
+            SetDatasetMergeOptions(mergeName, mergeOpts);
+
+            LoadDatasetTransformations(mergeNode, mergedData);
+            }
+        return true;
         }
 
     //---------------------------------------------------
@@ -2829,6 +2829,7 @@ namespace Wisteria
         {
         if (datasetsNode->IsOk())
             {
+            m_pendingMerges.clear();
             auto datasets = datasetsNode->AsNodes();
             bool anyPathResolved{ false };
             for (const auto& datasetNode : datasets)
@@ -3163,6 +3164,35 @@ namespace Wisteria
                         }
                     }
                 }
+
+            // load the joins that were waiting on other datasets, until no more can be loaded
+            while (!m_pendingMerges.empty())
+                {
+                const auto pendingMerges = std::exchange(m_pendingMerges, {});
+                bool anyLoaded{ false };
+                for (const auto& [mergeNode, datasetToMerge] : pendingMerges)
+                    {
+                    if (LoadMerge(mergeNode, datasetToMerge))
+                        {
+                        anyLoaded = true;
+                        }
+                    else
+                        {
+                        m_pendingMerges.emplace_back(mergeNode, datasetToMerge);
+                        }
+                    }
+                if (!anyLoaded)
+                    {
+                    const wxString otherDsName =
+                        m_pendingMerges.front().first->GetProperty(L"other-dataset")->AsString();
+                    m_pendingMerges.clear();
+                    throw std::runtime_error(
+                        wxString::Format(_(L"%s: dataset not found for dataset merging."),
+                                         otherDsName)
+                            .ToUTF8());
+                    }
+                }
+
             // only committed if every dataset loaded without throwing
             m_resolvedMissingDatasets = anyPathResolved;
             }

@@ -1454,6 +1454,12 @@ namespace Wisteria
         /// @param datasetToMerge The dataset connected to the current dataset node.
         void LoadMerges(const wxSimpleJSON::Ptr_t& mergesNode,
                         const std::shared_ptr<const Data::Dataset>& datasetToMerge);
+        /// @brief Loads a single merge node into @c m_datasets.
+        /// @param mergeNode The merge node.
+        /// @param datasetToMerge The dataset connected to the current dataset node.
+        /// @returns @c false if the other dataset isn't loaded yet.
+        bool LoadMerge(const wxSimpleJSON::Ptr_t& mergeNode,
+                       const std::shared_ptr<const Data::Dataset>& datasetToMerge);
         /// @brief Loads a common axis node into @c m_commonAxesPositions.
         /// @details Will not construct it into the grid, but will cache information
         ///     about the common axis until everything is constructed. This is then
@@ -2172,6 +2178,9 @@ namespace Wisteria
             m_datasetTransformOptions;
         std::map<wxString, DatasetSubsetOptions, Data::wxStringLessNoCase> m_datasetSubsetOptions;
         std::map<wxString, DatasetMergeOptions, Data::wxStringLessNoCase> m_datasetMergeOptions;
+        // merge nodes (and their left datasets) waiting on another dataset while loading
+        std::vector<std::pair<wxSimpleJSON::Ptr_t, std::shared_ptr<const Data::Dataset>>>
+            m_pendingMerges;
         // Analyses (options and results), from the "analyses" section.
         // Their results are not added to m_datasets, so they aren't listed or exported
         // as datasets. A page table can still show them. In a project file, its "dataset"
