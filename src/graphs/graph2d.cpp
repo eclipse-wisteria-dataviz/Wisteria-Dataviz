@@ -71,6 +71,38 @@ namespace Wisteria::Graphs
         }
 
     //----------------------------------------------------------------
+    std::vector<wxString> Graph2D::GetObservationLabels(const wxString& labelColumnName) const
+        {
+        if (GetDataset() == nullptr)
+            {
+            return {};
+            }
+
+        std::vector<wxString> labels(GetDataset()->GetRowCount());
+        const auto& idColumn = GetDataset()->GetIdColumn();
+        if (labelColumnName.empty() || idColumn.GetName().CmpNoCase(labelColumnName) == 0)
+            {
+            const auto idCount = std::min(labels.size(), idColumn.GetRowCount());
+            for (size_t i = 0; i < idCount; ++i)
+                {
+                labels[i] = idColumn.GetValue(i);
+                }
+            }
+        else
+            {
+            const auto labelColumn = GetCategoricalColumn(labelColumnName);
+            for (size_t i = 0; i < labels.size(); ++i)
+                {
+                if (!labelColumn->IsMissingData(i))
+                    {
+                    labels[i] = labelColumn->GetValueAsLabel(i);
+                    }
+                }
+            }
+        return labels;
+        }
+
+    //----------------------------------------------------------------
     void Graph2D::AddReferenceLinesAndAreasToLegend(GraphItems::Label& legend) const
         {
         if (GetReferenceLines().empty() && GetReferenceAreas().empty())

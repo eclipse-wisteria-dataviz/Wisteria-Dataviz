@@ -1006,6 +1006,18 @@ namespace Wisteria::Graphs
             return categoricalColumn;
             }
 
+        /** @brief Gets the label for each row in the dataset.
+            @param labelColumnName The categorical or ID column to read the labels from.\n
+                If empty, then the ID column is used.
+            @returns The labels, one for each row.\n
+                A label will be empty if missing data or if there is no ID column to use.
+            @throws std::runtime_error If the column is not found,
+                throws an exception.\n
+                The exception's @c what() message is UTF-8 encoded, so pass it to
+                @c wxString::FromUTF8() when formatting it for an error message.*/
+        [[nodiscard]]
+        std::vector<wxString> GetObservationLabels(const wxString& labelColumnName) const;
+
         /** @returns The date column by name. If not found, throws.
             @param dateColumnName The date column's name.
             @throws std::runtime_error If the column is not found,
