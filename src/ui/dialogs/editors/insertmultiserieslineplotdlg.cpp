@@ -180,22 +180,7 @@ namespace Wisteria::UI
             return;
             }
 
-        // prefer the stored column preview info (preserves original file order)
-        // over rebuilding it from the dataset's internal column grouping
-        Data::Dataset::ColumnPreviewInfo columnInfo;
-        if (GetReportBuilder() != nullptr)
-            {
-            const auto& importOpts = GetReportBuilder()->GetDatasetImportOptions();
-            const auto it = importOpts.find(GetSelectedDatasetName());
-            if (it != importOpts.cend())
-                {
-                columnInfo = it->second.m_columnPreviewInfo;
-                }
-            }
-        if (columnInfo.empty())
-            {
-            columnInfo = dataset->BuildColumnPreviewInfo(false);
-            }
+        const auto columnInfo = GetNonIdColumnInfo();
 
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(

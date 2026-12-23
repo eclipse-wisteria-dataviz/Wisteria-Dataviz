@@ -101,6 +101,20 @@ namespace Wisteria::UI
         }
 
     //-------------------------------------------
+    Data::Dataset::ColumnPreviewInfo InsertGraphDlg::GetNonIdColumnInfo() const
+        {
+        auto columnInfo = GetLabelColumnInfo();
+        const auto dataset = GetSelectedDataset();
+        if (dataset != nullptr && !dataset->GetIdColumn().GetName().empty())
+            {
+            const wxString idColumnName{ dataset->GetIdColumn().GetName() };
+            std::erase_if(columnInfo, [&idColumnName](const auto& column)
+                          { return column.m_name.CmpNoCase(idColumnName) == 0; });
+            }
+        return columnInfo;
+        }
+
+    //-------------------------------------------
     std::vector<wxString>
     InsertGraphDlg::GetDefaultLabelVariables(const wxString& labelVariable) const
         {

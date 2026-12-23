@@ -543,6 +543,11 @@ namespace Wisteria::UI
         [[nodiscard]]
         Data::Dataset::ColumnPreviewInfo GetLabelColumnInfo() const;
 
+        /// @returns The selected dataset's columns for the variable selection dialog, without the
+        ///     ID column. Use this for graphs that can't use the ID column as a variable.
+        [[nodiscard]]
+        Data::Dataset::ColumnPreviewInfo GetNonIdColumnInfo() const;
+
         /// @returns The selected dataset's ID column name, or empty if it doesn't have one.\n
         ///     Pass this to VariableListInfo::ExcludedVariables() for lists that can't use an ID.
         [[nodiscard]]

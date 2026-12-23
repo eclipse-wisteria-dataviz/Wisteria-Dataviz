@@ -345,21 +345,7 @@ namespace Wisteria::UI
             return;
             }
 
-        // prefer the stored column preview info (preserves original file order)
-        Data::Dataset::ColumnPreviewInfo columnInfo;
-        if (GetReportBuilder() != nullptr)
-            {
-            const auto& importOpts = GetReportBuilder()->GetDatasetImportOptions();
-            const auto foundOpts = importOpts.find(GetSelectedDatasetName());
-            if (foundOpts != importOpts.cend())
-                {
-                columnInfo = foundOpts->second.m_columnPreviewInfo;
-                }
-            }
-        if (columnInfo.empty())
-            {
-            columnInfo = dataset->BuildColumnPreviewInfo(false);
-            }
+        const auto columnInfo = GetNonIdColumnInfo();
 
         // expand any constant placeholders so the variable selection list
         // can match the real dataset columns
