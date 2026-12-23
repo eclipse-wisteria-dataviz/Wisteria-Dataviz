@@ -475,8 +475,11 @@ namespace Wisteria::UI
                 *oldGraph, *plot, L"variables.coefficient", GetCoefficientVariable(),
                 oldRoadmap != nullptr ? oldRoadmap->GetCoefficientColumnName() : wxString{});
             WisteriaView::CarryForwardProperty(
-                *oldGraph, *plot, L"variables.pvalue", GetPValueVariable(),
+                *oldGraph, *plot, L"variables.p-value", GetPValueVariable(),
                 oldRoadmap != nullptr ? oldRoadmap->GetPValueColumnName() : wxString{});
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.dependent-variable-name", GetDVName(),
+                oldRoadmap != nullptr ? oldRoadmap->GetGoalLabel() : wxString{});
             }
         else
             {
@@ -485,7 +488,11 @@ namespace Wisteria::UI
             plot->SetPropertyTemplate(L"variables.coefficient", GetCoefficientVariable());
             if (!GetPValueVariable().empty())
                 {
-                plot->SetPropertyTemplate(L"variables.pvalue", GetPValueVariable());
+                plot->SetPropertyTemplate(L"variables.p-value", GetPValueVariable());
+                }
+            if (!GetDVName().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.dependent-variable-name", GetDVName());
                 }
             }
 

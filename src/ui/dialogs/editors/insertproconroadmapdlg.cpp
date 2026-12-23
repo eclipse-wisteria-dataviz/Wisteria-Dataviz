@@ -471,13 +471,13 @@ namespace Wisteria::UI
                 *oldGraph, *plot, L"variables.positive", GetPositiveVariable(),
                 oldRoadmap != nullptr ? oldRoadmap->GetPositiveColumnName() : wxString{});
             WisteriaView::CarryForwardProperty(
-                *oldGraph, *plot, L"variables.positive-value", GetPositiveValueVariable(),
+                *oldGraph, *plot, L"variables.positive-aggregate", GetPositiveValueVariable(),
                 oldRoadmap != nullptr ? oldRoadmap->GetPositiveValueColumnName() : wxString{});
             WisteriaView::CarryForwardProperty(
                 *oldGraph, *plot, L"variables.negative", GetNegativeVariable(),
                 oldRoadmap != nullptr ? oldRoadmap->GetNegativeColumnName() : wxString{});
             WisteriaView::CarryForwardProperty(
-                *oldGraph, *plot, L"variables.negative-value", GetNegativeValueVariable(),
+                *oldGraph, *plot, L"variables.negative-aggregate", GetNegativeValueVariable(),
                 oldRoadmap != nullptr ? oldRoadmap->GetNegativeValueColumnName() : wxString{});
             }
         else
@@ -486,12 +486,14 @@ namespace Wisteria::UI
             plot->SetPropertyTemplate(L"variables.positive", GetPositiveVariable());
             if (!GetPositiveValueVariable().empty())
                 {
-                plot->SetPropertyTemplate(L"variables.positive-value", GetPositiveValueVariable());
+                plot->SetPropertyTemplate(L"variables.positive-aggregate",
+                                          GetPositiveValueVariable());
                 }
             plot->SetPropertyTemplate(L"variables.negative", GetNegativeVariable());
             if (!GetNegativeValueVariable().empty())
                 {
-                plot->SetPropertyTemplate(L"variables.negative-value", GetNegativeValueVariable());
+                plot->SetPropertyTemplate(L"variables.negative-aggregate",
+                                          GetNegativeValueVariable());
                 }
             }
 

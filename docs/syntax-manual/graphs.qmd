@@ -1067,6 +1067,8 @@ Properties for `"linear-regression-roadmap"` nodes:
   - `"predictor"`: The column containing the independent variables' (i.e., predictors) names.
   - `"coefficient"`: The column containing the predictors' regression coefficients.
   - `"p-value"`: The (optional) column containing the predictors' p-values.
+  - `"dependent-variable-name"`: The (optional) name of the dependent variable from the original analysis. \
+    This will be used on the legend and default caption.
 - `"p-value-threshold"`: If a p-value column is supplied, only predictors with p-values lower than this will be included. \
   (Predictors with missing p-values will be excluded.) \
   Common thresholds are `0.05` or `0.01` (most stringent).
@@ -1076,8 +1078,6 @@ Properties for `"linear-regression-roadmap"` nodes:
   - `"negative"`: Negative influence (e.g., IVs with coefficients < 0).
   - `"neutral"`: No influence (e.g., IVs with coefficients = 0).
   - `"all"`: All levels of influence (the default).
-- `"dependent-variable-name"`: The name of the dependent variable from the original analysis. \
-  This will be used on the legend and default caption.
 - `"default-caption"`: `true` to add a caption explaining how to interpret the graph.
 - `"road-pen"`: A pen specification for the road.
 - `"lane-separator-pen"`: A pen specification for the road's lane separator.
@@ -1946,6 +1946,13 @@ Properties for `"word-cloud"` nodes:
 - `"variables"`: An item containing the following properties:
   - `"words"`: The categorical column containing the words.
   - `"aggregate"`: The continuous column containing the words' frequency counts (optional).
+- `"min-frequency"`: The minimum frequency that a word must have to be included (default is `1`).
+- `"max-frequency"`: The maximum frequency that a word can have and still be included. \
+  This is useful for filtering out high-frequency words. \
+  By default, there is no maximum.
+- `"max-words"`: The maximum number of words to show, going from the most to least frequent. \
+  This is applied after words outside the minimum and maximum frequencies are removed. \
+  By default, all remaining words are shown.
 :::
 
 ::: {.minipage data-latex="{\textwidth}"}

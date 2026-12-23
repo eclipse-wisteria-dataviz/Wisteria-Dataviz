@@ -510,7 +510,14 @@ namespace Wisteria
             const auto fyType = ReportEnumConvert::ConvertFiscalYear(
                 graphNode->GetProperty(L"fy-type")->AsString());
 
+            const auto groupVarNameRaw = variablesNode->GetProperty(L"group")->AsString();
+            const auto groupVarName = ExpandConstants(groupVarNameRaw);
+
             auto ganttChart = std::make_shared<Graphs::GanttChart>(canvas);
+            if (!groupVarNameRaw.empty())
+                {
+                ganttChart->SetPropertyTemplate(L"variables.group", groupVarNameRaw);
+                }
             ganttChart->SetData(
                 foundPos->second,
                 dateInterval.has_value() ? dateInterval.value() : DateInterval::FiscalQuarterly,
@@ -536,11 +543,7 @@ namespace Wisteria
                          ExpandAndCache(ganttChart.get(), L"variables.completion",
                                         variablesNode->GetProperty(L"completion")->AsString())) :
                      std::nullopt),
-                (variablesNode->HasProperty(L"group") ?
-                     std::optional<wxString>(
-                         ExpandAndCache(ganttChart.get(), L"variables.group",
-                                        variablesNode->GetProperty(L"group")->AsString())) :
-                     std::nullopt));
+                (!groupVarName.empty() ? std::optional<wxString>(groupVarName) : std::nullopt));
 
             const auto taskLabelDisplay = ReportEnumConvert::ConvertTaskLabelDisplay(
                 graphNode->GetProperty(L"task-label-display")->AsString());

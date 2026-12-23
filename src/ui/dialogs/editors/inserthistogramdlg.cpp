@@ -596,7 +596,7 @@ namespace Wisteria::UI
                                                GetSelectedDatasetName(),
                                                oldGraph->GetPropertyTemplate(L"dataset"));
             WisteriaView::CarryForwardProperty(
-                *oldGraph, *plot, L"variables.continuous", GetContinuousVariable(),
+                *oldGraph, *plot, L"variables.aggregate", GetContinuousVariable(),
                 oldHistogram != nullptr ? oldHistogram->GetContinuousColumnName() : wxString{});
             const auto oldGroupName = (oldHistogram != nullptr) ?
                                           oldHistogram->GetGroupColumnName().value_or(wxString{}) :
@@ -607,7 +607,7 @@ namespace Wisteria::UI
         else
             {
             plot->SetPropertyTemplate(L"dataset", GetSelectedDatasetName());
-            plot->SetPropertyTemplate(L"variables.continuous", GetContinuousVariable());
+            plot->SetPropertyTemplate(L"variables.aggregate", GetContinuousVariable());
             if (!GetGroupVariable().empty())
                 {
                 plot->SetPropertyTemplate(L"variables.group", GetGroupVariable());

@@ -1352,6 +1352,13 @@ namespace Wisteria::UI
                 }
             }
 
+        // showcase bars
+        for (size_t i = 0; i < GetShowcasedLabels().size(); ++i)
+            {
+            plot->SetPropertyTemplate(wxString::Format(_DT(L"showcase-bars[%zu]"), i),
+                                      GetShowcasedLabels()[i]);
+            }
+
         if (m_shapeAllRadio != nullptr && m_shapeAllRadio->GetValue())
             {
             // same shape for every bar, including bars from newly selected variables

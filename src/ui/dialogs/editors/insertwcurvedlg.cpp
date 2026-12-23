@@ -525,6 +525,13 @@ namespace Wisteria::UI
                 }
             }
 
+        // showcase lines
+        for (size_t i = 0; i < GetShowcasedLines().size(); ++i)
+            {
+            plot->SetPropertyTemplate(wxString::Format(_DT(L"showcase-lines[%zu]"), i),
+                                      GetShowcasedLines()[i]);
+            }
+
         return plot;
         }
     } // namespace Wisteria::UI

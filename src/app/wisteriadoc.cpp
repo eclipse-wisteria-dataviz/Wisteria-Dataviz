@@ -5937,6 +5937,22 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
             node->Add(L"default-caption", true);
             }
         }
+    else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::WordCloud)))
+        {
+        const auto* wordCloud = dynamic_cast<const Wisteria::Graphs::WordCloud*>(graph);
+        if (wordCloud->GetMinFrequency() > 1)
+            {
+            node->Add(L"min-frequency", static_cast<double>(wordCloud->GetMinFrequency()));
+            }
+        if (wordCloud->GetMaxFrequency().has_value())
+            {
+            node->Add(L"max-frequency", static_cast<double>(wordCloud->GetMaxFrequency().value()));
+            }
+        if (wordCloud->GetMaxWords().has_value())
+            {
+            node->Add(L"max-words", static_cast<double>(wordCloud->GetMaxWords().value()));
+            }
+        }
     else if (graph->IsKindOf(wxCLASSINFO(Wisteria::Graphs::Table)))
         {
         const auto* table = dynamic_cast<const Wisteria::Graphs::Table*>(graph);

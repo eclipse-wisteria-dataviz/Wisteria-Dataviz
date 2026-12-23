@@ -75,20 +75,32 @@ namespace Wisteria
         const auto variablesNode = graphNode->GetProperty(L"variables");
         if (variablesNode->IsOk())
             {
+            const auto positiveAggNameRaw =
+                variablesNode->GetProperty(L"positive-aggregate")->AsString();
+            const auto positiveAggName = ExpandConstants(positiveAggNameRaw);
+            const auto negativeAggNameRaw =
+                variablesNode->GetProperty(L"negative-aggregate")->AsString();
+            const auto negativeAggName = ExpandConstants(negativeAggNameRaw);
+
             auto pcRoadmap = std::make_shared<Graphs::ProConRoadmap>(canvas);
+            if (!positiveAggNameRaw.empty())
+                {
+                pcRoadmap->SetPropertyTemplate(L"variables.positive-aggregate", positiveAggNameRaw);
+                }
+            if (!negativeAggNameRaw.empty())
+                {
+                pcRoadmap->SetPropertyTemplate(L"variables.negative-aggregate", negativeAggNameRaw);
+                }
             pcRoadmap->SetData(
-                foundPos->second, variablesNode->GetProperty(L"positive")->AsString(),
-                (variablesNode->HasProperty(L"positive-aggregate") ?
-                     std::optional<wxString>(ExpandAndCache(
-                         pcRoadmap.get(), L"variables.positive-aggregate",
-                         variablesNode->GetProperty(L"positive-aggregate")->AsString())) :
-                     std::nullopt),
-                variablesNode->GetProperty(L"negative")->AsString(),
-                (variablesNode->HasProperty(L"negative-aggregate") ?
-                     std::optional<wxString>(ExpandAndCache(
-                         pcRoadmap.get(), L"variables.negative-aggregate",
-                         variablesNode->GetProperty(L"negative-aggregate")->AsString())) :
-                     std::nullopt),
+                foundPos->second,
+                ExpandAndCache(pcRoadmap.get(), L"variables.positive",
+                               variablesNode->GetProperty(L"positive")->AsString()),
+                (!positiveAggName.empty() ? std::optional<wxString>(positiveAggName) :
+                                            std::nullopt),
+                ExpandAndCache(pcRoadmap.get(), L"variables.negative",
+                               variablesNode->GetProperty(L"negative")->AsString()),
+                (!negativeAggName.empty() ? std::optional<wxString>(negativeAggName) :
+                                            std::nullopt),
                 (graphNode->GetProperty(L"minimum-count")->IsValueNumber() ?
                      std::optional<double>(graphNode->GetProperty(L"minimum-count")->AsDouble(1)) :
                      std::nullopt));
@@ -430,9 +442,22 @@ namespace Wisteria
                 wordCloud->SetPropertyTemplate(L"variables.words", wordColNameRaw);
                 }
 
+            // limits less than one are ignored
+            const auto loadLimit = [&graphNode](const wxString& property) -> std::optional<size_t>
+            {
+                const auto limitNode = graphNode->GetProperty(property);
+                if (!limitNode->IsValueNumber() || limitNode->AsDouble() < 1)
+                    {
+                    return std::nullopt;
+                    }
+                return static_cast<size_t>(limitNode->AsDouble());
+            };
+
             wordCloud->SetData(
                 foundPos->second, wordColName,
-                (!aggVarName.empty() ? std::optional<wxString>(aggVarName) : std::nullopt));
+                (!aggVarName.empty() ? std::optional<wxString>(aggVarName) : std::nullopt),
+                loadLimit(L"min-frequency").value_or(1), loadLimit(L"max-frequency"),
+                loadLimit(L"max-words"));
 
             LoadGraph(graphNode, canvas, currentRow, currentColumn, wordCloud);
             return wordCloud;

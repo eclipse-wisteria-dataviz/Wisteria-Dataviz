@@ -329,19 +329,19 @@ namespace Wisteria::UI
                                                GetSelectedDatasetName(),
                                                oldGraph->GetPropertyTemplate(L"dataset"));
             WisteriaView::CarryForwardProperty(
-                *oldGraph, *plot, L"variables.word", GetWordVariable(),
+                *oldGraph, *plot, L"variables.words", GetWordVariable(),
                 oldWC != nullptr ? oldWC->GetWordColumnName() : wxString{});
             WisteriaView::CarryForwardProperty(
-                *oldGraph, *plot, L"variables.weight", GetWeightVariable(),
+                *oldGraph, *plot, L"variables.aggregate", GetWeightVariable(),
                 oldWC != nullptr ? oldWC->GetWeightColumnName() : wxString{});
             }
         else
             {
             plot->SetPropertyTemplate(L"dataset", GetSelectedDatasetName());
-            plot->SetPropertyTemplate(L"variables.word", GetWordVariable());
+            plot->SetPropertyTemplate(L"variables.words", GetWordVariable());
             if (!GetWeightVariable().empty())
                 {
-                plot->SetPropertyTemplate(L"variables.weight", GetWeightVariable());
+                plot->SetPropertyTemplate(L"variables.aggregate", GetWeightVariable());
                 }
             }
 
