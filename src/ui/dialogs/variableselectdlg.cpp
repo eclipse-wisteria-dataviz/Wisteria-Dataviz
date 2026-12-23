@@ -326,6 +326,7 @@ namespace Wisteria::UI
             currentList.m_required = var.m_required;
             currentList.m_singleSelection = var.m_singleSelection;
             currentList.m_acceptedTypes = var.m_acceptedTypes;
+            currentList.m_excludedVariables = var.m_excludedVariables;
 
             const long style = currentList.m_singleSelection ?
                                    (wxLC_REPORT | wxLC_NO_HEADER | wxLC_SINGLE_SEL) :
@@ -489,6 +490,7 @@ namespace Wisteria::UI
             [&, this]([[maybe_unused]] wxMouseEvent&)
             {
                 std::vector<Data::Dataset::ColumnImportType> selectedTypes;
+                std::vector<wxString> selectedNames;
                 for (const auto& selItem : GetSelectedVariablesInList(m_mainVarlist))
                     {
                     const wxString varName{ selItem.GetText() };
@@ -498,6 +500,7 @@ namespace Wisteria::UI
                     if (colIt != m_columnInfo.cend())
                         {
                         selectedTypes.push_back(colIt->m_type);
+                        selectedNames.push_back(varName);
                         }
                     }
                 if (selectedTypes.empty())
@@ -505,10 +508,13 @@ namespace Wisteria::UI
                     return;
                     }
 
-                const auto acceptsAll = [&selectedTypes](const VariableList& varList)
+                const auto acceptsAll =
+                    [&selectedTypes, &selectedNames](const VariableList& varList)
                 {
                     return std::ranges::all_of(selectedTypes, [&varList](const auto colType)
-                                               { return IsTypeAccepted(varList, colType); });
+                                               { return IsTypeAccepted(varList, colType); }) &&
+                           std::ranges::none_of(selectedNames, [&varList](const auto& varName)
+                                                { return IsExcluded(varList, varName); });
                 };
 
                 auto targetList = std::ranges::find_if(
@@ -591,6 +597,13 @@ namespace Wisteria::UI
         }
 
     //-------------------------------------------------------------
+    bool VariableSelectDlg::IsExcluded(const VariableList& varList, const wxString& varName)
+        {
+        return std::ranges::any_of(varList.m_excludedVariables, [&varName](const auto& excluded)
+                                   { return excluded.CmpNoCase(varName) == 0; });
+        }
+
+    //-------------------------------------------------------------
     bool VariableSelectDlg::Validate()
         {
         // make sure any variable lists set to required have something selected
@@ -606,16 +619,24 @@ namespace Wisteria::UI
             return false;
             }
 
-        // verify that each variable's type is compatible with its target list
+        // verify that each variable is compatible with its target list
         for (const auto& varList : m_varLists)
             {
-            if (varList.m_list == nullptr || varList.m_acceptedTypes.empty())
+            if (varList.m_list == nullptr)
                 {
                 continue;
                 }
             for (auto i = 0; i < varList.m_list->GetItemCount(); ++i)
                 {
                 const wxString varName{ varList.m_list->GetItemText(i) };
+                if (IsExcluded(varList, varName))
+                    {
+                    wxMessageBox(wxString::Format(_(L"'%s' cannot be used for '%s'."), varName,
+                                                  varList.m_label),
+                                 _(L"Invalid Variable Selection"),
+                                 wxOK | wxICON_WARNING | wxCENTRE);
+                    return false;
+                    }
                 const auto colIt = std::ranges::find_if(m_columnInfo, [&varName](const auto& col)
                                                         { return col.m_name == varName; });
                 if (colIt == m_columnInfo.cend())

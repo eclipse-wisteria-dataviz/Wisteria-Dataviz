@@ -102,11 +102,21 @@ namespace Wisteria::UI
                 return *this;
                 }
 
+            /// @brief Sets the variables that cannot be used in this list, regardless of type.
+            /// @param excludedVars The variable names to reject.
+            /// @returns A self reference.
+            VariableListInfo& ExcludedVariables(const std::vector<wxString>& excludedVars)
+                {
+                m_excludedVariables = excludedVars;
+                return *this;
+                }
+
           private:
             wxString m_label;
             bool m_singleSelection{ false };
             bool m_required{ true };
             std::vector<wxString> m_defaultVariables;
+            std::vector<wxString> m_excludedVariables;
             std::vector<Data::Dataset::ColumnImportType> m_acceptedTypes{
                 Data::Dataset::ColumnImportType::String,
                 Data::Dataset::ColumnImportType::Discrete,
@@ -164,6 +174,7 @@ namespace Wisteria::UI
             bool m_required{ true };
             wxListView* m_list{ nullptr };
             std::vector<Data::Dataset::ColumnImportType> m_acceptedTypes;
+            std::vector<wxString> m_excludedVariables;
             };
 
         /// @returns @c true if @p varList accepts columns of type @p colType.
@@ -173,6 +184,12 @@ namespace Wisteria::UI
         [[nodiscard]]
         static bool IsTypeAccepted(const VariableList& varList,
                                    Data::Dataset::ColumnImportType colType);
+
+        /// @returns @c true if @p varName cannot be used in @p varList.
+        /// @param varList The variable list to check.
+        /// @param varName The variable name to check.
+        [[nodiscard]]
+        static bool IsExcluded(const VariableList& varList, const wxString& varName);
 
         bool Validate() final;
         void CreateControls(const std::vector<VariableListInfo>& varInfo);
