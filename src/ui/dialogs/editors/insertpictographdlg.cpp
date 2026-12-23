@@ -240,32 +240,16 @@ namespace Wisteria::UI
     //-------------------------------------------
     void InsertPictographDlg::OnSelectVariables()
         {
-        const auto dataset = GetSelectedDataset();
-        if (dataset == nullptr)
+        if (GetSelectedDataset() == nullptr)
             {
             wxMessageBox(_(L"Please select a dataset first."), _(L"No Dataset"),
                          wxOK | wxICON_INFORMATION, this);
             return;
             }
 
-        Data::Dataset::ColumnPreviewInfo columnInfo;
-        if (GetReportBuilder() != nullptr)
-            {
-            const auto& importOpts = GetReportBuilder()->GetDatasetImportOptions();
-            const auto foundPos = importOpts.find(GetSelectedDatasetName());
-            if (foundPos != importOpts.cend())
-                {
-                columnInfo = foundPos->second.m_columnPreviewInfo;
-                }
-            }
-        if (columnInfo.empty())
-            {
-            columnInfo = dataset->BuildColumnPreviewInfo(false);
-            }
-
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(
-            this, columnInfo,
+            this, GetLabelColumnInfo(),
             { MakeVariableList(parameters[0], m_labelVariable.empty() ?
                                                   std::vector<wxString>{} :
                                                   std::vector<wxString>{ m_labelVariable }),

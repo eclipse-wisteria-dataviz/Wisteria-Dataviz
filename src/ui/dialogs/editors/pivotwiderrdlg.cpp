@@ -228,6 +228,16 @@ namespace Wisteria::UI
             columnInfo = dataset->BuildColumnPreviewInfo(true);
             }
 
+        // an ID is always imported as text, regardless of the type deduced from the file
+        const wxString idColumnName{ dataset->GetIdColumn().GetName() };
+        for (auto& column : columnInfo)
+            {
+            if (column.m_name.CmpNoCase(idColumnName) == 0)
+                {
+                column.m_type = Data::Dataset::ColumnImportType::String;
+                }
+            }
+
         using VLI = VariableSelectDlg::VariableListInfo;
         VariableSelectDlg dlg(
             this, columnInfo,
@@ -248,6 +258,7 @@ namespace Wisteria::UI
                                    Data::Dataset::ColumnImportType::Discrete,
                                    Data::Dataset::ColumnImportType::DichotomousString,
                                    Data::Dataset::ColumnImportType::DichotomousDiscrete })
+                  .ExcludedVariables({ idColumnName })
                   .DefaultVariables(m_namesFromColumn.empty() ?
                                         std::vector<wxString>{} :
                                         std::vector<wxString>{ m_namesFromColumn }),

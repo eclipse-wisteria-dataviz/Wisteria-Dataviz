@@ -325,7 +325,7 @@ namespace Wisteria::UI
             }
         if (columnInfo.empty())
             {
-            columnInfo = dataset->BuildColumnPreviewInfo(false);
+            columnInfo = dataset->BuildColumnPreviewInfo(true);
             }
 
         using VLI = VariableSelectDlg::VariableListInfo;

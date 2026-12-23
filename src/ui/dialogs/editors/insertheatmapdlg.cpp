@@ -237,7 +237,8 @@ namespace Wisteria::UI
                                                   std::vector<wxString>{ continuousDefault }),
               MakeVariableList(parameters[1], groupDefault.empty() ?
                                                   std::vector<wxString>{} :
-                                                  std::vector<wxString>{ groupDefault }),
+                                                  std::vector<wxString>{ groupDefault })
+                  .ExcludedVariables(GetIdVariables()),
               MakeVariableList(parameters[2], GetDefaultLabelVariables(GetLabelVariable())) });
 
         if (dlg.ShowModal() != wxID_OK)

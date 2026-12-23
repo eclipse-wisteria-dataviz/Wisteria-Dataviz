@@ -347,9 +347,11 @@ namespace Wisteria::UI
             const auto foundPos = m_featureVariables.find(featureOrder[paramIndex]);
             const bool isAssigned =
                 foundPos != m_featureVariables.cend() && !foundPos->second.empty();
-            variableLists.push_back(MakeVariableList(
-                parameters[paramIndex],
-                isAssigned ? std::vector<wxString>{ foundPos->second } : std::vector<wxString>{}));
+            variableLists.push_back(MakeVariableList(parameters[paramIndex],
+                                                     isAssigned ?
+                                                         std::vector<wxString>{ foundPos->second } :
+                                                         std::vector<wxString>{})
+                                        .ExcludedVariables(GetIdVariables()));
             }
         // the label follows the facial features
         variableLists.push_back(

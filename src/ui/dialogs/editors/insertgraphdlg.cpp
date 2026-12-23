@@ -104,10 +104,12 @@ namespace Wisteria::UI
     std::vector<wxString>
     InsertGraphDlg::GetDefaultLabelVariables(const wxString& labelVariable) const
         {
-        if (!labelVariable.empty())
-            {
-            return { labelVariable };
-            }
+        return !labelVariable.empty() ? std::vector<wxString>{ labelVariable } : GetIdVariables();
+        }
+
+    //-------------------------------------------
+    std::vector<wxString> InsertGraphDlg::GetIdVariables() const
+        {
         const auto dataset = GetSelectedDataset();
         if (dataset != nullptr && !dataset->GetIdColumn().GetName().empty() &&
             dataset->HasValidIdData())

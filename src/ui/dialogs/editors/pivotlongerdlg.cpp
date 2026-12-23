@@ -233,6 +233,16 @@ namespace Wisteria::UI
             columnInfo = dataset->BuildColumnPreviewInfo(true);
             }
 
+        // an ID is always imported as text, regardless of the type deduced from the file
+        const wxString idColumnName{ dataset->GetIdColumn().GetName() };
+        for (auto& column : columnInfo)
+            {
+            if (column.m_name.CmpNoCase(idColumnName) == 0)
+                {
+                column.m_type = Data::Dataset::ColumnImportType::String;
+                }
+            }
+
         // the selection is only kept once it's valid, so canceling leaves the previous one
         auto columnsToKeep{ m_columnsToKeep };
         auto fromColumns{ m_fromColumns };
@@ -257,6 +267,7 @@ namespace Wisteria::UI
                                        Data::Dataset::ColumnImportType::Discrete,
                                        Data::Dataset::ColumnImportType::DichotomousString,
                                        Data::Dataset::ColumnImportType::DichotomousDiscrete })
+                      .ExcludedVariables({ idColumnName })
                       .DefaultVariables(fromColumns) });
 
             if (dlg.ShowModal() != wxID_OK)

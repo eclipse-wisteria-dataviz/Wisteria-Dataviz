@@ -1543,28 +1543,11 @@ namespace Wisteria::UI
     //-------------------------------------------
     void InsertCatBarChartDlg::OnSelectVariables()
         {
-        const auto dataset = GetSelectedDataset();
-        if (dataset == nullptr)
+        if (GetSelectedDataset() == nullptr)
             {
             wxMessageBox(_(L"Please select a dataset first."), _(L"No Dataset"),
                          wxOK | wxICON_INFORMATION, this);
             return;
-            }
-
-        // prefer the stored column preview info (preserves original file order)
-        Data::Dataset::ColumnPreviewInfo columnInfo;
-        if (GetReportBuilder() != nullptr)
-            {
-            const auto& importOpts = GetReportBuilder()->GetDatasetImportOptions();
-            const auto it = importOpts.find(GetSelectedDatasetName());
-            if (it != importOpts.cend())
-                {
-                columnInfo = it->second.m_columnPreviewInfo;
-                }
-            }
-        if (columnInfo.empty())
-            {
-            columnInfo = dataset->BuildColumnPreviewInfo(false);
             }
 
         // expand any constant placeholders so the variable selection list
@@ -1575,7 +1558,7 @@ namespace Wisteria::UI
 
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(
-            this, columnInfo,
+            this, GetLabelColumnInfo(),
             { MakeVariableList(parameters[0], categoricalDefault.empty() ?
                                                   std::vector<wxString>{} :
                                                   std::vector<wxString>{ categoricalDefault }),
@@ -1584,7 +1567,8 @@ namespace Wisteria::UI
                                                   std::vector<wxString>{ weightDefault }),
               MakeVariableList(parameters[2], groupDefault.empty() ?
                                                   std::vector<wxString>{} :
-                                                  std::vector<wxString>{ groupDefault }) });
+                                                  std::vector<wxString>{ groupDefault })
+                  .ExcludedVariables(GetIdVariables()) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
