@@ -595,6 +595,14 @@ namespace Wisteria
         static wxString GetAnalysisResultName(const Analyses::Analysis& analysis,
                                               size_t tableIndex);
 
+        /** @brief Gets a column's name from before a dataset's literal renames.
+            @param columnRenames The dataset's renames, in the order that they are applied.
+            @param currentName The column's name after the renames.
+            @returns The column's original name (e.g., from the dataset's file).*/
+        [[nodiscard]]
+        static wxString GetOriginalColumnName(const std::vector<DatasetColumnRename>& columnRenames,
+                                              const wxString& currentName);
+
         /// @returns The names of all the analyses' result tables
         ///     (see GetAnalysisResultName()).
         [[nodiscard]]

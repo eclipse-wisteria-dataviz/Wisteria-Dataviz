@@ -1,4 +1,5 @@
 #include "../../src/data/dataset.h"
+#include "../../src/reporting/reportbuilder.h"
 #include "catch2/matchers/catch_matchers_floating_point.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
@@ -1220,6 +1221,62 @@ TEST_CASE("Column renames from dictionary", "[data][rename]")
         addEntry(L"F2A01", L"Long-term investments");
         CHECK_THROWS(data.GetColumnRenamesFromDictionary(dictionary, L"Code", L"varTitle", {}, {}));
         CHECK_THROWS(data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"Title", {}, {}));
+        }
+    }
+
+TEST_CASE("Original column names from renames", "[data][rename]")
+    {
+    std::vector<ReportBuilder::DatasetColumnRename> renames;
+    const auto addRename = [&renames](const wxString& oldName, const wxString& newName)
+    {
+        ReportBuilder::DatasetColumnRename rename;
+        rename.m_name = oldName;
+        rename.m_newName = newName;
+        renames.push_back(rename);
+    };
+
+    SECTION("No renames")
+        {
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"F2A01") == L"F2A01");
+        }
+
+    SECTION("Single rename")
+        {
+        addRename(L"F2A01", L"Assets");
+        addRename(L"F2A02", L"Liabilities");
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Assets") == L"F2A01");
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"LIABILITIES") == L"F2A02");
+        // columns that weren't renamed
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"F2A03") == L"F2A03");
+        }
+
+    SECTION("Column renamed more than once")
+        {
+        addRename(L"F2A01", L"Assets");
+        addRename(L"F2A02", L"Liabilities");
+        addRename(L"Assets", L"Total assets");
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Total assets") == L"F2A01");
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Liabilities") == L"F2A02");
+        }
+
+    SECTION("Name reused by another column")
+        {
+        addRename(L"F2A01", L"Assets");
+        addRename(L"Assets", L"Total assets");
+        addRename(L"F2A02", L"Assets");
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Total assets") == L"F2A01");
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Assets") == L"F2A02");
+        }
+
+    SECTION("Regex renames are ignored")
+        {
+        ReportBuilder::DatasetColumnRename regexRename;
+        regexRename.m_nameRe = L"^F2A";
+        regexRename.m_newNameRe = L"Finance";
+        renames.push_back(regexRename);
+        addRename(L"F2B01", L"Revenue");
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Finance01") == L"Finance01");
+        CHECK(ReportBuilder::GetOriginalColumnName(renames, L"Revenue") == L"F2B01");
         }
     }
 

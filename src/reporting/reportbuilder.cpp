@@ -12,6 +12,7 @@
 #include "../math/statistics.h"
 #include <cmath>
 #include <format>
+#include <ranges>
 #include <utility>
 #include <wx/numformatter.h>
 
@@ -2509,6 +2510,23 @@ namespace Wisteria
                     .utf8_string());
             }
         analysis.Calculate(*foundDataset->second);
+        }
+
+    //---------------------------------------------------
+    wxString
+    ReportBuilder::GetOriginalColumnName(const std::vector<DatasetColumnRename>& columnRenames,
+                                         const wxString& currentName)
+        {
+        // undo the renames from last to first
+        wxString colName{ currentName };
+        for (const auto& rename : std::views::reverse(columnRenames))
+            {
+            if (!rename.m_name.empty() && colName.CmpNoCase(rename.m_newName) == 0)
+                {
+                colName = rename.m_name;
+                }
+            }
+        return colName;
         }
 
     //---------------------------------------------------

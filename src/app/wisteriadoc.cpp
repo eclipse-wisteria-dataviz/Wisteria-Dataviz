@@ -2025,17 +2025,8 @@ void WisteriaDoc::SaveDatasetImportOptions(
     using CIT = Wisteria::Data::Dataset::ColumnImportType;
 
     // returns the original (pre-rename) name for a column that may have been renamed
-    const auto originalColName = [&columnRenames](const wxString& currentName) -> wxString
-    {
-        for (const auto& rename : columnRenames)
-            {
-            if (!rename.m_name.empty() && currentName.CmpNoCase(rename.m_newName) == 0)
-                {
-                return rename.m_name;
-                }
-            }
-        return currentName;
-    };
+    const auto originalColName = [&columnRenames](const wxString& currentName)
+    { return Wisteria::ReportBuilder::GetOriginalColumnName(columnRenames, currentName); };
 
     // import settings
     if (info.GetSkipRows() > 0)
@@ -2075,12 +2066,13 @@ void WisteriaDoc::SaveDatasetImportOptions(
         }
 
     // columns the user explicitly excluded from importing
+    // (these are never imported, so they already have their names from the file)
     wxArrayString excludedCols;
     for (const auto& col : colInfo)
         {
         if (col.m_excluded)
             {
-            excludedCols.Add(originalColName(col.m_name));
+            excludedCols.Add(col.m_name);
             }
         }
     if (!excludedCols.empty())
