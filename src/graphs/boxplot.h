@@ -37,6 +37,9 @@ namespace Wisteria::Graphs
          dependent measurement. A categorical column can optionally be used to create
          separate boxes for different groups in the data.
 
+         The points' selection labels are from the ID column, or from the column set by
+         SetObservationLabelColumn().
+
         @par Missing Data:
          - Missing data in the group column will be shown as an empty label.
          - Missing data in the value column will be ignored (pairwise deletion).

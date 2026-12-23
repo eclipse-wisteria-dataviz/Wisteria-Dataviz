@@ -25,6 +25,7 @@ namespace Wisteria::Graphs
          This plot accepts a Data::Dataset where one continuous column contains the value(s).
          The ID column's labels will be associated with each point,
          so it is recommended to fill this column with meaningful names.
+         (Call SetObservationLabelColumn() to use a different column.)
 
          A categorical column can also optionally be used as a grouping variable.
 

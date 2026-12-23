@@ -13,23 +13,20 @@
 // invariance based; a separate exact-value guard compares against a recorded
 // baseline.
 
-#include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
+#include "../../src/graphs/bubbleplot.h"
+#include "graphrenderharness.h"
 #include <algorithm>
+#include <catch2/catch_test_macros.hpp>
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/bubbleplot.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -89,8 +86,8 @@ namespace
         for (size_t idx = 0; idx < spec.m_yValues.size(); ++idx)
             {
             auto row = RowInfo()
-                           .Continuous({ spec.m_yValues[idx], spec.m_xValues[idx],
-                                         spec.m_sizeValues[idx] })
+                           .Continuous(
+                               { spec.m_yValues[idx], spec.m_xValues[idx], spec.m_sizeValues[idx] })
                            .Id(wxString::Format(L"obs%d", static_cast<int>(idx)));
             if (grouped)
                 {
@@ -154,25 +151,24 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "linear-eight", ChartSpec{} });
-        specs.push_back({ "wide-y-range",
-                          ChartSpec{ .m_yValues = { 2, 90, 15, 400, 60, 720, 33, 210 },
-                                     .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 },
-                                     .m_sizeValues = { 5, 9, 2, 7, 4, 8, 3, 6 } } });
-        specs.push_back({ "negative-quadrant",
-                          ChartSpec{ .m_yValues = { -8, -3, -12, -1, -6, -15, -4, -9 },
-                                     .m_xValues = { -4, -3, -2, -1, 1, 2, 3, 4 },
-                                     .m_sizeValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
-        specs.push_back({ "uniform-size",
-                          ChartSpec{ .m_yValues = { 3, 8, 5, 11, 7, 14, 9, 6 },
-                                     .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 },
-                                     .m_sizeValues = { 4, 4, 4, 4, 4, 4, 4, 4 } } });
         specs.push_back(
-            { "two-groups",
-              ChartSpec{ .m_yValues = { 3, 30, 5, 33, 7, 36, 9, 39, 4, 31 },
-                         .m_xValues = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5 },
-                         .m_sizeValues = { 2, 8, 3, 7, 4, 6, 5, 9, 1, 10 },
-                         .m_groupCodes = { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 },
-                         .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
+            { "wide-y-range", ChartSpec{ .m_yValues = { 2, 90, 15, 400, 60, 720, 33, 210 },
+                                         .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 },
+                                         .m_sizeValues = { 5, 9, 2, 7, 4, 8, 3, 6 } } });
+        specs.push_back(
+            { "negative-quadrant", ChartSpec{ .m_yValues = { -8, -3, -12, -1, -6, -15, -4, -9 },
+                                              .m_xValues = { -4, -3, -2, -1, 1, 2, 3, 4 },
+                                              .m_sizeValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
+        specs.push_back(
+            { "uniform-size", ChartSpec{ .m_yValues = { 3, 8, 5, 11, 7, 14, 9, 6 },
+                                         .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 },
+                                         .m_sizeValues = { 4, 4, 4, 4, 4, 4, 4, 4 } } });
+        specs.push_back(
+            { "two-groups", ChartSpec{ .m_yValues = { 3, 30, 5, 33, 7, 36, 9, 39, 4, 31 },
+                                       .m_xValues = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5 },
+                                       .m_sizeValues = { 2, 8, 3, 7, 4, 6, 5, 9, 1, 10 },
+                                       .m_groupCodes = { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 },
+                                       .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
         return specs;
         }
 
@@ -186,38 +182,82 @@ namespace
         //         series count, object count
         if (specName == "linear-eight")
             {
-            return LayoutFingerprint{ { 2, 14, 2, 0, false, 7 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 7 };
+            return LayoutFingerprint{ { 2, 14, 2, 0, false, 7 }, { 1, 8, 1, 0, false, 8 }, 1, 7 };
             }
         if (specName == "wide-y-range")
             {
-            return LayoutFingerprint{ { 0, 800, 80, 0, false, 11 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 7 };
+            return LayoutFingerprint{
+                { 0, 800, 80, 0, false, 11 }, { 1, 8, 1, 0, false, 8 }, 1, 7
+            };
             }
         if (specName == "negative-quadrant")
             {
-            return LayoutFingerprint{ { -16, 0, 2, 0, false, 9 },
-                                      { -4, 4, 1, 0, false, 9 },
-                                      1, 7 };
+            return LayoutFingerprint{ { -16, 0, 2, 0, false, 9 }, { -4, 4, 1, 0, false, 9 }, 1, 7 };
             }
         if (specName == "uniform-size")
             {
-            return LayoutFingerprint{ { 2, 14, 2, 0, false, 7 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 7 };
+            return LayoutFingerprint{ { 2, 14, 2, 0, false, 7 }, { 1, 8, 1, 0, false, 8 }, 1, 7 };
             }
         if (specName == "two-groups")
             {
-            return LayoutFingerprint{ { 0, 40, 5, 0, false, 9 },
-                                      { 1, 5, 1, 0, false, 5 },
-                                      2, 10 };
+            return LayoutFingerprint{ { 0, 40, 5, 0, false, 9 }, { 1, 5, 1, 0, false, 5 }, 2, 10 };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
+
+    // the selection labels of the bubbles, in the order that they are drawn
+    [[nodiscard]]
+    std::vector<wxString> GetPointLabels(Canvas* canvas, const std::shared_ptr<BubblePlot>& chart)
+        {
+        LayOutOffscreen(canvas, chart);
+
+        std::vector<wxString> labels;
+        for (const auto& object : chart->GetObjects())
+            {
+            auto* points = dynamic_cast<GraphItems::Points2D*>(object.get());
+            if (points != nullptr)
+                {
+                for (const auto& point : points->GetPoints())
+                    {
+                    labels.push_back(point.GetText());
+                    }
+                }
+            }
+        return labels;
+        }
     } // namespace
+
+TEST_CASE("BubblePlot point labels", "[bubbleplot][render][label]")
+    {
+    const ChartSpec spec{ .m_yValues = { 3, 8, 5, 11 },
+                          .m_xValues = { 1, 2, 3, 4 },
+                          .m_sizeValues = { 1, 2, 3, 4 },
+                          .m_groupCodes = { 0, 0, 1, 1 },
+                          .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } };
+    const std::vector<wxString> idLabels{ L"obs0", L"obs1", L"obs2", L"obs3" };
+
+    auto* canvas = MakeCanvas();
+    auto chart = BuildChart(canvas, spec);
+
+    SECTION("falls back to the ID column")
+        {
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == idLabels);
+        }
+    SECTION("uses the label column over the ID column")
+        {
+        chart->SetObservationLabelColumn(L"group");
+        CHECK(GetPointLabels(canvas, chart) == std::vector<wxString>{ L"A", L"A", L"B", L"B" });
+        }
+    SECTION("SetData resets the label column")
+        {
+        chart->SetObservationLabelColumn(L"group");
+        chart->SetData(BuildDataset(spec), L"y", L"x", L"size", L"group");
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == idLabels);
+        }
+    }
 
 TEST_CASE("BubblePlot layout is deterministic and idempotent", "[bubbleplot][render]")
     {
@@ -319,7 +359,7 @@ TEST_CASE("BubblePlot characterization dump", "[bubbleplot][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

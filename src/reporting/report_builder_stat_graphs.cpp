@@ -245,6 +245,12 @@ namespace Wisteria
                 ExpandAndCache(bubblePlot.get(), L"variables.size",
                                variablesNode->GetProperty(_DT(L"size"))->AsString()),
                 (!groupVarName.empty() ? std::optional<wxString>(groupVarName) : std::nullopt));
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
+            if (!labelVarNameRaw.empty())
+                {
+                bubblePlot->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
+                }
+            bubblePlot->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
 
             // bubble size options
             if (graphNode->HasProperty(L"min-bubble-radius"))
@@ -336,7 +342,8 @@ namespace Wisteria
                 getOptionalColumn(L"mouth-width"), getOptionalColumn(L"mouth-curvature"),
                 getOptionalColumn(L"face-saturation"), getOptionalColumn(L"ear-size"),
                 getOptionalColumn(L"hair-style"), getOptionalColumn(L"hair-addition"));
-            chernoffPlot->SetLabelColumn(getOptionalColumn(L"label").value_or(wxString{}));
+            chernoffPlot->SetObservationLabelColumn(
+                getOptionalColumn(L"label").value_or(wxString{}));
 
             // appearance options
             if (graphNode->HasProperty(L"show-labels"))
@@ -435,6 +442,12 @@ namespace Wisteria
                 ExpandAndCache(scatterPlot.get(), L"variables.x",
                                variablesNode->GetProperty(L"x")->AsString()),
                 (!groupVarName.empty() ? std::optional<wxString>(groupVarName) : std::nullopt));
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
+            if (!labelVarNameRaw.empty())
+                {
+                scatterPlot->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
+                }
+            scatterPlot->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
 
             // regression line options
             if (graphNode->HasProperty(L"show-regression-lines"))
@@ -496,7 +509,7 @@ namespace Wisteria
                 {
                 heatmap->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
                 }
-            heatmap->SetLabelColumn(ExpandConstants(labelVarNameRaw));
+            heatmap->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
 
             heatmap->ShowGroupHeaders(graphNode->GetProperty(L"show-group-header")->AsBool(true));
             heatmap->SetGroupHeaderPrefix(
@@ -710,6 +723,7 @@ namespace Wisteria
             const auto aggVarName = ExpandConstants(aggVarNameRaw);
             const auto groupVar1NameRaw = variablesNode->GetProperty(L"group-1")->AsString();
             const auto groupVar1Name = ExpandConstants(groupVar1NameRaw);
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
 
             auto boxPlot = std::make_shared<Graphs::BoxPlot>(
                 canvas, LoadBrushScheme(graphNode->GetProperty(L"brush-scheme")),
@@ -723,9 +737,14 @@ namespace Wisteria
                 {
                 boxPlot->SetPropertyTemplate(L"variables.group-1", groupVar1NameRaw);
                 }
+            if (!labelVarNameRaw.empty())
+                {
+                boxPlot->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
+                }
             boxPlot->SetData(
                 foundPos->second, aggVarName,
                 (!groupVar1Name.empty() ? std::optional<wxString>(groupVar1Name) : std::nullopt));
+            boxPlot->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
 
             const auto boxEffect = ReportEnumConvert::ConvertBoxEffect(
                 graphNode->GetProperty(L"box-effect")->AsString());

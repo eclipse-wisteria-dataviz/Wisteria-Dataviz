@@ -11,23 +11,22 @@
 // number of render objects produced. The assertions are invariance based; a
 // separate exact-value guard compares against a recorded baseline.
 
+#include "../../src/graphs/scatterplot.h"
+#include "graphrenderharness.h"
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
-
+#include <catch2/generators/catch_generators.hpp>
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
 #include <wx/txtstrm.h>
 #include <wx/wfstream.h>
-
-#include <algorithm>
-#include <memory>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include "../../src/graphs/scatterplot.h"
-#include "graphrenderharness.h"
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -75,11 +74,10 @@ namespace
     [[nodiscard]]
     std::shared_ptr<ScatterPlot> BuildChart(Canvas* canvas, const ChartSpec& spec)
         {
-        auto dataset =
-            spec.m_groupCodes.empty() ?
-                MakeXYDataset(L"y", spec.m_yValues, L"x", spec.m_xValues) :
-                MakeGroupedXYDataset(L"y", spec.m_yValues, L"x", spec.m_xValues, L"group",
-                                     spec.m_groupCodes, spec.m_groupLabels);
+        auto dataset = spec.m_groupCodes.empty() ?
+                           MakeXYDataset(L"y", spec.m_yValues, L"x", spec.m_xValues) :
+                           MakeGroupedXYDataset(L"y", spec.m_yValues, L"x", spec.m_xValues,
+                                                L"group", spec.m_groupCodes, spec.m_groupLabels);
 
         auto chart = std::make_shared<ScatterPlot>(canvas);
         chart->ShowRegressionLines(spec.m_showRegressionLines);
@@ -133,20 +131,18 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "linear-eight", ChartSpec{} });
-        specs.push_back({ "wide-y-range",
-                          ChartSpec{ .m_yValues = { 2, 90, 15, 400, 60, 720, 33, 210 },
-                                     .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
-        specs.push_back({ "negative-quadrant",
-                          ChartSpec{ .m_yValues = { -8, -3, -12, -1, -6, -15, -4, -9 },
-                                     .m_xValues = { -4, -3, -2, -1, 1, 2, 3, 4 } } });
         specs.push_back(
-            { "two-groups",
-              ChartSpec{ .m_yValues = { 3, 30, 5, 33, 7, 36, 9, 39, 4, 31 },
-                         .m_xValues = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5 },
-                         .m_groupCodes = { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 },
-                         .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
-        specs.push_back({ "regression-on",
-                          ChartSpec{ .m_showRegressionLines = true } });
+            { "wide-y-range", ChartSpec{ .m_yValues = { 2, 90, 15, 400, 60, 720, 33, 210 },
+                                         .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
+        specs.push_back(
+            { "negative-quadrant", ChartSpec{ .m_yValues = { -8, -3, -12, -1, -6, -15, -4, -9 },
+                                              .m_xValues = { -4, -3, -2, -1, 1, 2, 3, 4 } } });
+        specs.push_back(
+            { "two-groups", ChartSpec{ .m_yValues = { 3, 30, 5, 33, 7, 36, 9, 39, 4, 31 },
+                                       .m_xValues = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5 },
+                                       .m_groupCodes = { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 },
+                                       .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
+        specs.push_back({ "regression-on", ChartSpec{ .m_showRegressionLines = true } });
         return specs;
         }
 
@@ -160,38 +156,132 @@ namespace
         //         series count, object count
         if (specName == "linear-eight")
             {
-            return LayoutFingerprint{ { 2, 14, 2, 0, false, 7 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 5 };
+            return LayoutFingerprint{ { 2, 14, 2, 0, false, 7 }, { 1, 8, 1, 0, false, 8 }, 1, 5 };
             }
         if (specName == "wide-y-range")
             {
-            return LayoutFingerprint{ { 0, 800, 80, 0, false, 11 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 5 };
+            return LayoutFingerprint{
+                { 0, 800, 80, 0, false, 11 }, { 1, 8, 1, 0, false, 8 }, 1, 5
+            };
             }
         if (specName == "negative-quadrant")
             {
-            return LayoutFingerprint{ { -16, 0, 2, 0, false, 9 },
-                                      { -4, 4, 1, 0, false, 9 },
-                                      1, 5 };
+            return LayoutFingerprint{ { -16, 0, 2, 0, false, 9 }, { -4, 4, 1, 0, false, 9 }, 1, 5 };
             }
         if (specName == "two-groups")
             {
-            return LayoutFingerprint{ { 0, 40, 5, 0, false, 9 },
-                                      { 1, 5, 1, 0, false, 5 },
-                                      2, 6 };
+            return LayoutFingerprint{ { 0, 40, 5, 0, false, 9 }, { 1, 5, 1, 0, false, 5 }, 2, 6 };
             }
         if (specName == "regression-on")
             {
-            return LayoutFingerprint{ { 2, 14, 2, 0, false, 7 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 7 };
+            return LayoutFingerprint{ { 2, 14, 2, 0, false, 7 }, { 1, 8, 1, 0, false, 8 }, 1, 7 };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
+
+    // four students (as IDs) in two sections, with a city for each (the last is missing)
+    [[nodiscard]]
+    std::shared_ptr<Dataset> MakeLabeledDataset(const bool includeIds)
+        {
+        auto dataset = std::make_shared<Dataset>();
+        dataset->AddContinuousColumn(L"Score");
+        dataset->AddContinuousColumn(L"Hours");
+        dataset->AddCategoricalColumn(L"Section", { { 0, L"A" }, { 1, L"B" } });
+        dataset->AddCategoricalColumn(L"City", { { 0, L"" }, { 1, L"Akron" }, { 2, L"Dayton" } });
+        dataset->GetIdColumn().SetName(L"Student");
+        const std::vector<wxString> students{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+        const std::vector<GroupIdType> sections{ 0, 0, 1, 1 };
+        const std::vector<GroupIdType> cities{ 1, 2, 1, 0 };
+        for (size_t idx = 0; idx < students.size(); ++idx)
+            {
+            dataset->AddRow(
+                RowInfo()
+                    .Continuous({ static_cast<double>(80 + idx), static_cast<double>(1 + idx) })
+                    .Categoricals({ sections[idx], cities[idx] })
+                    .Id(includeIds ? students[idx] : wxString{}));
+            }
+        return dataset;
+        }
+
+    // the selection labels of the points, in the order that they are drawn
+    [[nodiscard]]
+    std::vector<wxString> GetPointLabels(Canvas* canvas, const std::shared_ptr<ScatterPlot>& chart)
+        {
+        LayOutOffscreen(canvas, chart);
+
+        std::vector<wxString> labels;
+        for (const auto& object : chart->GetObjects())
+            {
+            auto* points = dynamic_cast<GraphItems::Points2D*>(object.get());
+            if (points != nullptr)
+                {
+                for (const auto& point : points->GetPoints())
+                    {
+                    labels.push_back(point.GetText());
+                    }
+                }
+            }
+        return labels;
+        }
     } // namespace
+
+TEST_CASE("ScatterPlot point labels", "[scatterplot][render][label]")
+    {
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+    // last observation has a missing city
+    const std::vector<wxString> cityLabels{ L"Akron", L"Dayton", L"Akron", L"" };
+
+    const std::optional<wxString> groupColumn =
+        GENERATE(std::optional<wxString>{}, std::optional<wxString>{ L"Section" });
+
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<ScatterPlot>(canvas);
+    chart->SetData(MakeLabeledDataset(true), L"Score", L"Hours", groupColumn);
+
+    SECTION("falls back to the ID column")
+        {
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("uses the label column over the ID column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        CHECK(chart->GetObservationLabelColumnName() == L"City");
+        CHECK(GetPointLabels(canvas, chart) == cityLabels);
+        }
+    SECTION("ID column by name")
+        {
+        chart->SetObservationLabelColumn(L"student");
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("empty name restores the ID column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("SetData resets the label column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        chart->SetData(MakeLabeledDataset(true), L"Score", L"Hours", groupColumn);
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("no label or ID column")
+        {
+        chart->SetData(MakeLabeledDataset(false), L"Score", L"Hours", groupColumn);
+        CHECK(GetPointLabels(canvas, chart) == std::vector<wxString>(4));
+        }
+    SECTION("unknown column throws and keeps the labels")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        CHECK_THROWS_AS(chart->SetObservationLabelColumn(L"Bogus"), std::runtime_error);
+        CHECK(chart->GetObservationLabelColumnName() == L"City");
+        CHECK(GetPointLabels(canvas, chart) == cityLabels);
+        }
+    }
 
 TEST_CASE("ScatterPlot layout is deterministic and idempotent", "[scatterplot][render]")
     {
@@ -297,7 +387,7 @@ TEST_CASE("ScatterPlot characterization dump", "[scatterplot][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

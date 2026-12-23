@@ -30,6 +30,7 @@ namespace Wisteria
             const auto scoreVarName = ExpandConstants(scoreVarNameRaw);
             const auto groupNameRaw = variablesNode->GetProperty(L"group")->AsString();
             const auto groupName = ExpandConstants(groupNameRaw);
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
 
             auto chart = std::make_shared<Graphs::ScaleChart>(
                 canvas, LoadGraphColorScheme(graphNode),
@@ -41,6 +42,10 @@ namespace Wisteria
             if (!groupNameRaw.empty())
                 {
                 chart->SetPropertyTemplate(L"variables.group", groupNameRaw);
+                }
+            if (!labelVarNameRaw.empty())
+                {
+                chart->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
                 }
 
             if (graphNode->GetProperty(L"showcase-score")->AsBool(false))
@@ -97,6 +102,7 @@ namespace Wisteria
             chart->SetData(
                 foundPos->second, scoreVarName,
                 (!groupName.empty() ? std::optional<wxString>(groupName) : std::nullopt));
+            chart->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
 
             // column headers (must be set after AddScale/SetData)
             chart->SetMainScaleColumnHeader(

@@ -276,6 +276,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScaleChart, Wisteria::Graphs::BarCha
         points->SetDPIScaleFactor(GetDPIScaleFactor());
         points->Reserve(GetDataset()->GetRowCount());
         auto scoresColumn = GetContinuousColumn(m_scoresColumnName);
+        const auto pointLabels = GetObservationLabels();
         for (size_t i = 0; i < GetDataset()->GetRowCount(); ++i)
             {
             if (!std::isfinite(scoresColumn->GetValue(i)))
@@ -300,15 +301,15 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScaleChart, Wisteria::Graphs::BarCha
                 wxPoint pt(middleRuler.GetPhysicalCustomXPosition(), yPt);
                 m_jitter.JitterPoint(pt);
                 // points on the middle ruler
-                points->AddPoint(
-                    GraphItems::Point2D(
-                        GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
-                            .AnchorPoint(pt)
-                            .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
-                                GetPlotOrCanvasColor()))
-                            .Brush(GetColorScheme()->GetColor(colorIndex)),
-                        Settings::GetPointRadius(), GetShapeScheme()->GetShape(colorIndex)),
-                    dc);
+                points->AddPoint(GraphItems::Point2D(
+                                     GraphItems::GraphItemInfo{ pointLabels.at(i) }
+                                         .AnchorPoint(pt)
+                                         .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
+                                             GetPlotOrCanvasColor()))
+                                         .Brush(GetColorScheme()->GetColor(colorIndex)),
+                                     Settings::GetPointRadius(),
+                                     GetShapeScheme()->GetShape(colorIndex)),
+                                 dc);
                 }
             }
         AddObject(std::move(points));
@@ -335,6 +336,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScaleChart, Wisteria::Graphs::BarCha
                 {
                 const auto scoresColumn = GetContinuousColumn(m_scoresColumnName);
                 const auto [yStart, yEnd] = GetScalingAxis().GetRange();
+                const auto pointLabels = GetObservationLabels();
                 for (size_t rowIdx = 0; rowIdx < GetDataset()->GetRowCount(); ++rowIdx)
                     {
                     const double rawVal = scoresColumn->GetValue(rowIdx);
@@ -342,8 +344,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScaleChart, Wisteria::Graphs::BarCha
                         {
                         continue;
                         }
-                    scores.push_back({ std::clamp<double>(rawVal, yStart, yEnd),
-                                       GetDataset()->GetIdColumn().GetValue(rowIdx) });
+                    scores.push_back(
+                        { std::clamp<double>(rawVal, yStart, yEnd), pointLabels.at(rowIdx) });
                     }
                 }
             catch (const std::exception&)

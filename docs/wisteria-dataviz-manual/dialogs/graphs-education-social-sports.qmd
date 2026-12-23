@@ -15,11 +15,7 @@ Along with the options described here, each graph's editor includes the [shared 
 *Education*
 
 A scale chart places scores along one or more labeled scales (e.g., letter grades or proficiency levels), so that each score can be read against them.
-The dataset should have one row per score, with an ID to label the point and (optionally) the group that it belongs to.
-
-::: {.tipsection data-latex=""}
-The dataset's ID column provides the label for each point, so fill it with meaningful names.
-:::
+The dataset should have one row per score, optionally with the group that it belongs to and a label for its point.
 
 ### Variables {-}
 
@@ -27,6 +23,9 @@ The dataset's ID column provides the label for each point, so fill it with meani
 
 **Grouping** (optional): Splits the scores into groups (e.g., by student), with each group's scores shown separately.
 A blank group is placed into a *[NO GROUP]* category.
+
+**Label** (optional): The text shown when a point is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
 
 ### Options {-}
 

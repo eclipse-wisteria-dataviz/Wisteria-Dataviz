@@ -30,7 +30,8 @@ namespace Wisteria::UI
         @details Extends InsertGraphDlg with an "Options" page containing:
             - A dataset selector (from the project's datasets).
             - A "Variables..." button that opens a VariableSelectDlg
-              for selecting a score (continuous) column and an optional grouping column.
+              for selecting a score (continuous) column and optional grouping and
+              label columns.
             - Main scale values, precision, and column headers.
             - A "Scales" page for defining color-block scales with blocks.
             - A checkbox for showcasing the score.
@@ -88,6 +89,13 @@ namespace Wisteria::UI
         const wxString& GetGroupVariable() const noexcept
             {
             return m_groupVariable;
+            }
+
+        /// @returns The label variable name, or empty to use the dataset's ID column.
+        [[nodiscard]]
+        const wxString& GetLabelVariable() const noexcept
+            {
+            return m_labelVariable;
             }
 
         /// @returns Whether to showcase the score.
@@ -189,6 +197,7 @@ namespace Wisteria::UI
 
         wxStaticText* m_scoreVarLabel{ nullptr };
         wxStaticText* m_groupVarLabel{ nullptr };
+        wxStaticText* m_labelVarLabel{ nullptr };
 
         // scales page controls
         wxListView* m_scalesList{ nullptr };
@@ -204,6 +213,7 @@ namespace Wisteria::UI
 
         wxString m_scoreVariable;
         wxString m_groupVariable;
+        wxString m_labelVariable;
 
         std::vector<ScaleInfo> m_scales;
         };

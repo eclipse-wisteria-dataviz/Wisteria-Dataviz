@@ -539,7 +539,7 @@ namespace Wisteria::UI
                 m_featureVariables[fid] = var;
                 }
             }
-        m_labelVariable = chernoff->GetLabelColumnName();
+        m_labelVariable = chernoff->GetObservationLabelColumnName();
         UpdateFeatureLabels();
 
         // appearance options
@@ -619,7 +619,7 @@ namespace Wisteria::UI
                       optVar(FID::EyebrowSlant), optVar(FID::PupilDirection), optVar(FID::NoseSize),
                       optVar(FID::MouthWidth), optVar(FID::SmileFrown), optVar(FID::FaceColor),
                       optVar(FID::EarSize), optVar(FID::HairStyle), optVar(FID::HairAddition));
-        plot->SetLabelColumn(GetLabelVariable());
+        plot->SetObservationLabelColumn(GetLabelVariable());
 
         const std::pair<FID, wxString> featureProps[] = {
             { FID::FaceWidth, L"face-width" },       { FID::FaceHeight, L"face-height" },
@@ -649,7 +649,8 @@ namespace Wisteria::UI
                 }
             WisteriaView::CarryForwardProperty(
                 *oldGraph, *plot, L"variables.label", GetLabelVariable(),
-                (oldChernoff != nullptr) ? oldChernoff->GetLabelColumnName() : wxString{});
+                (oldChernoff != nullptr) ? oldChernoff->GetObservationLabelColumnName() :
+                                           wxString{});
             }
         else
             {

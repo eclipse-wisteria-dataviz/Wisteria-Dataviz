@@ -1197,7 +1197,6 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
         m_faces.clear();
         m_hairStyleLabels.clear();
         m_hairAdditionLabels.clear();
-        m_labelColumnName.clear();
         SetDataset(data);
 
         if (GetDataset() == nullptr)
@@ -1496,25 +1495,6 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
 
             m_faces.push_back(std::move(face));
             }
-
-        // use the ID column (if available) until the client specifies a label column
-        SetLabelColumn(wxString{});
-        }
-
-    //----------------------------------------------------------------
-    void ChernoffFacesPlot::SetLabelColumn(const wxString& labelColumnName)
-        {
-        if (GetDataset() == nullptr)
-            {
-            return;
-            }
-
-        const auto labels = GetObservationLabels(labelColumnName);
-        m_labelColumnName = labelColumnName;
-        for (size_t i = 0; i < m_faces.size() && i < labels.size(); ++i)
-            {
-            m_faces[i].m_label = labels[i];
-            }
         }
 
     //----------------------------------------------------------------
@@ -1552,6 +1532,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
         const int offsetX = drawArea.GetX() + safe_divide<int>(drawArea.GetWidth() - totalWidth, 2);
         const int offsetY =
             drawArea.GetY() + safe_divide<int>(drawArea.GetHeight() - totalHeight, 2);
+
+        const auto observationLabels = GetObservationLabels();
 
         // add each face as a drawable object
         std::vector<std::unique_ptr<GraphItems::Label>> faceLabels;
@@ -1604,10 +1586,10 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                     }
 
                 // add label below face if enabled
-                if (m_showLabels && !m_faces[faceIndex].m_label.empty())
+                if (m_showLabels && !observationLabels.at(faceIndex).empty())
                     {
                     auto label = std::make_unique<GraphItems::Label>(
-                        GraphItems::GraphItemInfo{ m_faces[faceIndex].m_label }
+                        GraphItems::GraphItemInfo{ observationLabels.at(faceIndex) }
                             .Pen(wxNullPen)
                             .Scaling(GetScaling())
                             .DPIScaling(GetDPIScaleFactor())
@@ -1657,15 +1639,17 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
 
         // list face IDs if present (these are the labels shown beneath each face)
         wxString idList;
-        for (const auto& face : m_faces)
+        const auto observationLabels = GetObservationLabels();
+        // there may be fewer faces than observations
+        for (size_t i = 0; i < m_faces.size(); ++i)
             {
-            if (!face.m_label.empty())
+            if (!observationLabels.at(i).empty())
                 {
                 if (!idList.empty())
                     {
                     idList += L", ";
                     }
-                idList += face.m_label;
+                idList += observationLabels.at(i);
                 }
             }
         if (!idList.empty())

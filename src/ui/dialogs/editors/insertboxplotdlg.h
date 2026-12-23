@@ -25,7 +25,7 @@ namespace Wisteria::UI
         @details Extends InsertGraphDlg with an "Options" page containing:
             - A dataset selector (from the project's datasets).
             - A "Variables..." button that opens a VariableSelectDlg
-              for selecting a continuous column and an optional grouping column.
+              for selecting a continuous column and optional grouping and label columns.
             - Labels showing the current variable selections.
             - A box effect choice.
             - Checkboxes for showing all points and showing labels.*/
@@ -67,6 +67,14 @@ namespace Wisteria::UI
         wxString GetGroupVariable() const
             {
             return ExpandVariable(m_groupVariable);
+            }
+
+        /// @returns The label variable name (with any constant placeholders
+        ///     expanded), or empty to use the dataset's ID column.
+        [[nodiscard]]
+        wxString GetLabelVariable() const
+            {
+            return ExpandVariable(m_labelVariable);
             }
 
         /// @returns The selected box effect.
@@ -206,6 +214,7 @@ namespace Wisteria::UI
         wxChoice* m_boxEffectChoice{ nullptr };
         wxStaticText* m_continuousVarLabel{ nullptr };
         wxStaticText* m_groupVarLabel{ nullptr };
+        wxStaticText* m_labelVarLabel{ nullptr };
 
         wxButton* m_shapeButton{ nullptr };
         wxStaticText* m_shapeLabel{ nullptr };
@@ -221,6 +230,7 @@ namespace Wisteria::UI
 
         wxString m_continuousVariable;
         wxString m_groupVariable;
+        wxString m_labelVariable;
 
         // stipple shape settings
         Icons::IconShape m_stippleShape{ Icons::IconShape::Square };

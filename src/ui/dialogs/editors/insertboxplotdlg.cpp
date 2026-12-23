@@ -58,6 +58,18 @@ namespace Wisteria::UI
                    .m_values = {},
                    .m_multiple = false,
                    .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Label"),
+                   .m_types = { Data::Dataset::ColumnImportType::String,
+                                Data::Dataset::ColumnImportType::Discrete,
+                                Data::Dataset::ColumnImportType::DichotomousString,
+                                Data::Dataset::ColumnImportType::DichotomousDiscrete },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description = _(L"The text shown when a point is selected. The dataset's ID "
+                                      "column (if it has one) is used if this is not assigned."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
                    .m_group = wxString{} } };
         }
 
@@ -72,7 +84,7 @@ namespace Wisteria::UI
               "outliers, either as a single box or as one box per group.");
         guide.m_requirements =
             _(L"One row per observation, holding the measurement and, optionally, the "
-              "group that the observation belongs to.");
+              "group that the observation belongs to and a label for its point.");
         guide.m_shape = DataGuideShape::Long;
         guide.m_parameters = GetParameters();
 
@@ -137,6 +149,14 @@ namespace Wisteria::UI
         m_groupVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
         m_groupVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
         varGrid->Add(m_groupVarLabel, wxSizerFlags{}.CenterVertical());
+
+        auto* labelLabel =
+            new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, _(L"Label (optional):"));
+        labelLabel->SetFont(labelLabel->GetFont().Bold());
+        varGrid->Add(labelLabel, wxSizerFlags{}.CenterVertical());
+        m_labelVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
+        m_labelVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
+        varGrid->Add(m_labelVarLabel, wxSizerFlags{}.CenterVertical());
 
         varsBox->Add(varGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
@@ -385,6 +405,7 @@ namespace Wisteria::UI
         {
         m_continuousVariable.clear();
         m_groupVariable.clear();
+        m_labelVariable.clear();
         UpdateVariableLabels();
         ResetAxisOptions();
         }
@@ -392,15 +413,12 @@ namespace Wisteria::UI
     //-------------------------------------------
     void InsertBoxPlotDlg::OnSelectVariables()
         {
-        const auto dataset = GetSelectedDataset();
-        if (dataset == nullptr)
+        if (GetSelectedDataset() == nullptr)
             {
             wxMessageBox(_(L"Please select a dataset first."), _(L"No Dataset"),
                          wxOK | wxICON_INFORMATION, this);
             return;
             }
-
-        const auto columnInfo = GetNonIdColumnInfo();
 
         // expand any constant placeholders so the variable selection list
         // can match the real dataset columns
@@ -409,13 +427,15 @@ namespace Wisteria::UI
 
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(
-            this, columnInfo,
+            this, GetLabelColumnInfo(),
             { MakeVariableList(parameters[0], continuousDefault.empty() ?
                                                   std::vector<wxString>{} :
                                                   std::vector<wxString>{ continuousDefault }),
               MakeVariableList(parameters[1], groupDefault.empty() ?
                                                   std::vector<wxString>{} :
-                                                  std::vector<wxString>{ groupDefault }) });
+                                                  std::vector<wxString>{ groupDefault })
+                  .ExcludedVariables(GetIdVariables()),
+              MakeVariableList(parameters[2], GetDefaultLabelVariables(GetLabelVariable())) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
@@ -428,6 +448,9 @@ namespace Wisteria::UI
         const auto groupVars = dlg.GetSelectedVariables(1);
         m_groupVariable = groupVars.empty() ? wxString{} : groupVars.front();
 
+        const auto labelVars = dlg.GetSelectedVariables(2);
+        m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
+
         UpdateVariableLabels();
         ResetAxisOptions();
         }
@@ -437,6 +460,7 @@ namespace Wisteria::UI
         {
         m_continuousVarLabel->SetLabel(m_continuousVariable);
         m_groupVarLabel->SetLabel(m_groupVariable);
+        m_labelVarLabel->SetLabel(m_labelVariable);
 
         if (m_midpointCheck != nullptr)
             {
@@ -490,6 +514,7 @@ namespace Wisteria::UI
         // load column names from property templates
         m_continuousVariable = boxPlot->GetPropertyTemplate(L"variables.aggregate");
         m_groupVariable = boxPlot->GetPropertyTemplate(L"variables.group-1");
+        m_labelVariable = boxPlot->GetPropertyTemplate(L"variables.label");
         UpdateVariableLabels();
 
         // box options
@@ -612,6 +637,7 @@ namespace Wisteria::UI
         const std::optional<wxString> groupCol =
             GetGroupVariable().empty() ? std::nullopt : std::optional<wxString>(GetGroupVariable());
         plot->SetData(GetSelectedDataset(), GetContinuousVariable(), groupCol);
+        plot->SetObservationLabelColumn(GetLabelVariable());
         ApplyAxisOverrides(*plot);
 
         plot->SetBoxEffect(GetBoxEffect());
@@ -673,6 +699,9 @@ namespace Wisteria::UI
                                           wxString{};
             WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"variables.group-1",
                                                GetGroupVariable(), oldGroupName);
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.label", GetLabelVariable(),
+                oldBoxPlot != nullptr ? oldBoxPlot->GetObservationLabelColumnName() : wxString{});
             }
         else
             {
@@ -681,6 +710,10 @@ namespace Wisteria::UI
             if (!GetGroupVariable().empty())
                 {
                 plot->SetPropertyTemplate(L"variables.group-1", GetGroupVariable());
+                }
+            if (!GetLabelVariable().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.label", GetLabelVariable());
                 }
             }
 

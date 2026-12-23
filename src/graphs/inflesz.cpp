@@ -215,6 +215,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::InfleszScale, Wisteria::Graphs::Scal
                 {
                 const auto scoresColumn = GetContinuousColumn(GetScoresColumnName());
                 const auto [yStart, yEnd] = GetScalingAxis().GetRange();
+                const auto pointLabels = GetObservationLabels();
                 for (size_t rowIdx = 0; rowIdx < GetDataset()->GetRowCount(); ++rowIdx)
                     {
                     const double rawVal = scoresColumn->GetValue(rowIdx);
@@ -222,8 +223,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::InfleszScale, Wisteria::Graphs::Scal
                         {
                         continue;
                         }
-                    scores.push_back({ std::clamp<double>(rawVal, yStart, yEnd),
-                                       GetDataset()->GetIdColumn().GetValue(rowIdx) });
+                    scores.push_back(
+                        { std::clamp<double>(rawVal, yStart, yEnd), pointLabels.at(rowIdx) });
                     }
                 }
             catch (const std::exception&)

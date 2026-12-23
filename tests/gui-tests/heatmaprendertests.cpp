@@ -199,32 +199,32 @@ TEST_CASE("HeatMap cell labels", "[heatmap][render][label]")
 
     SECTION("falls back to the ID column")
         {
-        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(chart->GetObservationLabelColumnName().empty());
         CHECK(GetCellLabels(canvas, chart) == studentLabels);
         }
     SECTION("uses the label column over the ID column")
         {
-        chart->SetLabelColumn(L"Week");
-        CHECK(chart->GetLabelColumnName() == L"Week");
+        chart->SetObservationLabelColumn(L"Week");
+        CHECK(chart->GetObservationLabelColumnName() == L"Week");
         CHECK(GetCellLabels(canvas, chart) == weekLabels);
         }
     SECTION("ID column by name")
         {
-        chart->SetLabelColumn(L"student");
+        chart->SetObservationLabelColumn(L"student");
         CHECK(GetCellLabels(canvas, chart) == studentLabels);
         }
     SECTION("empty name restores the ID column")
         {
-        chart->SetLabelColumn(L"Week");
-        chart->SetLabelColumn(wxString{});
-        CHECK(chart->GetLabelColumnName().empty());
+        chart->SetObservationLabelColumn(L"Week");
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(chart->GetObservationLabelColumnName().empty());
         CHECK(GetCellLabels(canvas, chart) == studentLabels);
         }
     SECTION("SetData resets the label column")
         {
-        chart->SetLabelColumn(L"Week");
+        chart->SetObservationLabelColumn(L"Week");
         chart->SetData(MakeLabeledDataset(true), L"Score", groupColumn, 1);
-        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(chart->GetObservationLabelColumnName().empty());
         CHECK(GetCellLabels(canvas, chart) == studentLabels);
         }
     SECTION("no label or ID column")
@@ -234,9 +234,9 @@ TEST_CASE("HeatMap cell labels", "[heatmap][render][label]")
         }
     SECTION("unknown column throws and keeps the labels")
         {
-        chart->SetLabelColumn(L"Week");
-        CHECK_THROWS_AS(chart->SetLabelColumn(L"Bogus"), std::runtime_error);
-        CHECK(chart->GetLabelColumnName() == L"Week");
+        chart->SetObservationLabelColumn(L"Week");
+        CHECK_THROWS_AS(chart->SetObservationLabelColumn(L"Bogus"), std::runtime_error);
+        CHECK(chart->GetObservationLabelColumnName() == L"Week");
         CHECK(GetCellLabels(canvas, chart) == weekLabels);
         }
     }

@@ -268,11 +268,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScatterPlot, Wisteria::Graphs::Group
             return;
             }
 
+        const auto pointLabels = GetObservationLabels();
+
         for (const auto& series : m_series)
             {
             // draw regression line first so points appear on top
             DrawRegressionLine(series);
-            DrawPoints(series, dc);
+            DrawPoints(series, pointLabels, dc);
             }
         }
 
@@ -412,7 +414,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScatterPlot, Wisteria::Graphs::Group
         }
 
     //----------------------------------------------------------------
-    void ScatterPlot::DrawPoints(const Series& series, wxDC& dc)
+    void ScatterPlot::DrawPoints(const Series& series, const std::vector<wxString>& pointLabels,
+                                 wxDC& dc)
         {
         const auto groupColumn = GetGroupColumn();
         const auto xColumn = GetContinuousColumn(m_xColumnName);
@@ -445,14 +448,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ScatterPlot, Wisteria::Graphs::Group
                 continue;
                 }
 
-            points->AddPoint(
-                GraphItems::Point2D{
-                    GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
-                        .AnchorPoint(pt)
-                        .Pen(series.GetColor())
-                        .Brush(Colors::ColorContrast::ChangeOpacity(series.GetColor(), 100)),
-                    Settings::GetPointRadius(), series.GetShape() },
-                dc);
+            points->AddPoint(GraphItems::Point2D{ GraphItems::GraphItemInfo{ pointLabels.at(i) }
+                                                      .AnchorPoint(pt)
+                                                      .Pen(series.GetColor())
+                                                      .Brush(Colors::ColorContrast::ChangeOpacity(
+                                                          series.GetColor(), 100)),
+                                                  Settings::GetPointRadius(), series.GetShape() },
+                             dc);
             }
         AddObject(std::move(points));
         }

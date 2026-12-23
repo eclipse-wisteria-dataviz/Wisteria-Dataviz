@@ -12,23 +12,22 @@
 // directly with values (no dataset). The assertions are invariance based; a
 // separate exact-value guard compares against a recorded baseline.
 
+#include "../../src/graphs/scalechart.h"
+#include "graphrenderharness.h"
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
-
+#include <catch2/generators/catch_generators.hpp>
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
 #include <wx/txtstrm.h>
 #include <wx/wfstream.h>
-
-#include <algorithm>
-#include <memory>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include "../../src/graphs/scalechart.h"
-#include "graphrenderharness.h"
 
 using namespace Wisteria;
 using namespace Wisteria::Graphs;
@@ -118,16 +117,14 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "ten-to-ninety", ChartSpec{} });
-        specs.push_back({ "zero-to-hundred",
-                          ChartSpec{ .m_mainScaleValues = { 0, 20, 40, 60, 80, 100 },
-                                     .m_scaleBlockLengths = { 50, 50 } } });
-        specs.push_back({ "single-block",
-                          ChartSpec{ .m_mainScaleValues = { 0, 25, 50, 75, 100 },
-                                     .m_scaleBlockLengths = { 100 } } });
-        specs.push_back({ "custom-start",
-                          ChartSpec{ .m_mainScaleValues = { 20, 40, 60, 80 },
-                                     .m_scaleBlockLengths = { 20, 20, 20 },
-                                     .m_scaleStart = 20.0 } });
+        specs.push_back(
+            { "zero-to-hundred", ChartSpec{ .m_mainScaleValues = { 0, 20, 40, 60, 80, 100 },
+                                            .m_scaleBlockLengths = { 50, 50 } } });
+        specs.push_back({ "single-block", ChartSpec{ .m_mainScaleValues = { 0, 25, 50, 75, 100 },
+                                                     .m_scaleBlockLengths = { 100 } } });
+        specs.push_back({ "custom-start", ChartSpec{ .m_mainScaleValues = { 20, 40, 60, 80 },
+                                                     .m_scaleBlockLengths = { 20, 20, 20 },
+                                                     .m_scaleStart = 20.0 } });
         return specs;
         }
 
@@ -141,32 +138,133 @@ namespace
         //         bar count, object count
         if (specName == "ten-to-ninety")
             {
-            return LayoutFingerprint{ { 0, 100, 10, 0, false, 11 },
-                                      { 0.5, 3.5, 1, 1, false, 4 },
-                                      3, 19 };
+            return LayoutFingerprint{
+                { 0, 100, 10, 0, false, 11 }, { 0.5, 3.5, 1, 1, false, 4 }, 3, 19
+            };
             }
         if (specName == "zero-to-hundred")
             {
-            return LayoutFingerprint{ { 0, 100, 10, 0, false, 11 },
-                                      { 0.5, 3.5, 1, 1, false, 4 },
-                                      3, 15 };
+            return LayoutFingerprint{
+                { 0, 100, 10, 0, false, 11 }, { 0.5, 3.5, 1, 1, false, 4 }, 3, 15
+            };
             }
         if (specName == "single-block")
             {
-            return LayoutFingerprint{ { 0, 100, 10, 0, false, 11 },
-                                      { 0.5, 3.5, 1, 1, false, 4 },
-                                      3, 13 };
+            return LayoutFingerprint{
+                { 0, 100, 10, 0, false, 11 }, { 0.5, 3.5, 1, 1, false, 4 }, 3, 13
+            };
             }
         if (specName == "custom-start")
             {
-            return LayoutFingerprint{ { 0, 100, 10, 0, false, 11 },
-                                      { 0.5, 3.5, 1, 1, false, 4 },
-                                      3, 14 };
+            return LayoutFingerprint{
+                { 0, 100, 10, 0, false, 11 }, { 0.5, 3.5, 1, 1, false, 4 }, 3, 14
+            };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
+
+    // four students (as IDs) in two sections, with a city for each (the last is missing)
+    [[nodiscard]]
+    std::shared_ptr<Data::Dataset> MakeLabeledDataset(const bool includeIds)
+        {
+        auto dataset = std::make_shared<Data::Dataset>();
+        dataset->AddContinuousColumn(L"Score");
+        dataset->AddCategoricalColumn(L"Section", { { 0, L"A" }, { 1, L"B" } });
+        dataset->AddCategoricalColumn(L"City", { { 0, L"" }, { 1, L"Akron" }, { 2, L"Dayton" } });
+        dataset->GetIdColumn().SetName(L"Student");
+        const std::vector<wxString> students{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+        const std::vector<double> scores{ 52, 61, 74, 88 };
+        const std::vector<Data::GroupIdType> sections{ 0, 0, 1, 1 };
+        const std::vector<Data::GroupIdType> cities{ 1, 2, 1, 0 };
+        for (size_t idx = 0; idx < students.size(); ++idx)
+            {
+            dataset->AddRow(Data::RowInfo()
+                                .Continuous({ scores[idx] })
+                                .Categoricals({ sections[idx], cities[idx] })
+                                .Id(includeIds ? students[idx] : wxString{}));
+            }
+        return dataset;
+        }
+
+    // the selection labels of the points, in the order that they are drawn
+    [[nodiscard]]
+    std::vector<wxString> GetPointLabels(Canvas* canvas, const std::shared_ptr<ScaleChart>& chart)
+        {
+        LayOutOffscreen(canvas, chart);
+
+        std::vector<wxString> labels;
+        for (const auto& object : chart->GetObjects())
+            {
+            auto* points = dynamic_cast<GraphItems::Points2D*>(object.get());
+            if (points != nullptr)
+                {
+                for (const auto& point : points->GetPoints())
+                    {
+                    labels.push_back(point.GetText());
+                    }
+                }
+            }
+        return labels;
+        }
     } // namespace
+
+TEST_CASE("ScaleChart point labels", "[scalechart][render][label]")
+    {
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+    // last observation has a missing city
+    const std::vector<wxString> cityLabels{ L"Akron", L"Dayton", L"Akron", L"" };
+
+    const std::optional<wxString> groupColumn =
+        GENERATE(std::optional<wxString>{}, std::optional<wxString>{ L"Section" });
+
+    auto* canvas = MakeCanvas();
+    auto chart = BuildChart(canvas, ChartSpec{});
+    chart->SetData(MakeLabeledDataset(true), L"Score", groupColumn);
+
+    SECTION("falls back to the ID column")
+        {
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("uses the label column over the ID column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        CHECK(chart->GetObservationLabelColumnName() == L"City");
+        CHECK(GetPointLabels(canvas, chart) == cityLabels);
+        }
+    SECTION("ID column by name")
+        {
+        chart->SetObservationLabelColumn(L"student");
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("empty name restores the ID column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("SetData resets the label column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        chart->SetData(MakeLabeledDataset(true), L"Score", groupColumn);
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("no label or ID column")
+        {
+        chart->SetData(MakeLabeledDataset(false), L"Score", groupColumn);
+        CHECK(GetPointLabels(canvas, chart) == std::vector<wxString>(4));
+        }
+    SECTION("unknown column throws and keeps the labels")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        CHECK_THROWS_AS(chart->SetObservationLabelColumn(L"Bogus"), std::runtime_error);
+        CHECK(chart->GetObservationLabelColumnName() == L"City");
+        CHECK(GetPointLabels(canvas, chart) == cityLabels);
+        }
+    }
 
 TEST_CASE("ScaleChart layout is deterministic and idempotent", "[scalechart][render]")
     {
@@ -248,7 +346,7 @@ TEST_CASE("ScaleChart characterization dump", "[scalechart][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

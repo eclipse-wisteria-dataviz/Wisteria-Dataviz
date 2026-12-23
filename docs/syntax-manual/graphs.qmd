@@ -8,6 +8,8 @@ Properties for `"box-plot"` nodes:
 - `"variables"`: An item containing the following properties:
   - `"aggregate"`: The column containing the data.
   - `"group-1"`: An (optional) grouping column to divide the boxes into (along the x-axis).
+  - `"label"`: The categorical or ID column with the text shown when a point is selected (this is optional). \
+    If not specified, then the dataset's ID column (if it has one) is used.
 - `"box-effect"`: A string specifying the effects for the boxes. \
   Available options are:
   - `"solid"`: Solid color (the default).
@@ -833,6 +835,8 @@ Properties for `"scatter-plot"` nodes:
   - `"y"`: The Y column (dependent variable).
   - `"group"`: The grouping column (this is optional). \
     This will split the data into separate series with individual regression lines.
+  - `"label"`: The categorical or ID column with the text shown when a point is selected (this is optional). \
+    If not specified, then the dataset's ID column (if it has one) is used.
 - `"show-regression-lines"`: `true` to show regression lines (default is `true`).
 - `"show-confidence-bands"`: `true` to show confidence bands around the regression lines (default is `true`).
 - `"confidence-level"`: A number between `0.01` and `0.99` specifying the confidence level for the bands (default is `0.95`).
@@ -853,6 +857,8 @@ Properties for `"bubble-plot"` nodes:
   - `"size"`: The size column (larger values result in larger bubble areas).
   - `"group"`: The grouping column (this is optional). \
     This will split the data into separate series with individual regression lines.
+  - `"label"`: The categorical or ID column with the text shown when a bubble is selected (this is optional). \
+    If not specified, then the dataset's ID column (if it has one) is used.
 - `"min-bubble-radius"`: The minimum bubble radius in DIPs (default is `4`).
 - `"max-bubble-radius"`: The maximum bubble radius in DIPs (default is `30`).
 - `"show-regression-lines"`: `true` to show regression lines (default is `true`).
@@ -1423,6 +1429,8 @@ Properties for `"scale-chart"` nodes:
 - `"variables"`: An item containing the following properties:
   - `"score"`: The continuous column containing the score values.
   - `"group"`: The grouping column (this is optional).
+  - `"label"`: The categorical or ID column with the text shown when a point is selected (this is optional). \
+    If not specified, then the dataset's ID column (if it has one) is used.
 - `"showcase-score"`: `true` to make most areas of the chart translucent, except for where the score falls.
   This draws attention to the relevant areas of the scales.
   Default is `false`.

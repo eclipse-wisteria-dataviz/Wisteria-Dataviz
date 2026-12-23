@@ -58,7 +58,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BubblePlot, Wisteria::Graphs::Scatte
         }
 
     //----------------------------------------------------------------
-    void BubblePlot::DrawPoints(const Series& series, wxDC& dc)
+    void BubblePlot::DrawPoints(const Series& series, const std::vector<wxString>& pointLabels,
+                                wxDC& dc)
         {
         if (GetDataset() == nullptr)
             {
@@ -122,14 +123,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BubblePlot, Wisteria::Graphs::Scatte
                 bubbleRadius = std::clamp(bubbleRadius, m_minBubbleRadius, m_maxBubbleRadius);
                 }
 
-            points->AddPoint(
-                GraphItems::Point2D{
-                    GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
-                        .AnchorPoint(pt)
-                        .Pen(series.GetColor())
-                        .Brush(Colors::ColorContrast::ChangeOpacity(series.GetColor(), 100)),
-                    bubbleRadius, series.GetShape() },
-                dc);
+            points->AddPoint(GraphItems::Point2D{ GraphItems::GraphItemInfo{ pointLabels.at(i) }
+                                                      .AnchorPoint(pt)
+                                                      .Pen(series.GetColor())
+                                                      .Brush(Colors::ColorContrast::ChangeOpacity(
+                                                          series.GetColor(), 100)),
+                                                  bubbleRadius, series.GetShape() },
+                             dc);
             }
         AddObject(std::move(points));
         }

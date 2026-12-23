@@ -114,6 +114,9 @@ The dataset should have one row per observation, holding the measurement and (op
 **Group** (optional): Splits the measurements into separate boxes, one per unique value.
 Without it, a single box is shown.
 
+**Label** (optional): The text shown when a point is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
+
 ### Options {-}
 
 **Box effect**: Select how the boxes are drawn:
@@ -278,6 +281,9 @@ The dataset should have one row per observation, holding its X value, its Y valu
 
 **Grouping** (optional): Draws a separate series of points, with its own regression line, for each unique value.
 
+**Label** (optional): The text shown when a point is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
+
 ### Options {-}
 
 **Show regression lines**: Check this option to draw a regression line for each group.
@@ -307,6 +313,9 @@ The dataset should have one row per observation, holding its X value, Y value, a
 The bubbles are scaled by area, with the smallest value getting the smallest bubble.
 
 **Grouping** (optional): Draws a separate series of bubbles, with its own regression line, for each unique value.
+
+**Label** (optional): The text shown when a bubble is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
 
 ### Options {-}
 

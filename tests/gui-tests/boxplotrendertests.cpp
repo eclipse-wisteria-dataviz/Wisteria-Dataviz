@@ -13,25 +13,24 @@
 // invariants, rather than against hand-picked magic numbers. A separate
 // exact-value guard compares against a baseline recorded from the "[.dump]" test.
 
+#include "../../src/graphs/boxplot.h"
+#include "graphrenderharness.h"
+#include <algorithm>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
 #include <wx/txtstrm.h>
 #include <wx/wfstream.h>
-
-#include <algorithm>
-#include <array>
-#include <memory>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include "../../src/graphs/boxplot.h"
-#include "graphrenderharness.h"
 
 using namespace Wisteria;
 using namespace Wisteria::Graphs;
@@ -60,8 +59,8 @@ namespace
         std::string ToString() const
             {
             std::ostringstream text;
-            text << "value" << m_valueAxis.ToString() << " | categoryPoints="
-                 << m_categoryAxisPointCount << " boxes=" << m_boxCount
+            text << "value" << m_valueAxis.ToString()
+                 << " | categoryPoints=" << m_categoryAxisPointCount << " boxes=" << m_boxCount
                  << " objects=" << m_objectCount;
             return text.str();
             }
@@ -80,11 +79,10 @@ namespace
     [[nodiscard]]
     std::shared_ptr<BoxPlot> BuildChart(Canvas* canvas, const ChartSpec& spec)
         {
-        auto dataset =
-            spec.m_groupCodes.empty() ?
-                MakeContinuousDataset(L"values", spec.m_values) :
-                MakeGroupedContinuousDataset(L"values", spec.m_values, L"group",
-                                             spec.m_groupCodes, spec.m_groupLabels);
+        auto dataset = spec.m_groupCodes.empty() ?
+                           MakeContinuousDataset(L"values", spec.m_values) :
+                           MakeGroupedContinuousDataset(L"values", spec.m_values, L"group",
+                                                        spec.m_groupCodes, spec.m_groupLabels);
 
         auto chart = std::make_shared<BoxPlot>(canvas);
         chart->SetData(dataset, L"values",
@@ -144,15 +142,14 @@ namespace
         specs.push_back({ "single-tight", ChartSpec{} });
         specs.push_back({ "single-wide",
                           ChartSpec{ .m_values = { 2, 20, 45, 60, 61, 62, 90, 130, 175, 200 } } });
-        specs.push_back(
-            { "single-with-outliers",
-              ChartSpec{ .m_values = { 5, 50, 51, 52, 53, 54, 55, 56, 57, 140 } } });
+        specs.push_back({ "single-with-outliers",
+                          ChartSpec{ .m_values = { 5, 50, 51, 52, 53, 54, 55, 56, 57, 140 } } });
         specs.push_back({ "single-negative",
                           ChartSpec{ .m_values = { -30, -20, -15, -10, -5, 0, 5, 10, 20 } } });
-        specs.push_back({ "two-groups",
-                          ChartSpec{ .m_values = { 10, 40, 12, 44, 14, 46, 13, 48, 15, 50 },
-                                     .m_groupCodes = { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 },
-                                     .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
+        specs.push_back(
+            { "two-groups", ChartSpec{ .m_values = { 10, 40, 12, 44, 14, 46, 13, 48, 15, 50 },
+                                       .m_groupCodes = { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 },
+                                       .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
         specs.push_back(
             { "three-groups",
               ChartSpec{ .m_values = { 10, 40, 70, 12, 44, 74, 14, 46, 76, 13, 48, 78 },
@@ -209,7 +206,128 @@ namespace
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
+
+    // Eight students (as IDs) in two sections, with a city for each (the last is missing).
+    // The last student's score is an outlier.
+    [[nodiscard]]
+    std::shared_ptr<Data::Dataset> MakeLabeledDataset(const bool includeIds)
+        {
+        auto dataset = std::make_shared<Data::Dataset>();
+        dataset->AddContinuousColumn(L"Score");
+        dataset->AddCategoricalColumn(L"Section", { { 0, L"A" }, { 1, L"B" } });
+        dataset->AddCategoricalColumn(L"City", { { 0, L"" }, { 1, L"Akron" }, { 2, L"Dayton" } });
+        dataset->GetIdColumn().SetName(L"Student");
+        const std::vector<wxString> students{ L"Isabelle", L"Emma", L"Luna", L"Mizzy",
+                                              L"Salem",    L"Jim",  L"Paul", L"Daphne" };
+        const std::vector<double> scores{ 80, 81, 82, 83, 84, 85, 86, 150 };
+        const std::vector<Data::GroupIdType> sections{ 0, 0, 0, 0, 1, 1, 1, 1 };
+        const std::vector<Data::GroupIdType> cities{ 1, 2, 1, 2, 1, 2, 1, 0 };
+        for (size_t idx = 0; idx < students.size(); ++idx)
+            {
+            dataset->AddRow(Data::RowInfo()
+                                .Continuous({ scores[idx] })
+                                .Categoricals({ sections[idx], cities[idx] })
+                                .Id(includeIds ? students[idx] : wxString{}));
+            }
+        return dataset;
+        }
+
+    // the selection labels of the points, sorted
+    [[nodiscard]]
+    std::vector<wxString> GetPointLabels(Canvas* canvas, const std::shared_ptr<BoxPlot>& chart)
+        {
+        LayOutOffscreen(canvas, chart);
+
+        std::vector<wxString> labels;
+        for (const auto& object : chart->GetObjects())
+            {
+            auto* points = dynamic_cast<GraphItems::Points2D*>(object.get());
+            if (points != nullptr)
+                {
+                for (const auto& point : points->GetPoints())
+                    {
+                    labels.push_back(point.GetText());
+                    }
+                }
+            }
+        std::sort(labels.begin(), labels.end());
+        return labels;
+        }
     } // namespace
+
+TEST_CASE("BoxPlot point labels", "[boxplot][render][label]")
+    {
+    const std::vector<wxString> studentLabels{ L"Daphne", L"Emma",  L"Isabelle", L"Jim",
+                                               L"Luna",   L"Mizzy", L"Paul",     L"Salem" };
+    // last observation has a missing city
+    const std::vector<wxString> cityLabels{ L"",      L"Akron",  L"Akron",  L"Akron",
+                                            L"Akron", L"Dayton", L"Dayton", L"Dayton" };
+
+    const std::optional<wxString> groupColumn =
+        GENERATE(std::optional<wxString>{}, std::optional<wxString>{ L"Section" });
+
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<BoxPlot>(canvas);
+    chart->SetData(MakeLabeledDataset(true), L"Score", groupColumn);
+    chart->ShowAllPoints(true);
+
+    SECTION("falls back to the ID column")
+        {
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("uses the label column over the ID column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        CHECK(chart->GetObservationLabelColumnName() == L"City");
+        CHECK(GetPointLabels(canvas, chart) == cityLabels);
+        }
+    SECTION("ID column by name")
+        {
+        chart->SetObservationLabelColumn(L"student");
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("empty name restores the ID column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("SetData resets the label column")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        chart->SetData(MakeLabeledDataset(true), L"Score", groupColumn);
+        chart->ShowAllPoints(true);
+        CHECK(chart->GetObservationLabelColumnName().empty());
+        CHECK(GetPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("no label or ID column")
+        {
+        chart->SetData(MakeLabeledDataset(false), L"Score", groupColumn);
+        chart->ShowAllPoints(true);
+        CHECK(GetPointLabels(canvas, chart) == std::vector<wxString>(8));
+        }
+    SECTION("unknown column throws and keeps the labels")
+        {
+        chart->SetObservationLabelColumn(L"City");
+        CHECK_THROWS_AS(chart->SetObservationLabelColumn(L"Bogus"), std::runtime_error);
+        CHECK(chart->GetObservationLabelColumnName() == L"City");
+        CHECK(GetPointLabels(canvas, chart) == cityLabels);
+        }
+    }
+
+TEST_CASE("BoxPlot outlier labels", "[boxplot][render][label]")
+    {
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<BoxPlot>(canvas);
+    chart->SetData(MakeLabeledDataset(true), L"Score", std::nullopt);
+
+    CHECK(GetPointLabels(canvas, chart) == std::vector<wxString>{ L"Daphne" });
+
+    chart->SetObservationLabelColumn(L"Section");
+    CHECK(GetPointLabels(canvas, chart) == std::vector<wxString>{ L"B" });
+    }
 
 TEST_CASE("BoxPlot layout is deterministic and idempotent", "[boxplot][render]")
     {
@@ -363,7 +481,7 @@ TEST_CASE("BoxPlot characterization dump", "[boxplot][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

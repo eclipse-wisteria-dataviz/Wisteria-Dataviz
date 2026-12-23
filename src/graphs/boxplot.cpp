@@ -334,6 +334,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BoxPlot, Wisteria::Graphs::Graph2D)
         // scale the common image to the plot area's size
         wxImage scaledCommonImg;
 
+        const auto pointLabels = GetObservationLabels();
+
         // main box renderer
         const auto drawBox = [&](auto& box, const bool measureOnly, const size_t boxIndex)
         {
@@ -801,27 +803,25 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::BoxPlot, Wisteria::Graphs::Graph2D)
                     if (continuousColumn->GetValue(i) > box.GetUpperWhisker() ||
                         continuousColumn->GetValue(i) < box.GetLowerWhisker())
                         {
-                        outliers->AddPoint(GraphItems::Point2D(
-                                               GraphItems::GraphItemInfo{
-                                                   box.GetDataset()->GetIdColumn().GetValue(i) }
-                                                   .AnchorPoint(pt)
-                                                   .Brush(GetPointColor())
-                                                   .Pen(pointOutline),
-                                               Settings::GetPointRadius(),
-                                               GetShapeScheme()->GetShape(box.GetSchemeIndex())),
-                                           dc);
+                        outliers->AddPoint(
+                            GraphItems::Point2D(GraphItems::GraphItemInfo{ pointLabels.at(i) }
+                                                    .AnchorPoint(pt)
+                                                    .Brush(GetPointColor())
+                                                    .Pen(pointOutline),
+                                                Settings::GetPointRadius(),
+                                                GetShapeScheme()->GetShape(box.GetSchemeIndex())),
+                            dc);
                         }
                     else
                         {
-                        dataPoints->AddPoint(GraphItems::Point2D(
-                                                 GraphItems::GraphItemInfo{
-                                                     box.GetDataset()->GetIdColumn().GetValue(i) }
-                                                     .AnchorPoint(pt)
-                                                     .Brush(GetPointColor())
-                                                     .Pen(pointOutline),
-                                                 Settings::GetPointRadius(),
-                                                 GetShapeScheme()->GetShape(box.GetSchemeIndex())),
-                                             dc);
+                        dataPoints->AddPoint(
+                            GraphItems::Point2D(GraphItems::GraphItemInfo{ pointLabels.at(i) }
+                                                    .AnchorPoint(pt)
+                                                    .Brush(GetPointColor())
+                                                    .Pen(pointOutline),
+                                                Settings::GetPointRadius(),
+                                                GetShapeScheme()->GetShape(box.GetSchemeIndex())),
+                            dc);
                         }
                     }
                 }

@@ -44,7 +44,6 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
         ResetGrouping();
         GetSelectedIds().clear();
         m_continuousColumnName = continuousColumnName;
-        m_labelColumnName.clear();
         m_requestedGroupColumnCount = groupColumnCount;
 
         if (GetDataset() == nullptr)
@@ -76,8 +75,6 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
         const auto cellColors = cb.BrewColors(continuousColumn->GetValues().cbegin(),
                                               continuousColumn->GetValues().cend());
         m_range = cb.GetRange();
-
-        const auto selectionLabels = GetObservationLabels(m_labelColumnName);
 
         const wxString crossedOutSymbolForNaN{ L"❌" };
         if (IsUsingGrouping())
@@ -145,7 +142,6 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
                          crossedOutSymbolForNaN :
                          wxNumberFormatter::ToString(continuousColumn->GetValue(i), 1,
                                                      Settings::GetDefaultNumberFormat()));
-                m_matrix[currentRow][currentColumn].m_selectionLabel = selectionLabels[i];
                 m_matrix[currentRow][currentColumn].m_datasetRow = i;
                 m_matrix[currentRow][currentColumn].m_groupId = groupColumn->GetValue(i);
                 ++currentColumn;
@@ -193,35 +189,11 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
                          crossedOutSymbolForNaN :
                          wxNumberFormatter::ToString(continuousColumn->GetValue(i), 1,
                                                      Settings::GetDefaultNumberFormat()));
-                m_matrix[currentRow][currentColumn].m_selectionLabel = selectionLabels[i];
                 m_matrix[currentRow][currentColumn].m_datasetRow = i;
                 // ignored, just default to zero
                 m_matrix[currentRow][currentColumn].m_groupId =
                     Data::ColumnWithStringTable::MISSING_DATA_CODE;
                 ++currentColumn;
-                }
-            }
-        }
-
-    //----------------------------------------------------------------
-    void HeatMap::SetLabelColumn(const wxString& labelColumnName)
-        {
-        if (GetDataset() == nullptr)
-            {
-            return;
-            }
-
-        const auto selectionLabels = GetObservationLabels(labelColumnName);
-        m_labelColumnName = labelColumnName;
-        for (auto& row : m_matrix)
-            {
-            for (auto& cell : row)
-                {
-                if (cell.m_datasetRow.has_value() &&
-                    cell.m_datasetRow.value() < selectionLabels.size())
-                    {
-                    cell.m_selectionLabel = selectionLabels[cell.m_datasetRow.value()];
-                    }
                 }
             }
         }
@@ -371,6 +343,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
                 wxNumberFormatter::ToString(m_range.second /* largest value in the range*/, 1,
                                             Settings::GetDefaultNumberFormat())));
 
+        const auto selectionLabels = GetObservationLabels();
+
         // draw the boxes in a grid, row x column
         size_t currentRow{ 0 }, currentColumn{ 0 };
         size_t currentGroupStart{ 0 };
@@ -434,7 +408,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
                 // Keep scaling at 1 since this is set to a specific size on the plot.
                 // A cell also keeps its fill color in an HTML dashboard's dark mode.
                 auto box = std::make_unique<GraphItems::Polygon>(
-                    GraphItems::GraphItemInfo{ cell.m_selectionLabel }
+                    GraphItems::GraphItemInfo{ selectionLabels.at(cell.m_datasetRow) }
                         .Pen(GetPen())
                         .Brush(cellColor)
                         .Accessibility(wxSVGAttributes{}.Class(_DT(L"ink-keep heatmap-cell"))),
@@ -574,16 +548,19 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
             wxNumberFormatter::ToString(m_range.first, 1, Settings::GetDefaultNumberFormat()),
             wxNumberFormatter::ToString(m_range.second, 1, Settings::GetDefaultNumberFormat()));
 
+        const auto selectionLabels = GetObservationLabels();
+
         // appends one cell's contribution, either "ID: value" or just "value"
-        const auto appendCell = [](wxString& buf, const HeatCell& cell)
+        const auto appendCell = [&selectionLabels](wxString& buf, const HeatCell& cell)
         {
             if (cell.m_valueLabel.empty())
                 {
                 return;
                 }
-            if (!cell.m_selectionLabel.empty())
+            const wxString& selectionLabel = selectionLabels.at(cell.m_datasetRow);
+            if (!selectionLabel.empty())
                 {
-                buf += wxString::Format(L"%s: %s", cell.m_selectionLabel, cell.m_valueLabel);
+                buf += wxString::Format(L"%s: %s", selectionLabel, cell.m_valueLabel);
                 }
             else
                 {

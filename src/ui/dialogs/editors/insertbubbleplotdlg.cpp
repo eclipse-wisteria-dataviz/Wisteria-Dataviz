@@ -75,6 +75,18 @@ namespace Wisteria::UI
               .m_values = {},
               .m_multiple = false,
               .m_condition = wxString{},
+              .m_group = wxString{} },
+            { .m_name = _(L"Label"),
+              .m_types = { Data::Dataset::ColumnImportType::String,
+                           Data::Dataset::ColumnImportType::Discrete,
+                           Data::Dataset::ColumnImportType::DichotomousString,
+                           Data::Dataset::ColumnImportType::DichotomousDiscrete },
+              .m_requirement = DataGuideRequirement::Optional,
+              .m_description = _(L"The text shown when a bubble is selected. The dataset's ID "
+                                 "column (if it has one) is used if this is not assigned."),
+              .m_values = {},
+              .m_multiple = false,
+              .m_condition = wxString{},
               .m_group = wxString{} }
         };
         }
@@ -90,13 +102,13 @@ namespace Wisteria::UI
               "each point sized by a third measurement.");
         guide.m_requirements =
             _(L"One row per observation, holding its X value, Y value, and size value, and "
-              "optionally the group that it belongs to.");
+              "optionally the group that it belongs to and a label for the bubble.");
         guide.m_shape = DataGuideShape::Long;
         guide.m_parameters = GetParameters();
 
         DataGuideExample cities;
         cities.m_title = _(L"Example: cities by population, income, and number of schools");
-        cities.m_columns = { { _(L"City"), wxString{} },
+        cities.m_columns = { { _(L"City"), _(L"Label") },
                              { _(L"Population"), _(L"X (independent)") },
                              { _(L"Income"), _(L"Y (dependent)") },
                              { _(L"Schools"), _(L"Size (area)") },
@@ -172,6 +184,13 @@ namespace Wisteria::UI
         m_groupVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
         m_groupVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
         varGrid->Add(m_groupVarLabel, wxSizerFlags{}.CenterVertical());
+
+        auto* labelLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, _(L"Label:"));
+        labelLabel->SetFont(labelLabel->GetFont().Bold());
+        varGrid->Add(labelLabel, wxSizerFlags{}.CenterVertical());
+        m_labelVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
+        m_labelVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
+        varGrid->Add(m_labelVarLabel, wxSizerFlags{}.CenterVertical());
 
         varsBox->Add(varGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
@@ -249,6 +268,7 @@ namespace Wisteria::UI
         m_yVariable.clear();
         m_sizeVariable.clear();
         m_groupVariable.clear();
+        m_labelVariable.clear();
         UpdateVariableLabels();
         ResetAxisOptions();
         }
@@ -256,19 +276,16 @@ namespace Wisteria::UI
     //-------------------------------------------
     void InsertBubblePlotDlg::OnSelectVariables()
         {
-        const auto dataset = GetSelectedDataset();
-        if (dataset == nullptr)
+        if (GetSelectedDataset() == nullptr)
             {
             wxMessageBox(_(L"Please select a dataset first."), _(L"No Dataset"),
                          wxOK | wxICON_INFORMATION, this);
             return;
             }
 
-        const auto columnInfo = GetNonIdColumnInfo();
-
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(
-            this, columnInfo,
+            this, GetLabelColumnInfo(),
             { MakeVariableList(parameters[0], m_xVariable.empty() ?
                                                   std::vector<wxString>{} :
                                                   std::vector<wxString>{ m_xVariable }),
@@ -280,7 +297,9 @@ namespace Wisteria::UI
                                                   std::vector<wxString>{ m_sizeVariable }),
               MakeVariableList(parameters[3], m_groupVariable.empty() ?
                                                   std::vector<wxString>{} :
-                                                  std::vector<wxString>{ m_groupVariable }) });
+                                                  std::vector<wxString>{ m_groupVariable })
+                  .ExcludedVariables(GetIdVariables()),
+              MakeVariableList(parameters[4], GetDefaultLabelVariables(GetLabelVariable())) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
@@ -299,6 +318,9 @@ namespace Wisteria::UI
         const auto groupVars = dlg.GetSelectedVariables(3);
         m_groupVariable = groupVars.empty() ? wxString{} : groupVars.front();
 
+        const auto labelVars = dlg.GetSelectedVariables(4);
+        m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
+
         UpdateVariableLabels();
         ResetAxisOptions();
         }
@@ -310,6 +332,7 @@ namespace Wisteria::UI
         m_yVarLabel->SetLabel(m_yVariable);
         m_sizeVarLabel->SetLabel(m_sizeVariable);
         m_groupVarLabel->SetLabel(m_groupVariable);
+        m_labelVarLabel->SetLabel(m_labelVariable);
 
         GetSideBarBook()->GetCurrentPage()->Layout();
         }
@@ -366,6 +389,7 @@ namespace Wisteria::UI
             {
             m_groupVariable = series.front().GetGroupColumnName().value_or(wxString{});
             }
+        m_labelVariable = bubble->GetObservationLabelColumnName();
         UpdateVariableLabels();
 
         // bubble-specific options
@@ -406,6 +430,7 @@ namespace Wisteria::UI
             GetGroupVariable().empty() ? std::nullopt : std::optional<wxString>(GetGroupVariable());
         plot->SetData(GetSelectedDataset(), GetYVariable(), GetXVariable(), GetSizeVariable(),
                       groupCol);
+        plot->SetObservationLabelColumn(GetLabelVariable());
 
         ApplyAxisOverrides(*plot);
 
@@ -430,6 +455,9 @@ namespace Wisteria::UI
                     wxString{};
             WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"variables.group",
                                                GetGroupVariable(), oldGroupName);
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.label", GetLabelVariable(),
+                oldBubble != nullptr ? oldBubble->GetObservationLabelColumnName() : wxString{});
             }
         else
             {
@@ -440,6 +468,10 @@ namespace Wisteria::UI
             if (!GetGroupVariable().empty())
                 {
                 plot->SetPropertyTemplate(L"variables.group", GetGroupVariable());
+                }
+            if (!GetLabelVariable().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.label", GetLabelVariable());
                 }
             }
 

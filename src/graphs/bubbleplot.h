@@ -158,8 +158,10 @@ namespace Wisteria::Graphs
         /// @brief Draws the bubble points for a single series, sizing each marker by area
         ///     from the size column.
         /// @param series The series whose points to draw.
+        /// @param pointLabels The selection labels, one for each row in the dataset.
         /// @param dc The DC to measure against.
-        void DrawPoints(const Series& series, wxDC& dc) final;
+        void DrawPoints(const Series& series, const std::vector<wxString>& pointLabels,
+                        wxDC& dc) final;
 
       private:
         wxString m_sizeColumnName;

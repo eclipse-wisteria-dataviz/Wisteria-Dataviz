@@ -13,13 +13,9 @@
 // render object count. The assertions are invariance based; a separate
 // exact-value guard compares against a recorded baseline.
 
+#include "../../src/graphs/chernoffplot.h"
+#include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -27,9 +23,10 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/chernoffplot.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -84,9 +81,8 @@ namespace
                 {
                 values.push_back(static_cast<double>((obs * 7 + feat * 13) % 100));
                 }
-            dataset->AddRow(RowInfo()
-                                .Continuous(values)
-                                .Id(wxString::Format(L"face%d", static_cast<int>(obs))));
+            dataset->AddRow(RowInfo().Continuous(values).Id(
+                wxString::Format(L"face%d", static_cast<int>(obs))));
             }
 
         auto chart = std::make_shared<ChernoffFacesPlot>(canvas);
@@ -103,7 +99,7 @@ namespace
 
     [[nodiscard]]
     LayoutFingerprint LayOutAndCapture(Canvas* canvas,
-                                      const std::shared_ptr<ChernoffFacesPlot>& chart)
+                                       const std::shared_ptr<ChernoffFacesPlot>& chart)
         {
         LayOutOffscreen(canvas, chart);
 
@@ -203,32 +199,32 @@ TEST_CASE("ChernoffFacesPlot face labels", "[chernoffplot][render][label]")
 
     SECTION("falls back to the ID column")
         {
-        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(chart->GetObservationLabelColumnName().empty());
         CHECK(GetFaceLabels(canvas, chart) == studentLabels);
         }
     SECTION("uses the label column over the ID column")
         {
-        chart->SetLabelColumn(L"Nickname");
-        CHECK(chart->GetLabelColumnName() == L"Nickname");
+        chart->SetObservationLabelColumn(L"Nickname");
+        CHECK(chart->GetObservationLabelColumnName() == L"Nickname");
         CHECK(GetFaceLabels(canvas, chart) == nicknameLabels);
         }
     SECTION("ID column by name")
         {
-        chart->SetLabelColumn(L"student");
+        chart->SetObservationLabelColumn(L"student");
         CHECK(GetFaceLabels(canvas, chart) == studentLabels);
         }
     SECTION("empty name restores the ID column")
         {
-        chart->SetLabelColumn(L"Nickname");
-        chart->SetLabelColumn(wxString{});
-        CHECK(chart->GetLabelColumnName().empty());
+        chart->SetObservationLabelColumn(L"Nickname");
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(chart->GetObservationLabelColumnName().empty());
         CHECK(GetFaceLabels(canvas, chart) == studentLabels);
         }
     SECTION("SetData resets the label column")
         {
-        chart->SetLabelColumn(L"Nickname");
+        chart->SetObservationLabelColumn(L"Nickname");
         chart->SetData(MakeLabeledDataset(true), L"Score");
-        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(chart->GetObservationLabelColumnName().empty());
         CHECK(GetFaceLabels(canvas, chart) == studentLabels);
         }
     SECTION("no label or ID column")
@@ -238,9 +234,9 @@ TEST_CASE("ChernoffFacesPlot face labels", "[chernoffplot][render][label]")
         }
     SECTION("unknown column throws and keeps the labels")
         {
-        chart->SetLabelColumn(L"Nickname");
-        CHECK_THROWS_AS(chart->SetLabelColumn(L"Bogus"), std::runtime_error);
-        CHECK(chart->GetLabelColumnName() == L"Nickname");
+        chart->SetObservationLabelColumn(L"Nickname");
+        CHECK_THROWS_AS(chart->SetObservationLabelColumn(L"Bogus"), std::runtime_error);
+        CHECK(chart->GetObservationLabelColumnName() == L"Nickname");
         CHECK(GetFaceLabels(canvas, chart) == nicknameLabels);
         }
     }
@@ -285,7 +281,8 @@ TEST_CASE("ChernoffFacesPlot layout matches the recorded baseline", "[chernoffpl
         }
     }
 
-TEST_CASE("ChernoffFacesPlot emits render objects for every feature recipe", "[chernoffplot][render]")
+TEST_CASE("ChernoffFacesPlot emits render objects for every feature recipe",
+          "[chernoffplot][render]")
     {
     for (const auto& [name, spec] : AllSpecs())
         {
@@ -321,7 +318,7 @@ TEST_CASE("ChernoffFacesPlot characterization dump", "[chernoffplot][render][.du
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

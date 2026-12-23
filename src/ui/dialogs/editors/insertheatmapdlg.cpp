@@ -358,7 +358,7 @@ namespace Wisteria::UI
             GetGroupVariable().empty() ? std::nullopt : std::optional<wxString>(GetGroupVariable());
         plot->SetData(GetSelectedDataset(), GetContinuousVariable(), groupCol,
                       static_cast<size_t>(GetGroupColumnCount()));
-        plot->SetLabelColumn(GetLabelVariable());
+        plot->SetObservationLabelColumn(GetLabelVariable());
         ApplyAxisOverrides(*plot);
 
         plot->ShowGroupHeaders(GetShowGroupHeaders());
@@ -380,7 +380,7 @@ namespace Wisteria::UI
                                                GetGroupVariable(), oldGroupName);
             WisteriaView::CarryForwardProperty(
                 *oldGraph, *plot, L"variables.label", GetLabelVariable(),
-                oldHeatMap != nullptr ? oldHeatMap->GetLabelColumnName() : wxString{});
+                oldHeatMap != nullptr ? oldHeatMap->GetObservationLabelColumnName() : wxString{});
             }
         else
             {

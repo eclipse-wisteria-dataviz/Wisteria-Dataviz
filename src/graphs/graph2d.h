@@ -855,6 +855,24 @@ namespace Wisteria::Graphs
             return m_data;
             }
 
+        /** @brief Sets the column to read the observations' labels from.
+            @param labelColumnName The categorical or ID column with the labels.\n
+                If empty, then the dataset's ID column (if it has one) is used.
+            @note Call this after `SetData()`, as that will reset the labels to the ID column.\n
+                This has no effect on graphs that don't label their observations.
+            @throws std::runtime_error If the column can't be found by name,
+                throws an exception.\n
+                The exception's @c what() message is UTF-8 encoded, so pass it to
+                @c wxString::FromUTF8() when formatting it for an error message.*/
+        void SetObservationLabelColumn(const wxString& labelColumnName);
+
+        /// @returns The observation label column name, or empty if using the dataset's ID column.
+        [[nodiscard]]
+        const wxString& GetObservationLabelColumnName() const noexcept
+            {
+            return m_observationLabelColumnName;
+            }
+
         /// @private
         [[nodiscard]]
         const Wisteria::GraphItems::Axis& GetBottomXAxis() const noexcept
@@ -1007,16 +1025,11 @@ namespace Wisteria::Graphs
             }
 
         /** @brief Gets the label for each row in the dataset.
-            @param labelColumnName The categorical or ID column to read the labels from.\n
-                If empty, then the ID column is used.
             @returns The labels, one for each row.\n
                 A label will be empty if missing data or if there is no ID column to use.
-            @throws std::runtime_error If the column is not found,
-                throws an exception.\n
-                The exception's @c what() message is UTF-8 encoded, so pass it to
-                @c wxString::FromUTF8() when formatting it for an error message.*/
+            @sa SetObservationLabelColumn().*/
         [[nodiscard]]
-        std::vector<wxString> GetObservationLabels(const wxString& labelColumnName) const;
+        std::vector<wxString> GetObservationLabels() const;
 
         /** @returns The date column by name. If not found, throws.
             @param dateColumnName The date column's name.
@@ -1204,6 +1217,7 @@ namespace Wisteria::Graphs
         void SetDataset(const std::shared_ptr<const Data::Dataset>& data) noexcept
             {
             m_data = data;
+            m_observationLabelColumnName.clear();
             }
 
         /// @brief Additional info to show when selecting a plot in debug mode.
@@ -1327,6 +1341,7 @@ namespace Wisteria::Graphs
         void AdjustPlotArea(wxDC& dc);
 
         std::shared_ptr<const Data::Dataset> m_data{ nullptr };
+        wxString m_observationLabelColumnName;
 
         wxRect m_rect;
         wxRect m_plotRect;

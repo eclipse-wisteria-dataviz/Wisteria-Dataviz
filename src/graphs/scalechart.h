@@ -30,6 +30,7 @@ namespace Wisteria::Graphs
          This plot accepts a Data::Dataset where one continuous column contains the value(s).
          The ID column's labels will be associated with each point,
          so it is recommended to fill this column with meaningful names.
+         (Call SetObservationLabelColumn() to use a different column.)
 
          A categorical column can also optionally be used as a grouping variable.
 
@@ -42,7 +43,7 @@ namespace Wisteria::Graphs
 
         @par Missing Data:
          - Values that are missing data will not be plotted.
-         - Blank IDs will apply blank selection labels to their respective points.
+         - Blank IDs (or labels) will apply blank selection labels to their respective points.
          - Blank group labels will be lumped into a "[NO GROUP]" category.
 
          @par Example:

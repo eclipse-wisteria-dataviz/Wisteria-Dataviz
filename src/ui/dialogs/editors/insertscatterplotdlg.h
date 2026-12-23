@@ -27,7 +27,7 @@ namespace Wisteria::UI
         @details Extends InsertGraphDlg with an "Options" page containing:
             - A dataset selector (from the project's datasets).
             - A "Variables..." button that opens a VariableSelectDlg
-              for selecting X, Y, and an optional grouping column.
+              for selecting X, Y, and optional grouping and label columns.
             - Labels showing the current variable selections.
             - Checkboxes for regression lines and confidence bands.
             - Legend placement.*/
@@ -76,6 +76,13 @@ namespace Wisteria::UI
         const wxString& GetGroupVariable() const noexcept
             {
             return m_groupVariable;
+            }
+
+        /// @returns The label variable name, or empty to use the dataset's ID column.
+        [[nodiscard]]
+        const wxString& GetLabelVariable() const noexcept
+            {
+            return m_labelVariable;
             }
 
         /// @returns Whether to show regression lines.
@@ -134,6 +141,7 @@ namespace Wisteria::UI
         wxStaticText* m_xVarLabel{ nullptr };
         wxStaticText* m_yVarLabel{ nullptr };
         wxStaticText* m_groupVarLabel{ nullptr };
+        wxStaticText* m_labelVarLabel{ nullptr };
         wxSpinCtrlDouble* m_confidenceLevelSpin{ nullptr };
 
         // DDX data members
@@ -144,6 +152,7 @@ namespace Wisteria::UI
         wxString m_xVariable;
         wxString m_yVariable;
         wxString m_groupVariable;
+        wxString m_labelVariable;
         };
     } // namespace Wisteria::UI
 

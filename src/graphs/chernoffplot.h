@@ -45,7 +45,7 @@ namespace Wisteria::Graphs
         @par %Data:
             This plot accepts a Data::Dataset where multiple continuous columns
             control the facial features. An optional ID column (or the column
-            specified with SetLabelColumn()) provides labels beneath each face.
+            specified with SetObservationLabelColumn()) provides labels beneath each face.
             All continuous values are internally normalized to a [0,1] range.
 
         @par Observation Limits:
@@ -155,23 +155,6 @@ namespace Wisteria::Graphs
                      const std::optional<wxString>& hairStyleColumn = std::nullopt,
                      const std::optional<wxString>& hairAdditionColumn = std::nullopt);
 
-        /** @brief Sets the column to pull the labels beneath the faces from.
-            @param labelColumnName The categorical or ID column with the labels.\n
-                If empty, then the dataset's ID column (if it has one) is used.
-            @note Call this after SetData(), as that will reset the labels to the ID column.
-            @throws std::runtime_error If the column can't be found by name,
-                throws an exception.\n
-                The exception's @c what() message is UTF-8 encoded, so pass it to
-                @c wxString::FromUTF8() when formatting it for an error message.*/
-        void SetLabelColumn(const wxString& labelColumnName);
-
-        /// @returns The label column name, or empty if using the dataset's ID column.
-        [[nodiscard]]
-        const wxString& GetLabelColumnName() const noexcept
-            {
-            return m_labelColumnName;
-            }
-
         /// @name Appearance Functions
         /// @brief Functions relating to the visual appearance of the faces.
         /// @{
@@ -218,8 +201,8 @@ namespace Wisteria::Graphs
             }
 
         /// @returns Whether labels are shown beneath each face.
-        /// @note This has no effect if there isn't a label column (refer to SetLabelColumn())
-        ///     or an ID column in the dataset.
+        /// @note This has no effect if there isn't a label column
+        ///     (refer to SetObservationLabelColumn()) or an ID column in the dataset.
         [[nodiscard]]
         bool IsShowingLabels() const noexcept
             {
@@ -228,8 +211,8 @@ namespace Wisteria::Graphs
 
         /// @brief Sets whether to show labels beneath each face.
         /// @param show @c true to show labels.
-        /// @note This has no effect if there isn't a label column (refer to SetLabelColumn())
-        ///     or an ID column in the dataset.
+        /// @note This has no effect if there isn't a label column
+        ///     (refer to SetObservationLabelColumn()) or an ID column in the dataset.
         void ShowLabels(const bool show) noexcept { m_showLabels = show; }
 
         /// @returns The outline color for facial features.
@@ -584,7 +567,6 @@ namespace Wisteria::Graphs
             /// @brief Whether @c m_hairAccessory should be rendered. Set to @c true
             ///     only when a hair-addition column is mapped for this face.
             bool m_hasHairAccessory{ false };
-            wxString m_label;
             bool m_allDataMissing{ false };
             };
 
@@ -858,8 +840,6 @@ namespace Wisteria::Graphs
         Gender m_gender{ Gender::Female };
         HairStyleFemale m_hairStyleFemale{ HairStyleFemale::Bob };
         HairStyleMale m_hairStyleMale{ HairStyleMale::CombOver };
-
-        wxString m_labelColumnName;
 
         // column names for legend
         wxString m_faceWidthColumnName;

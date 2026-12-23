@@ -126,6 +126,18 @@ namespace Wisteria::UI
                    .m_values = {},
                    .m_multiple = false,
                    .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Label"),
+                   .m_types = { Data::Dataset::ColumnImportType::String,
+                                Data::Dataset::ColumnImportType::Discrete,
+                                Data::Dataset::ColumnImportType::DichotomousString,
+                                Data::Dataset::ColumnImportType::DichotomousDiscrete },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description = _(L"The text shown when a point is selected. The dataset's ID "
+                                      "column (if it has one) is used if this is not assigned."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
                    .m_group = wxString{} } };
         }
 
@@ -139,14 +151,14 @@ namespace Wisteria::UI
                             "grades or proficiency levels, so each score can be read against "
                             "them.");
         guide.m_requirements =
-            _(L"One row per score, with an ID to label the point and, optionally, the group that "
-              "it belongs to.");
+            _(L"One row per score, optionally with the group that it belongs to and a label for "
+              "its point.");
         guide.m_shape = DataGuideShape::Long;
         guide.m_parameters = GetParameters();
 
         DataGuideExample scores;
         scores.m_title = _(L"Example: weekly test scores for two students");
-        scores.m_columns = { { _(L"Week"), wxString{} },
+        scores.m_columns = { { _(L"Week"), _(L"Label") },
                              { _(L"Score"), _(L"Score") },
                              { _(L"Name"), _(L"Grouping") } };
         scores.m_rows = { { _(L"week 1"), L"52", _(L"Anna") },
@@ -156,15 +168,12 @@ namespace Wisteria::UI
 
         guide.m_missingData = {
             _(L"Score: a missing value is not plotted."),
-            _(L"ID: a blank ID gives its point a blank label."),
-            _(L"Grouping: a blank group is placed into a \"[NO GROUP]\" category.")
+            _(L"Grouping: a blank group is placed into a \"[NO GROUP]\" category."),
+            _(L"Label: a missing value gives its point a blank label.")
         };
-        guide.m_notes = {
-            _(L"The ID column of the dataset provides the label for each point, so fill it with "
-              "meaningful names."),
-            _(L"The scales themselves (such as the grade ranges) are defined on the Scales "
-              L"page.")
-        };
+        guide.m_notes = { _(
+            L"The scales themselves (such as the grade ranges) are defined on the Scales "
+            L"page.") };
         return guide;
         }
 
@@ -211,6 +220,13 @@ namespace Wisteria::UI
         m_groupVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
         m_groupVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
         varGrid->Add(m_groupVarLabel, wxSizerFlags{}.CenterVertical());
+
+        auto* labelLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, _(L"Label:"));
+        labelLabel->SetFont(labelLabel->GetFont().Bold());
+        varGrid->Add(labelLabel, wxSizerFlags{}.CenterVertical());
+        m_labelVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
+        m_labelVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
+        varGrid->Add(m_labelVarLabel, wxSizerFlags{}.CenterVertical());
 
         varsBox->Add(varGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
@@ -624,31 +640,31 @@ namespace Wisteria::UI
         {
         m_scoreVariable.clear();
         m_groupVariable.clear();
+        m_labelVariable.clear();
         UpdateVariableLabels();
         }
 
     //-------------------------------------------
     void InsertScaleChartDlg::OnSelectVariables()
         {
-        const auto dataset = GetSelectedDataset();
-        if (dataset == nullptr)
+        if (GetSelectedDataset() == nullptr)
             {
             wxMessageBox(_(L"Please select a dataset first."), _(L"No Dataset"),
                          wxOK | wxICON_INFORMATION, this);
             return;
             }
 
-        const auto columnInfo = GetNonIdColumnInfo();
-
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(
-            this, columnInfo,
+            this, GetLabelColumnInfo(),
             { MakeVariableList(parameters[0], m_scoreVariable.empty() ?
                                                   std::vector<wxString>{} :
                                                   std::vector<wxString>{ m_scoreVariable }),
               MakeVariableList(parameters[1], m_groupVariable.empty() ?
                                                   std::vector<wxString>{} :
-                                                  std::vector<wxString>{ m_groupVariable }) });
+                                                  std::vector<wxString>{ m_groupVariable })
+                  .ExcludedVariables(GetIdVariables()),
+              MakeVariableList(parameters[2], GetDefaultLabelVariables(GetLabelVariable())) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
@@ -661,6 +677,9 @@ namespace Wisteria::UI
         const auto groupVars = dlg.GetSelectedVariables(1);
         m_groupVariable = groupVars.empty() ? wxString{} : groupVars.front();
 
+        const auto labelVars = dlg.GetSelectedVariables(2);
+        m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
+
         UpdateVariableLabels();
         }
 
@@ -669,6 +688,7 @@ namespace Wisteria::UI
         {
         m_scoreVarLabel->SetLabel(m_scoreVariable);
         m_groupVarLabel->SetLabel(m_groupVariable);
+        m_labelVarLabel->SetLabel(m_labelVariable);
 
         GetSideBarBook()->GetCurrentPage()->Layout();
         }
@@ -759,6 +779,7 @@ namespace Wisteria::UI
         // load column names from the graph
         m_scoreVariable = scaleChart->GetScoresColumnName();
         m_groupVariable = scaleChart->GetGroupColumnName().value_or(wxString{});
+        m_labelVariable = scaleChart->GetObservationLabelColumnName();
         UpdateVariableLabels();
 
         // main scale values
@@ -858,6 +879,7 @@ namespace Wisteria::UI
         const std::optional<wxString> groupCol =
             GetGroupVariable().empty() ? std::nullopt : std::optional<wxString>(GetGroupVariable());
         plot->SetData(GetSelectedDataset(), GetScoreVariable(), groupCol);
+        plot->SetObservationLabelColumn(GetLabelVariable());
 
         if (oldGraph != nullptr)
             {
@@ -874,6 +896,10 @@ namespace Wisteria::UI
                                           wxString{};
             WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"variables.group",
                                                GetGroupVariable(), oldGroupName);
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.label", GetLabelVariable(),
+                oldScaleChart != nullptr ? oldScaleChart->GetObservationLabelColumnName() :
+                                           wxString{});
             }
         else
             {
@@ -882,6 +908,10 @@ namespace Wisteria::UI
             if (!GetGroupVariable().empty())
                 {
                 plot->SetPropertyTemplate(L"variables.group", GetGroupVariable());
+                }
+            if (!GetLabelVariable().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.label", GetLabelVariable());
                 }
             }
 

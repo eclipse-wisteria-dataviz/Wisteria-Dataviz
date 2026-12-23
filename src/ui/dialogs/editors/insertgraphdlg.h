@@ -549,13 +549,14 @@ namespace Wisteria::UI
         Data::Dataset::ColumnPreviewInfo GetNonIdColumnInfo() const;
 
         /// @returns The selected dataset's ID column name, or empty if it doesn't have one.\n
+        ///     This includes an ID column that doesn't have any values.\n
         ///     Pass this to VariableListInfo::ExcludedVariables() for lists that can't use an ID.
         [[nodiscard]]
         std::vector<wxString> GetIdVariables() const;
 
         /// @returns The variable to preselect for a label list in the variable selection dialog.\n
-        ///     This is the selected dataset's ID column (if it has one) if @p labelVariable
-        ///     is empty.
+        ///     This is the selected dataset's ID column (if it has one with values) if
+        ///     @p labelVariable is empty.
         /// @param labelVariable The current label variable.
         [[nodiscard]]
         std::vector<wxString> GetDefaultLabelVariables(const wxString& labelVariable) const;

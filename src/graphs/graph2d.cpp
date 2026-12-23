@@ -71,7 +71,25 @@ namespace Wisteria::Graphs
         }
 
     //----------------------------------------------------------------
-    std::vector<wxString> Graph2D::GetObservationLabels(const wxString& labelColumnName) const
+    void Graph2D::SetObservationLabelColumn(const wxString& labelColumnName)
+        {
+        if (GetDataset() == nullptr)
+            {
+            return;
+            }
+
+        if (!labelColumnName.empty() &&
+            GetDataset()->GetIdColumn().GetName().CmpNoCase(labelColumnName) != 0)
+            {
+            // throws if not found
+            [[maybe_unused]]
+            const auto labelColumn = GetCategoricalColumn(labelColumnName);
+            }
+        m_observationLabelColumnName = labelColumnName;
+        }
+
+    //----------------------------------------------------------------
+    std::vector<wxString> Graph2D::GetObservationLabels() const
         {
         if (GetDataset() == nullptr)
             {
@@ -80,7 +98,8 @@ namespace Wisteria::Graphs
 
         std::vector<wxString> labels(GetDataset()->GetRowCount());
         const auto& idColumn = GetDataset()->GetIdColumn();
-        if (labelColumnName.empty() || idColumn.GetName().CmpNoCase(labelColumnName) == 0)
+        if (m_observationLabelColumnName.empty() ||
+            idColumn.GetName().CmpNoCase(m_observationLabelColumnName) == 0)
             {
             const auto idCount = std::min(labels.size(), idColumn.GetRowCount());
             for (size_t i = 0; i < idCount; ++i)
@@ -90,7 +109,7 @@ namespace Wisteria::Graphs
             }
         else
             {
-            const auto labelColumn = GetCategoricalColumn(labelColumnName);
+            const auto labelColumn = GetCategoricalColumn(m_observationLabelColumnName);
             for (size_t i = 0; i < labels.size(); ++i)
                 {
                 if (!labelColumn->IsMissingData(i))

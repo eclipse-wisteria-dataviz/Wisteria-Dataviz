@@ -18,6 +18,7 @@
 - Added undo/redo support
 - Pivoting longer now supports categorical columns
 - Choropleth now supports median
+- Added **Label** variable to various graphs so that labels are no longer limited to the ID column
 - Added page background styles:
   - Dot matrix printout
   - Graph paper

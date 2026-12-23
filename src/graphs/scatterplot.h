@@ -368,8 +368,10 @@ namespace Wisteria::Graphs
             @details The base implementation draws fixed-radius markers; derived classes
                 (e.g., BubblePlot) override this to vary point sizing.
             @param series The series whose points to draw.
+            @param pointLabels The selection labels, one for each row in the dataset.
             @param dc The DC to measure against.*/
-        virtual void DrawPoints(const Series& series, wxDC& dc);
+        virtual void DrawPoints(const Series& series, const std::vector<wxString>& pointLabels,
+                                wxDC& dc);
 
       private:
         void SetAutoAccessibilityAttributes() override;
