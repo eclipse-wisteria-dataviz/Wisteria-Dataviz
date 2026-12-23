@@ -67,6 +67,57 @@ namespace Wisteria::UI
         }
 
     //-------------------------------------------
+    Data::Dataset::ColumnPreviewInfo InsertGraphDlg::GetLabelColumnInfo() const
+        {
+        const auto dataset = GetSelectedDataset();
+        if (dataset == nullptr)
+            {
+            return {};
+            }
+
+        // prefer the stored column preview info (preserves original file order)
+        Data::Dataset::ColumnPreviewInfo columnInfo;
+        const auto& importOpts = GetReportBuilder()->GetDatasetImportOptions();
+        if (const auto foundPos = importOpts.find(GetSelectedDatasetName());
+            foundPos != importOpts.cend())
+            {
+            columnInfo = foundPos->second.m_columnPreviewInfo;
+            }
+        if (columnInfo.empty())
+            {
+            return dataset->BuildColumnPreviewInfo(true);
+            }
+
+        // the preview has the type deduced from the file (e.g., numeric for a student number),
+        // but an ID is always imported as text
+        for (auto& column : columnInfo)
+            {
+            if (column.m_name.CmpNoCase(dataset->GetIdColumn().GetName()) == 0)
+                {
+                column.m_type = Data::Dataset::ColumnImportType::String;
+                }
+            }
+        return columnInfo;
+        }
+
+    //-------------------------------------------
+    std::vector<wxString>
+    InsertGraphDlg::GetDefaultLabelVariables(const wxString& labelVariable) const
+        {
+        if (!labelVariable.empty())
+            {
+            return { labelVariable };
+            }
+        const auto dataset = GetSelectedDataset();
+        if (dataset != nullptr && !dataset->GetIdColumn().GetName().empty() &&
+            dataset->HasValidIdData())
+            {
+            return { dataset->GetIdColumn().GetName() };
+            }
+        return {};
+        }
+
+    //-------------------------------------------
     void InsertGraphDlg::FinalizeControls()
         {
         InsertItemDlg::FinalizeControls();

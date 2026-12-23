@@ -538,6 +538,18 @@ namespace Wisteria::UI
         MakeVariableList(const DataGuideParameter& param,
                          const std::vector<wxString>& defaultVariables);
 
+        /// @returns The selected dataset's columns for the variable selection dialog, where the
+        ///     ID column is included as a categorical (so that it can be used as a label).
+        [[nodiscard]]
+        Data::Dataset::ColumnPreviewInfo GetLabelColumnInfo() const;
+
+        /// @returns The variable to preselect for a label list in the variable selection dialog.\n
+        ///     This is the selected dataset's ID column (if it has one) if @p labelVariable
+        ///     is empty.
+        /// @param labelVariable The current label variable.
+        [[nodiscard]]
+        std::vector<wxString> GetDefaultLabelVariables(const wxString& labelVariable) const;
+
         /// @brief ID for the Data Guide sidebar section.
         constexpr static wxWindowID ID_DATA_GUIDE_SECTION{ wxID_HIGHEST + 104 };
 
