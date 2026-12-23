@@ -122,6 +122,7 @@ images/project-settings.svg
 images/question-mark.svg
 images/racetrack.svg
 images/realtime.svg
+images/recode.svg
 images/redo.svg
 images/reload.svg
 images/report.svg

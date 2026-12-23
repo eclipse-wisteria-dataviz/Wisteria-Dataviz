@@ -287,6 +287,14 @@
           name="Pivot dataset longer"
           description="Gather columns into rows"
           phrases="Pivot longer;Stack data;Gather columns"/>
+    <item id="ID_RECODE_COLUMN" icon="images/recode.svg"
+          name="Recode column"
+          description="Change or combine a column's values"
+          phrases="Recode;Recode values;Combine categories;Collapse categories;Rename labels;Change labels;Replace values;Recode into different variables;Recode into same variables"/>
+    <item id="ID_EDIT_RECODES" icon="images/edit.svg"
+          name="Edit recodes"
+          description="Edit or remove the project's recodes"
+          phrases="Edit recode;Remove recode;Delete recode;Change recode;Undo a recode"/>
     <!-- analyses -->
     <item id="ID_DESCRIPTIVE_STATISTICS" icon="images/descriptives.svg"
           name="Calculate descriptive statistics"

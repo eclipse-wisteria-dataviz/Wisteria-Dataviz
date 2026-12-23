@@ -15,6 +15,7 @@
 #include "../../base/colorbrewer.h"
 #include "../../data/dataset.h"
 #include "../../math/statistics.h"
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -59,6 +60,7 @@ namespace Wisteria::UI
             }
 
         /// @brief Constructor that preserves original column order.
+        /// @details Columns that aren't in @c columnInfo are shown last.
         /// @param dataset The dataset to display.
         /// @param columnInfo The column preview info from the original data file.
         DatasetGridTable(std::shared_ptr<Data::Dataset> dataset,
@@ -401,6 +403,25 @@ namespace Wisteria::UI
                                  col.m_name);
                     }
                 }
+
+            // add columns that weren't in the original file (e.g., recoded columns)
+            const auto addUnlisted =
+                [this](const DatasetGridColumnType columnType, const size_t columnCount)
+            {
+                for (size_t i = 0; i < columnCount; ++i)
+                    {
+                    if (std::ranges::none_of(
+                            m_columnOrder, [columnType, i](const auto& mapping)
+                            { return mapping.m_type == columnType && mapping.m_index == i; }))
+                        {
+                        m_columnOrder.emplace_back(columnType, i);
+                        }
+                    }
+            };
+            addUnlisted(DatasetGridColumnType::Id, m_hasId ? size_t{ 1 } : size_t{ 0 });
+            addUnlisted(DatasetGridColumnType::Categorical, m_catCount);
+            addUnlisted(DatasetGridColumnType::Date, m_dateCount);
+            addUnlisted(DatasetGridColumnType::Continuous, m_contCount);
             }
 
         /// @brief Returns the formatted value for a continuous column.

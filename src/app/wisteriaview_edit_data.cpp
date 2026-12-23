@@ -45,6 +45,8 @@
 #include "../ui/dialogs/editors/joindlg.h"
 #include "../ui/dialogs/editors/pivotlongerdlg.h"
 #include "../ui/dialogs/editors/pivotwiderrdlg.h"
+#include "../ui/dialogs/editors/recodedlg.h"
+#include "../ui/dialogs/editors/recodelistdlg.h"
 #include "../ui/dialogs/editors/subsetdlg.h"
 #include "../ui/dialogs/pdfexportdlg.h"
 #include "../ui/dialogs/projectsettingsdlg.h"
@@ -1187,6 +1189,116 @@ void WisteriaView::OnJoinDataset([[maybe_unused]] wxCommandEvent& event)
     m_splitter->SetSashPosition(minWidth);
 
     GetDocument()->Modify(true);
+    }
+
+//-------------------------------------------
+void WisteriaView::OnRecodeColumn(wxCommandEvent& event)
+    {
+    if (m_reportBuilder.GetDatasets().empty())
+        {
+        wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
+                     wxOK | wxICON_INFORMATION, m_frame);
+        return;
+        }
+
+    Wisteria::UI::RecodeDlg dlg(&m_reportBuilder,
+                                IsDatasetSelected() ? m_sideBar->GetSelectedLabel() : wxString{},
+                                m_frame);
+    SetDialogHelpTopic(dlg, L"online/dialogs/transformations.html");
+    const auto action = dlg.ShowModal();
+    if (action == wxID_EDIT)
+        {
+        OnEditRecodes(event);
+        return;
+        }
+    if (action != wxID_OK)
+        {
+        return;
+        }
+
+    const UndoScope undo{ this, _(L"Recode Column") };
+    m_reportBuilder.GetDatasetTransformOptions()[dlg.GetSelectedDatasetName()]
+        .m_mutateCategoricalColumns.push_back(dlg.GetMutation());
+
+    // the recode is applied when the dataset is reloaded, which also updates
+    // everything using it
+    ReloadProject();
+    }
+
+//-------------------------------------------
+void WisteriaView::OnEditRecodes([[maybe_unused]] wxCommandEvent& event)
+    {
+    const UndoScope undo{ this, _(L"Edit Recodes") };
+
+    Wisteria::UI::RecodeListDlg listDlg(
+        &m_reportBuilder, IsDatasetSelected() ? m_sideBar->GetSelectedLabel() : wxString{},
+        m_frame);
+    if (!listDlg.HasRecodes())
+        {
+        wxMessageBox(_(L"The project does not have any recodes."), _(L"No Recodes"),
+                     wxOK | wxICON_INFORMATION, m_frame);
+        return;
+        }
+    SetDialogHelpTopic(listDlg, L"online/dialogs/transformations.html");
+    const auto action = listDlg.ShowModal();
+    if (action != wxID_EDIT && action != wxID_DELETE)
+        {
+        return;
+        }
+
+    const auto datasetName = listDlg.GetSelectedDatasetName();
+    const auto recodeIndex = listDlg.GetSelectedRecodeIndex();
+    auto& recodes =
+        m_reportBuilder.GetDatasetTransformOptions()[datasetName].m_mutateCategoricalColumns;
+    if (recodeIndex >= recodes.size())
+        {
+        return;
+        }
+
+    if (action == wxID_EDIT)
+        {
+        Wisteria::UI::RecodeDlg dlg(&m_reportBuilder, datasetName, recodes[recodeIndex], m_frame);
+        SetDialogHelpTopic(dlg, L"online/dialogs/transformations.html");
+        if (dlg.ShowModal() != wxID_OK)
+            {
+            return;
+            }
+        recodes[recodeIndex] = dlg.GetMutation();
+        }
+    else
+        {
+        const wxString sourceColumn = recodes[recodeIndex].m_sourceColumn;
+        const wxString targetColumn = recodes[recodeIndex].m_targetColumn;
+        const auto recodeIter = std::next(recodes.begin(), static_cast<ptrdiff_t>(recodeIndex));
+
+        wxString confirmMsg{ _(L"Are you sure you want to remove this recode?") };
+        // removing the recode will also remove the column that it added
+        if (sourceColumn.CmpNoCase(targetColumn) != 0)
+            {
+            if (std::any_of(std::next(recodeIter), recodes.end(),
+                            [&targetColumn](const auto& recode)
+                            { return recode.m_sourceColumn.CmpNoCase(targetColumn) == 0; }))
+                {
+                wxMessageBox(wxString::Format(_(L"The column \"%s\" is used by another recode. "
+                                                "Please remove that recode first."),
+                                              targetColumn),
+                             _(L"Unable to Remove"), wxOK | wxICON_WARNING, m_frame);
+                return;
+                }
+            confirmMsg += wxString::Format(
+                _(L"\n\nThe column \"%s\" will also be removed. Any graphs, analyses, or datasets "
+                  "using it will no longer load."),
+                targetColumn);
+            }
+        if (wxMessageBox(confirmMsg, _(L"Remove Recode"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION,
+                         m_frame) != wxYES)
+            {
+            return;
+            }
+        recodes.erase(recodeIter);
+        }
+
+    ReloadProject();
     }
 
 //-------------------------------------------

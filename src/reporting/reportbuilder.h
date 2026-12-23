@@ -289,6 +289,9 @@ namespace Wisteria
             std::vector<std::pair<wxString, wxString>> m_replacements;
             /// whether to keep values that don't match any patterns.
             bool m_keepUnmatched{ false };
+            /// The source column's labels and their counts from before the mutation.
+            /// This is filled in when loading and isn't saved.
+            std::vector<std::pair<wxString, size_t>> m_sourceValues;
             };
 
         /// @brief A regular expression recode specification.

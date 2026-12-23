@@ -854,6 +854,20 @@ namespace Wisteria::UI
             cloner.SetSourceData(dataset);
             m_previewDataset = cloner.CloneTopN(Settings::PREVIEW_MAX_ROWS);
 
+            // only show columns that are in the file (e.g., not recoded columns)
+            if (!m_columnInfo.empty())
+                {
+                const auto isNotInFile = [this](const auto& column)
+                {
+                    return std::ranges::none_of(
+                        m_columnInfo, [&column](const auto& col)
+                        { return col.m_name.CmpNoCase(column.GetName()) == 0; });
+                };
+                std::erase_if(m_previewDataset->GetCategoricalColumns(), isNotInFile);
+                std::erase_if(m_previewDataset->GetDateColumns(), isNotInFile);
+                std::erase_if(m_previewDataset->GetContinuousColumns(), isNotInFile);
+                }
+
             // add placeholder columns for any excluded columns that are not in the dataset
             // (the final dataset excludes them, but the preview should show them grayed out)
             for (const auto& col : m_columnInfo)

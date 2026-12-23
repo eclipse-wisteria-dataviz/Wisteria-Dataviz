@@ -86,3 +86,61 @@ TEST_CASE("ReportBuilder loads mutate-categorical-columns", "[reportbuilder][mut
               std::vector<wxString>{ L"New", L"Sophomore", L"Junior" });
         }
     }
+
+TEST_CASE("ReportBuilder records the values from before a mutation", "[reportbuilder][mutate]")
+    {
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-mutate-source-test.csv" };
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"Name,Class\nIsabelle,Freshman\nEmma,Sophomore\nLuna,Freshman\n");
+        }
+
+    // the second recode edits the result of the first one
+    const wxString config{ LR"({
+  "name": "Mutate test",
+  "datasets": [
+    {
+      "name": "Students",
+      "path": "wisteria-mutate-source-test.csv",
+      "categorical-columns": [ { "name": "Name" }, { "name": "Class" } ],
+      "mutate-categorical-columns": [
+        {
+          "source-column": "Class",
+          "target-column": "Class",
+          "replacements": [ { "pattern": "^Freshman$", "replacement": "New" } ]
+        },
+        {
+          "source-column": "Class",
+          "target-column": "Class",
+          "replacements": [ { "pattern": "^New$", "replacement": "First Year" } ]
+        }
+      ]
+    }
+  ],
+  "pages": []
+})" };
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfiguration(
+        config, tempDir + L"wisteria-mutate-source-test.json", wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    CHECK(pages.empty());
+
+    const auto options = builder.GetDatasetTransformOptions().find(L"Students");
+    REQUIRE(options != builder.GetDatasetTransformOptions().cend());
+    const auto& mutations = options->second.m_mutateCategoricalColumns;
+    REQUIRE(mutations.size() == 2);
+
+    REQUIRE(mutations[0].m_sourceValues.size() == 2);
+    CHECK(mutations[0].m_sourceValues[0].first == L"Freshman");
+    CHECK(mutations[0].m_sourceValues[0].second == 2);
+    CHECK(mutations[0].m_sourceValues[1].first == L"Sophomore");
+    CHECK(mutations[0].m_sourceValues[1].second == 1);
+
+    REQUIRE(mutations[1].m_sourceValues.size() == 2);
+    CHECK(mutations[1].m_sourceValues[0].first == L"New");
+    CHECK(mutations[1].m_sourceValues[0].second == 2);
+    CHECK(mutations[1].m_sourceValues[1].first == L"Sophomore");
+    }

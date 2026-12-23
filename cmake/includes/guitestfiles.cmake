@@ -20,6 +20,7 @@ SET(TEST_SRC_FILES
     crosstabulationtests.cpp
     curriculummaptests.cpp
     danielsonbryan2plotrendertests.cpp
+    datasetgridtabletests.cpp
     datatests.cpp
     descriptivestatisticstests.cpp
     fileutiltests.cpp
@@ -54,6 +55,7 @@ SET(TEST_SRC_FILES
     polygontests.cpp
     proconroadmaprendertests.cpp
     racetrackchartrendertests.cpp
+    recodedlgtests.cpp
     reportbuilderdetachedgraphtests.cpp
     reportbuilderformulatests.cpp
     reportbuildermutatetests.cpp

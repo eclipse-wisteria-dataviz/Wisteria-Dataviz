@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Recode: a column's values combined into new values in another column -->
+  <g>
+    <rect x="16" y="32" width="80" height="192" fill="#D9E6F6" />
+    <rect x="16" y="32" width="80" height="32" fill="#3F72B8" />
+    <line x1="16" y1="104" x2="96" y2="104" stroke="#93A9C7" stroke-width="3" />
+    <line x1="16" y1="144" x2="96" y2="144" stroke="#93A9C7" stroke-width="3" />
+    <line x1="16" y1="184" x2="96" y2="184" stroke="#93A9C7" stroke-width="3" />
+    <rect x="16" y="32" width="80" height="192" fill="none" stroke="#4F5F75" stroke-width="4" />
+  </g>
+  <g fill="none" stroke="#6B7C93" stroke-width="8" stroke-linecap="round">
+    <path d="M 104 84 L 138 100" />
+    <path d="M 104 124 L 138 108" />
+    <path d="M 104 164 L 138 180" />
+    <path d="M 104 204 L 138 188" />
+  </g>
+  <polygon points="138,90 138,118 154,104" fill="#6B7C93" />
+  <polygon points="138,170 138,198 154,184" fill="#6B7C93" />
+  <g>
+    <rect x="160" y="32" width="80" height="192" fill="#FBDF6B" />
+    <rect x="160" y="32" width="80" height="32" fill="#3F72B8" />
+    <line x1="160" y1="144" x2="240" y2="144" stroke="#93A9C7" stroke-width="3" />
+    <rect x="160" y="32" width="80" height="192" fill="none" stroke="#4F5F75" stroke-width="4" />
+  </g>
+</svg>

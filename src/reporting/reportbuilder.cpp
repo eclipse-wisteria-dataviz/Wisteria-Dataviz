@@ -2376,6 +2376,12 @@ namespace Wisteria
                     reMap.emplace_back(std::make_unique<wxRegEx>(pattern), repl);
                     }
 
+                if (const auto srcColumn = dataset->GetCategoricalColumn(mutateOpt.m_sourceColumn);
+                    srcColumn != dataset->GetCategoricalColumns().cend())
+                    {
+                    mutateOpt.m_sourceValues = srcColumn->GetLabelCounts();
+                    }
+
                 dataset->MutateCategoricalColumn(mutateOpt.m_sourceColumn, mutateOpt.m_targetColumn,
                                                  reMap, mutateOpt.m_keepUnmatched);
                 transformOpts.m_mutateCategoricalColumns.push_back(std::move(mutateOpt));

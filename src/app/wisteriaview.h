@@ -292,6 +292,8 @@ class WisteriaView final : public wxView
     void OnPivotLonger(wxCommandEvent& event);
     void OnSubsetDataset(wxCommandEvent& event);
     void OnJoinDataset(wxCommandEvent& event);
+    void OnRecodeColumn(wxCommandEvent& event);
+    void OnEditRecodes(wxCommandEvent& event);
     void OnDescriptiveStatistics(wxCommandEvent& event);
     void OnFrequencies(wxCommandEvent& event);
     void OnCrossTabulation(wxCommandEvent& event);

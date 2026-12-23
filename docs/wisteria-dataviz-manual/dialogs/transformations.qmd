@@ -14,11 +14,15 @@ These transformations are available from `r menu(c("Data", "Transformations"))`:
 - `r keys("Join")`: Joins two datasets.
 - `r keys("Pivot Wider")`: Pivots a dataset wider (i.e., unstacks it).
 - `r keys("Pivot Longer")`: Pivots a dataset longer (i.e., stacks it).
+- `r keys("Recode")`: Changes or combines the values of a categorical column.
+  Existing recodes can also be edited or removed from this dialog.
 
-The original dataset is not changed.
+Except for `r keys("Recode")`, the original dataset is not changed.
 Instead, the result is added to the project as a new dataset, which can then be used by analyses.
+`r keys("Recode")` changes a dataset that is already in the project.
+(The dataset's file is never changed.)
 
-Each of these dialogs includes the following:
+The dialogs which create a new dataset include the following:
 
 **Output name**: Enter the name of the new dataset.
 A name is suggested for you, but it must be unique within the project.
@@ -195,3 +199,57 @@ It should contain capture groups, where each group will become the value of a ne
 Leave this blank to use the full names of the pivoted columns as the labels.
 
 For example, if the columns to pivot are *math_2023* and *reading_2024*, then a pattern of `(.*)_(.*)` with **Names to** set to *subject, year* would create a *subject* column and a *year* column.
+
+\newpage
+
+## Recode Column {#sec-recode-dlg}
+
+This dialog changes the values of a categorical column.
+This is useful for combining categories or correcting labels.
+For example, *Freshman* and *Sophomore* can both be recoded as *Lower Division*.
+
+**Dataset**: Select the dataset to edit.
+
+**Column**: Select the categorical column to recode.
+
+**Values**: Lists each value in the column and how many times it appears.
+Edit a value in the **New Value** column to change it.
+Enter the same new value for multiple rows to combine them.
+Clear a new value to set it to missing data.
+If the column has missing data, then it is also listed and can be given a value.
+
+:::: {.optionssection data-latex=""}
+::: {.optionssectiontitle data-latex=""}
+Recode Into
+:::
+
+**New column**: Select this option to add the recoded values as a new column.
+The original column is not changed.
+
+**Same column**: Select this option to replace the column's values.
+Graphs and analyses using this column will show the new values.
+Subsets which filter by the old values are not updated, and the project may not fully load if those values no longer exist.
+Columns created from the old values by pivoting the dataset wider will also be renamed.
+::::
+
+**New column name**: Enter the name of the new column.
+A name is suggested for you, but it must be unique within the dataset.
+
+**Keep values that aren't listed**: Check this option to copy any values that are later added to the dataset's file into the new column.
+Uncheck it to set them to missing data.
+When recoding into the same column, these values are always kept.
+
+The recode is saved with the project and is applied each time the dataset is loaded.
+
+### Editing Recodes {-}
+
+To change or remove a recode, click the **Edit Recodes...** button on the **Recode Column** dialog.
+Then, select the recode from the list and click one of the following:
+
+- **Edit...**: Opens the recode so that its new values can be changed.
+  Its columns cannot be changed.
+- **Remove**: Removes the recode.
+  If it added a new column, then that column is also removed, and anything using it will no longer load.
+
+A dataset's recodes are applied in the order that they are listed.
+If you edit a recode, review any later recodes and subsets which use its values.
