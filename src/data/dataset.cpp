@@ -9,6 +9,7 @@
 #include "dataset.h"
 #include "../math/statistics.h"
 #include <format>
+#include <functional>
 #include <string_view>
 #include <wx/numformatter.h>
 
@@ -583,6 +584,97 @@ namespace Wisteria::Data
             return true;
             }
         return false;
+        }
+
+    //----------------------------------------------
+    std::vector<std::pair<wxString, wxString>> Dataset::GetColumnRenamesFromDictionary(
+        const Dataset& dictionary, const wxString& codeColumn, const wxString& titleColumn,
+        const std::vector<wxString>& skipColumns, const std::vector<wxString>& reservedNames) const
+        {
+        // reads a value from the dictionary's ID column or a categorical column
+        const auto getColumnReader =
+            [&dictionary](const wxString& colName) -> std::function<wxString(size_t)>
+        {
+            if (!colName.empty() && dictionary.GetIdColumn().GetName().CmpNoCase(colName) == 0)
+                {
+                return [&dictionary](const size_t row)
+                { return dictionary.GetIdColumn().GetValue(row); };
+                }
+            const auto catCol = dictionary.GetCategoricalColumn(colName);
+            if (catCol != dictionary.GetCategoricalColumns().cend())
+                {
+                return [catCol](const size_t row) { return catCol->GetValueAsLabel(row); };
+                }
+            throw std::runtime_error(
+                wxString::Format(_(L"'%s': dictionary column not found."), colName).ToUTF8());
+        };
+        const auto readCode = getColumnReader(codeColumn);
+        const auto readTitle = getColumnReader(titleColumn);
+
+        std::map<wxString, wxString, wxStringLessNoCase> titles;
+        for (size_t row = 0; row < dictionary.GetRowCount(); ++row)
+            {
+            const wxString code{ readCode(row).Strip(wxString::both) };
+            if (!code.empty())
+                {
+                // the first entry for a code is used
+                titles.try_emplace(code, readTitle(row).Strip(wxString::both));
+                }
+            }
+
+        // the column names as they will be when each rename is applied
+        std::vector<wxString> currentNames;
+        if (!GetIdColumn().GetName().empty())
+            {
+            currentNames.push_back(GetIdColumn().GetName());
+            }
+        for (const auto& colName : GetCategoricalColumnNames())
+            {
+            currentNames.push_back(colName);
+            }
+        for (const auto& colName : GetContinuousColumnNames())
+            {
+            currentNames.push_back(colName);
+            }
+        for (const auto& colName : GetDateColumnNames())
+            {
+            currentNames.push_back(colName);
+            }
+
+        const auto isNameTaken =
+            [&currentNames, &reservedNames](const wxString& name, const size_t skipIndex)
+        {
+            for (size_t i = 0; i < currentNames.size(); ++i)
+                {
+                if (i != skipIndex && currentNames[i].CmpNoCase(name) == 0)
+                    {
+                    return true;
+                    }
+                }
+            return std::ranges::any_of(reservedNames, [&name](const auto& reservedName)
+                                       { return reservedName.CmpNoCase(name) == 0; });
+        };
+
+        std::vector<std::pair<wxString, wxString>> renames;
+        for (size_t i = 0; i < currentNames.size(); ++i)
+            {
+            const auto title = titles.find(currentNames[i]);
+            if (title == titles.cend() || title->second.empty() ||
+                title->second == currentNames[i] ||
+                std::ranges::any_of(skipColumns, [&currentNames, i](const auto& skipColumn)
+                                    { return skipColumn.CmpNoCase(currentNames[i]) == 0; }))
+                {
+                continue;
+                }
+            wxString newName{ title->second };
+            for (size_t suffix = 2; isNameTaken(newName, i); ++suffix)
+                {
+                newName = wxString::Format(L"%s (%zu)", title->second, suffix);
+                }
+            renames.emplace_back(currentNames[i], newName);
+            currentNames[i] = newName;
+            }
+        return renames;
         }
 
     //----------------------------------------------

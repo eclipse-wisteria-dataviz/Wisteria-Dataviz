@@ -26,6 +26,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <utility>
 #include <variant>
 #include <vector>
 #include <wx/arrstr.h>
@@ -1743,6 +1744,28 @@ namespace Wisteria::Data
             @throws std::runtime_error If column not found or regex pattern is invalid, throws an
            exception.*/
         void RenameColumnRE(const wxString& colNamePattern, const wxString& newColNamePattern);
+
+        /** @brief Builds column renames from a data dictionary.
+            @details Codes are matched to column names regardless of case. Codes and titles
+                are trimmed, and the first entry for a code is used. Columns not in the
+                dictionary (or with an empty or unchanged title) are not renamed.
+                Titles that are already in use are made unique.
+            @param dictionary The dataset that maps column names to titles.
+            @param codeColumn The dictionary's column (ID or categorical) of column names.
+            @param titleColumn The dictionary's column (ID or categorical) of new names.
+            @param skipColumns Columns that keep their names (normally empty).
+            @param reservedNames Names, other than the dataset's columns, that new names
+                cannot use (normally empty).
+            @returns The old and new names, which can be passed to RenameColumn() in order.
+            @throws std::runtime_error If either dictionary column is not found.\n
+                The exception's @c what() message is UTF-8 encoded,
+                so pass it to @c wxString::FromUTF8() when formatting it for an error message.*/
+        [[nodiscard]]
+        std::vector<std::pair<wxString, wxString>>
+        GetColumnRenamesFromDictionary(const Dataset& dictionary, const wxString& codeColumn,
+                                       const wxString& titleColumn,
+                                       const std::vector<wxString>& skipColumns,
+                                       const std::vector<wxString>& reservedNames) const;
 
         /// @brief Select (i.e., keep) all columns whose names match the
         ///     regular expression @p colNamePattern.

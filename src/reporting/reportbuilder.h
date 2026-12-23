@@ -157,12 +157,12 @@ namespace Wisteria
         struct PendingErrorMessage
             {
             /// @brief The message box title.
-            wxString m_title;
+            wxString m_title{};
             /// @brief The message box body text.
-            wxString m_message;
+            wxString m_message{};
             /// @brief The WarningManager ID of a warning that the user can suppress.
             ///     Empty for an error.
-            wxString m_warningId;
+            wxString m_warningId{};
             };
 
         /// @brief The WarningManager ID for analysis warnings shown when a project opens.

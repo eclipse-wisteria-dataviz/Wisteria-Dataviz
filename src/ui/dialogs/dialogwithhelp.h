@@ -68,6 +68,13 @@ namespace Wisteria::UI
             m_helpTopic = topicPath;
             }
 
+        /// @returns The folder/base URL where the help topics are stored.
+        [[nodiscard]]
+        const wxString& GetHelpProjectDirectory() const noexcept
+            {
+            return m_helpProjectFolder;
+            }
+
         /** @brief Fixes a wxBitmap from a wxBitmapBundle for use in wxStaticBitmap.
 
             @details On non-Windows platforms, wxStaticBitmap interprets power-of-2 bitmap sizes

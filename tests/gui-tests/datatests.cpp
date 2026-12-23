@@ -12,8 +12,8 @@ TEST_CASE("Data range", "[data]")
     {
     Data::Dataset ds;
 
-    ds.AddRow(Data::RowInfo().Continuous({ 5, 6 }).Id(L"label1"));
-    ds.AddRow(Data::RowInfo().Continuous({ 5, 6 }).Id(L"label2"));
+    ds.AddRow(Data::RowInfo{}.Continuous({ 5, 6 }).Id(L"label1"));
+    ds.AddRow(Data::RowInfo{}.Continuous({ 5, 6 }).Id(L"label2"));
     CHECK(ds.GetIdColumn().GetValue(0) == L"label1");
     CHECK(ds.GetIdColumn().GetValue(1) == L"label2");
     }
@@ -25,11 +25,11 @@ TEST_CASE("GetContinuousMedian", "[data]")
     ds.AddCategoricalColumn(L"group");
 
     // Insert rows with both continuous and categorical data
-    ds.AddRow(RowInfo().Continuous({ 10 }).Categoricals({ 0 }).Id(L"id1"));
-    ds.AddRow(RowInfo().Continuous({ 20 }).Categoricals({ 0 }).Id(L"id2"));
-    ds.AddRow(RowInfo().Continuous({ 30 }).Categoricals({ 1 }).Id(L"id3"));
-    ds.AddRow(RowInfo().Continuous({ 40 }).Categoricals({ 1 }).Id(L"id4"));
-    ds.AddRow(RowInfo().Continuous({ 50 }).Categoricals({ 1 }).Id(L"id5"));
+    ds.AddRow(RowInfo{}.Continuous({ 10 }).Categoricals({ 0 }).Id(L"id1"));
+    ds.AddRow(RowInfo{}.Continuous({ 20 }).Categoricals({ 0 }).Id(L"id2"));
+    ds.AddRow(RowInfo{}.Continuous({ 30 }).Categoricals({ 1 }).Id(L"id3"));
+    ds.AddRow(RowInfo{}.Continuous({ 40 }).Categoricals({ 1 }).Id(L"id4"));
+    ds.AddRow(RowInfo{}.Continuous({ 50 }).Categoricals({ 1 }).Id(L"id5"));
 
     SECTION("Median of odd number of items")
         {
@@ -38,14 +38,14 @@ TEST_CASE("GetContinuousMedian", "[data]")
 
     SECTION("Median of even number of items")
         {
-        ds.AddRow(RowInfo().Continuous({ 60 }).Categoricals({ 1 }).Id(L"id6"));
+        ds.AddRow(RowInfo{}.Continuous({ 60 }).Categoricals({ 1 }).Id(L"id6"));
         CHECK_THAT(ds.GetContinuousMedian(L"score"),
                    Catch::Matchers::WithinAbs((30.0 + 40.0) / 2.0, 0.00001));
         }
 
     SECTION("Median when some values are NaN")
         {
-        ds.AddRow(RowInfo()
+        ds.AddRow(RowInfo{}
                       .Continuous({ std::numeric_limits<double>::quiet_NaN() })
                       .Categoricals({ 0 })
                       .Id(L"id7"));
@@ -77,11 +77,11 @@ TEST_CASE("GetContinuousMinMax", "[data]")
     Dataset ds;
     ds.AddContinuousColumn(L"score");
 
-    ds.AddRow(RowInfo().Continuous({ 10 }).Id(L"id1"));
-    ds.AddRow(RowInfo().Continuous({ 20 }).Id(L"id2"));
-    ds.AddRow(RowInfo().Continuous({ 30 }).Id(L"id3"));
-    ds.AddRow(RowInfo().Continuous({ 40 }).Id(L"id4"));
-    ds.AddRow(RowInfo().Continuous({ 50 }).Id(L"id5"));
+    ds.AddRow(RowInfo{}.Continuous({ 10 }).Id(L"id1"));
+    ds.AddRow(RowInfo{}.Continuous({ 20 }).Id(L"id2"));
+    ds.AddRow(RowInfo{}.Continuous({ 30 }).Id(L"id3"));
+    ds.AddRow(RowInfo{}.Continuous({ 40 }).Id(L"id4"));
+    ds.AddRow(RowInfo{}.Continuous({ 50 }).Id(L"id5"));
 
     SECTION("Basic min/max")
         {
@@ -93,7 +93,7 @@ TEST_CASE("GetContinuousMinMax", "[data]")
 
     SECTION("Min/max ignoring NaN")
         {
-        ds.AddRow(RowInfo().Continuous({ std::numeric_limits<double>::quiet_NaN() }).Id(L"id6"));
+        ds.AddRow(RowInfo{}.Continuous({ std::numeric_limits<double>::quiet_NaN() }).Id(L"id6"));
 
         auto [minVal, maxVal] = ds.GetContinuousMinMax(L"score");
 
@@ -107,13 +107,13 @@ TEST_CASE("GetContinuousMinMax", "[data]")
         ds2.AddContinuousColumn(L"score");
         ds2.AddCategoricalColumn(L"group");
 
-        ds2.AddRow(RowInfo().Continuous({ 10 }).Categoricals({ 0 }).Id(L"id1"));
-        ds2.AddRow(RowInfo().Continuous({ 20 }).Categoricals({ 0 }).Id(L"id2"));
-        ds2.AddRow(RowInfo().Continuous({ 30 }).Categoricals({ 1 }).Id(L"id3"));
-        ds2.AddRow(RowInfo().Continuous({ 40 }).Categoricals({ 1 }).Id(L"id4"));
-        ds2.AddRow(RowInfo().Continuous({ 50 }).Categoricals({ 1 }).Id(L"id5"));
-        ds2.AddRow(RowInfo().Continuous({ 15 }).Categoricals({ 0 }).Id(L"id6"));
-        ds2.AddRow(RowInfo().Continuous({ 45 }).Categoricals({ 1 }).Id(L"id7"));
+        ds2.AddRow(RowInfo{}.Continuous({ 10 }).Categoricals({ 0 }).Id(L"id1"));
+        ds2.AddRow(RowInfo{}.Continuous({ 20 }).Categoricals({ 0 }).Id(L"id2"));
+        ds2.AddRow(RowInfo{}.Continuous({ 30 }).Categoricals({ 1 }).Id(L"id3"));
+        ds2.AddRow(RowInfo{}.Continuous({ 40 }).Categoricals({ 1 }).Id(L"id4"));
+        ds2.AddRow(RowInfo{}.Continuous({ 50 }).Categoricals({ 1 }).Id(L"id5"));
+        ds2.AddRow(RowInfo{}.Continuous({ 15 }).Categoricals({ 0 }).Id(L"id6"));
+        ds2.AddRow(RowInfo{}.Continuous({ 45 }).Categoricals({ 1 }).Id(L"id7"));
 
         auto [gMinA, gMaxA] = ds2.GetContinuousMinMax(L"score", L"group", 0);
         CHECK_THAT(gMinA, Catch::Matchers::WithinAbs(10.0, 0.00001));
@@ -140,11 +140,11 @@ TEST_CASE("GetContinuousTotal", "[data]")
     Dataset ds;
     ds.AddContinuousColumn(L"score");
 
-    ds.AddRow(RowInfo().Continuous({ 10 }).Id(L"id1"));
-    ds.AddRow(RowInfo().Continuous({ 20 }).Id(L"id2"));
-    ds.AddRow(RowInfo().Continuous({ 30 }).Id(L"id3"));
-    ds.AddRow(RowInfo().Continuous({ 40 }).Id(L"id4"));
-    ds.AddRow(RowInfo().Continuous({ 50 }).Id(L"id5"));
+    ds.AddRow(RowInfo{}.Continuous({ 10 }).Id(L"id1"));
+    ds.AddRow(RowInfo{}.Continuous({ 20 }).Id(L"id2"));
+    ds.AddRow(RowInfo{}.Continuous({ 30 }).Id(L"id3"));
+    ds.AddRow(RowInfo{}.Continuous({ 40 }).Id(L"id4"));
+    ds.AddRow(RowInfo{}.Continuous({ 50 }).Id(L"id5"));
 
     SECTION("Total of continuous column")
         {
@@ -154,7 +154,7 @@ TEST_CASE("GetContinuousTotal", "[data]")
 
     SECTION("Total ignoring NaN")
         {
-        ds.AddRow(RowInfo().Continuous({ std::numeric_limits<double>::quiet_NaN() }).Id(L"id6"));
+        ds.AddRow(RowInfo{}.Continuous({ std::numeric_limits<double>::quiet_NaN() }).Id(L"id6"));
 
         double total = ds.GetContinuousTotal(L"score");
         CHECK_THAT(total, Catch::Matchers::WithinAbs(150.0, 0.00001));
@@ -166,13 +166,13 @@ TEST_CASE("GetContinuousTotal", "[data]")
         ds2.AddContinuousColumn(L"score");
         ds2.AddCategoricalColumn(L"group");
 
-        ds2.AddRow(RowInfo().Continuous({ 10 }).Categoricals({ 0 }).Id(L"id1"));
-        ds2.AddRow(RowInfo().Continuous({ 20 }).Categoricals({ 0 }).Id(L"id2"));
-        ds2.AddRow(RowInfo().Continuous({ 30 }).Categoricals({ 1 }).Id(L"id3"));
-        ds2.AddRow(RowInfo().Continuous({ 40 }).Categoricals({ 1 }).Id(L"id4"));
-        ds2.AddRow(RowInfo().Continuous({ 50 }).Categoricals({ 1 }).Id(L"id5"));
-        ds2.AddRow(RowInfo().Continuous({ 15 }).Categoricals({ 0 }).Id(L"id6"));
-        ds2.AddRow(RowInfo().Continuous({ 45 }).Categoricals({ 1 }).Id(L"id7"));
+        ds2.AddRow(RowInfo{}.Continuous({ 10 }).Categoricals({ 0 }).Id(L"id1"));
+        ds2.AddRow(RowInfo{}.Continuous({ 20 }).Categoricals({ 0 }).Id(L"id2"));
+        ds2.AddRow(RowInfo{}.Continuous({ 30 }).Categoricals({ 1 }).Id(L"id3"));
+        ds2.AddRow(RowInfo{}.Continuous({ 40 }).Categoricals({ 1 }).Id(L"id4"));
+        ds2.AddRow(RowInfo{}.Continuous({ 50 }).Categoricals({ 1 }).Id(L"id5"));
+        ds2.AddRow(RowInfo{}.Continuous({ 15 }).Categoricals({ 0 }).Id(L"id6"));
+        ds2.AddRow(RowInfo{}.Continuous({ 45 }).Categoricals({ 1 }).Id(L"id7"));
 
         double totalA = ds2.GetContinuousTotal(L"score", L"group", 0);
         double totalB = ds2.GetContinuousTotal(L"score", L"group", 1);
@@ -279,9 +279,9 @@ TEST_CASE("AddCategoricalColumn fills with MISSING_DATA_CODE", "[data][md]")
     {
     Dataset ds;
     ds.AddContinuousColumn(L"score");
-    ds.AddRow(RowInfo().Continuous({ 1 }).Id(L"r1"));
-    ds.AddRow(RowInfo().Continuous({ 2 }).Id(L"r2"));
-    ds.AddRow(RowInfo().Continuous({ 3 }).Id(L"r3"));
+    ds.AddRow(RowInfo{}.Continuous({ 1 }).Id(L"r1"));
+    ds.AddRow(RowInfo{}.Continuous({ 2 }).Id(L"r2"));
+    ds.AddRow(RowInfo{}.Continuous({ 3 }).Id(L"r3"));
 
     SECTION("No string table — new column backfilled with MD")
         {
@@ -337,9 +337,9 @@ TEST_CASE("Zero is a valid categorical group ID", "[data][md]")
     ds.AddCategoricalColumn(L"grp", st);
 
     // insert rows using group ID 0 — should be treated as real data, not MD
-    ds.AddRow(RowInfo().Continuous({ 10 }).Categoricals({ 0 }).Id(L"r1"));
-    ds.AddRow(RowInfo().Continuous({ 20 }).Categoricals({ 0 }).Id(L"r2"));
-    ds.AddRow(RowInfo().Continuous({ 30 }).Categoricals({ 1 }).Id(L"r3"));
+    ds.AddRow(RowInfo{}.Continuous({ 10 }).Categoricals({ 0 }).Id(L"r1"));
+    ds.AddRow(RowInfo{}.Continuous({ 20 }).Categoricals({ 0 }).Id(L"r2"));
+    ds.AddRow(RowInfo{}.Continuous({ 30 }).Categoricals({ 1 }).Id(L"r3"));
 
     const auto col = ds.GetCategoricalColumn(L"grp");
     REQUIRE(col != ds.GetCategoricalColumns().cend());
@@ -365,8 +365,8 @@ TEST_CASE("FillWithMissingData uses MISSING_DATA_CODE", "[data][md]")
     Dataset ds;
     ColumnWithStringTable::StringTableType st{ { 0, L"A" }, { 1, L"B" } };
     ds.AddCategoricalColumn(L"cat", st);
-    ds.AddRow(RowInfo().Categoricals({ 0 }).Id(L"r1"));
-    ds.AddRow(RowInfo().Categoricals({ 1 }).Id(L"r2"));
+    ds.AddRow(RowInfo{}.Categoricals({ 0 }).Id(L"r1"));
+    ds.AddRow(RowInfo{}.Categoricals({ 1 }).Id(L"r2"));
 
     auto col = ds.GetCategoricalColumn(L"cat");
     REQUIRE(col != ds.GetCategoricalColumns().end());
@@ -485,10 +485,10 @@ TEST_CASE("Categorical column with 0 and 1 data values", "[data][md]")
     ds.AddCategoricalColumn(L"flag", st);
     ds.AddContinuousColumn(L"amount");
 
-    ds.AddRow(RowInfo().Categoricals({ 0 }).Continuous({ 100 }).Id(L"r1"));
-    ds.AddRow(RowInfo().Categoricals({ 1 }).Continuous({ 200 }).Id(L"r2"));
-    ds.AddRow(RowInfo().Categoricals({ 0 }).Continuous({ 150 }).Id(L"r3"));
-    ds.AddRow(RowInfo().Categoricals({ 1 }).Continuous({ 250 }).Id(L"r4"));
+    ds.AddRow(RowInfo{}.Categoricals({ 0 }).Continuous({ 100 }).Id(L"r1"));
+    ds.AddRow(RowInfo{}.Categoricals({ 1 }).Continuous({ 200 }).Id(L"r2"));
+    ds.AddRow(RowInfo{}.Categoricals({ 0 }).Continuous({ 150 }).Id(L"r3"));
+    ds.AddRow(RowInfo{}.Categoricals({ 1 }).Continuous({ 250 }).Id(L"r4"));
 
     const auto col = ds.GetCategoricalColumn(L"flag");
     REQUIRE(col != ds.GetCategoricalColumns().cend());
@@ -516,16 +516,16 @@ TEST_CASE("ContainsMissingData with MISSING_DATA_CODE", "[data][md]")
 
     SECTION("No missing data rows")
         {
-        ds.AddRow(RowInfo().Categoricals({ 0 }).Id(L"r1"));
-        ds.AddRow(RowInfo().Categoricals({ 1 }).Id(L"r2"));
+        ds.AddRow(RowInfo{}.Categoricals({ 0 }).Id(L"r1"));
+        ds.AddRow(RowInfo{}.Categoricals({ 1 }).Id(L"r2"));
         const auto col = ds.GetCategoricalColumn(L"cat");
         CHECK_FALSE(col->ContainsMissingData());
         }
 
     SECTION("Has missing data rows")
         {
-        ds.AddRow(RowInfo().Categoricals({ 0 }).Id(L"r1"));
-        ds.AddRow(RowInfo().Categoricals({ ColumnWithStringTable::MISSING_DATA_CODE }).Id(L"r2"));
+        ds.AddRow(RowInfo{}.Categoricals({ 0 }).Id(L"r1"));
+        ds.AddRow(RowInfo{}.Categoricals({ ColumnWithStringTable::MISSING_DATA_CODE }).Id(L"r2"));
         const auto col = ds.GetCategoricalColumn(L"cat");
         CHECK(col->ContainsMissingData());
         CHECK_FALSE(col->IsMissingData(0));
@@ -544,10 +544,10 @@ TEST_CASE("String table with ID 0 as real data alongside MD", "[data][md]")
                                                  wxString{} } };
     ds.AddCategoricalColumn(L"cat", st);
 
-    ds.AddRow(RowInfo().Categoricals({ 0 }).Id(L"r1"));
-    ds.AddRow(RowInfo().Categoricals({ 1 }).Id(L"r2"));
-    ds.AddRow(RowInfo().Categoricals({ 2 }).Id(L"r3"));
-    ds.AddRow(RowInfo().Categoricals({ ColumnWithStringTable::MISSING_DATA_CODE }).Id(L"r4"));
+    ds.AddRow(RowInfo{}.Categoricals({ 0 }).Id(L"r1"));
+    ds.AddRow(RowInfo{}.Categoricals({ 1 }).Id(L"r2"));
+    ds.AddRow(RowInfo{}.Categoricals({ 2 }).Id(L"r3"));
+    ds.AddRow(RowInfo{}.Categoricals({ ColumnWithStringTable::MISSING_DATA_CODE }).Id(L"r4"));
 
     const auto col = ds.GetCategoricalColumn(L"cat");
     REQUIRE(col != ds.GetCategoricalColumns().cend());
@@ -577,7 +577,7 @@ TEST_CASE("DeduceImportType", "[data][columninfo]")
         ds.AddCategoricalColumn(L"cat", stringTable);
         for (const auto& value : values)
             {
-            ds.AddRow(RowInfo().Categoricals({ value }));
+            ds.AddRow(RowInfo{}.Categoricals({ value }));
             }
         return ds.GetCategoricalColumn(L"cat")->DeduceImportType();
     };
@@ -644,9 +644,9 @@ TEST_CASE("BuildColumnPreviewInfo", "[data][columninfo]")
     ds.AddDateColumn(L"Enrolled");
 
     const wxDateTime enrolled{ 1, wxDateTime::Sep, 2025 };
-    ds.AddRow(RowInfo().Id(L"Emma").Continuous({ 88 }).Categoricals({ 0, 1 }).Dates({ enrolled }));
-    ds.AddRow(RowInfo().Id(L"Luna").Continuous({ 92 }).Categoricals({ 1, 0 }).Dates({ enrolled }));
-    ds.AddRow(RowInfo().Id(L"Salem").Continuous({ 75 }).Categoricals({ 2, 1 }).Dates({ enrolled }));
+    ds.AddRow(RowInfo{}.Id(L"Emma").Continuous({ 88 }).Categoricals({ 0, 1 }).Dates({ enrolled }));
+    ds.AddRow(RowInfo{}.Id(L"Luna").Continuous({ 92 }).Categoricals({ 1, 0 }).Dates({ enrolled }));
+    ds.AddRow(RowInfo{}.Id(L"Salem").Continuous({ 75 }).Categoricals({ 2, 1 }).Dates({ enrolled }));
 
     const auto checkColumn =
         [](const Dataset::ColumnPreview& col, const wxString& name, const ColumnImportType type)
@@ -682,7 +682,7 @@ TEST_CASE("BuildColumnPreviewInfo", "[data][columninfo]")
         Dataset noIds;
         noIds.GetIdColumn().SetName(L"Student");
         noIds.AddContinuousColumn(L"Score");
-        noIds.AddRow(RowInfo().Continuous({ 88 }));
+        noIds.AddRow(RowInfo{}.Continuous({ 88 }));
         const auto info = noIds.BuildColumnPreviewInfo(true);
         REQUIRE(info.size() == 1);
         checkColumn(info[0], L"Score", ColumnImportType::Numeric);
@@ -778,7 +778,7 @@ TEST_CASE("MutateCategoricalColumn", "[data][mutate]")
     for (const GroupIdType classId : { GroupIdType{ 0 }, GroupIdType{ 1 }, GroupIdType{ 2 },
                                        GroupIdType{ 3 }, ColumnWithStringTable::MISSING_DATA_CODE })
         {
-        ds.AddRow(RowInfo().Categoricals({ classId }));
+        ds.AddRow(RowInfo{}.Categoricals({ classId }));
         }
 
     const auto makeRule = [](const wxString& pattern, const wxString& replacement)
@@ -995,7 +995,7 @@ TEST_CASE("Collapse categories", "[data][collapse]")
         ColumnWithStringTable::StringTableType{
             { 0, L"Freshman" }, { 1, L"Sophomore" }, { 2, L"Junior" }, { MD_CODE, wxString{} } });
     const auto addRow = [&ds](const GroupIdType classId)
-    { ds.AddRow(RowInfo().Categoricals({ classId })); };
+    { ds.AddRow(RowInfo{}.Categoricals({ classId })); };
     for (const GroupIdType classId :
          { GroupIdType{ 0 }, GroupIdType{ 0 }, GroupIdType{ 1 }, GroupIdType{ 2 } })
         {
@@ -1052,6 +1052,174 @@ TEST_CASE("Collapse categories", "[data][collapse]")
         CHECK(getLabel(3) == L"Other");
         CHECK(getLabel(4) == wxString{});
         CHECK(ds.GetCategoricalColumn(L"Class")->GetValue(4) == MD_CODE);
+        }
+    }
+
+TEST_CASE("Column renames from dictionary", "[data][rename]")
+    {
+    Dataset data;
+    data.GetIdColumn().SetName(L"UNITID");
+    data.AddCategoricalColumn(L"XF2A01");
+    for (const auto* colName : { L"F2A01", L"F2A19", L"F2A02", L"F2A03" })
+        {
+        data.AddContinuousColumn(colName);
+        }
+    data.AddRow(RowInfo{}.Id(L"100654").Categoricals({ 0 }).Continuous({ 1, 2, 3, 4 }));
+
+    // the dictionary, with the codes as its ID column and the titles as a categorical column
+    Dataset dictionary;
+    dictionary.GetIdColumn().SetName(L"varName");
+    dictionary.AddCategoricalColumn(L"varTitle");
+    ColumnWithStringTable::StringTableType titles;
+    const auto addEntry = [&dictionary, &titles](const wxString& code, const wxString& title)
+    {
+        GroupIdType titleId{ 0 };
+        const auto existing = std::ranges::find_if(titles, [&title](const auto& entry)
+                                                   { return entry.second == title; });
+        if (existing != titles.cend())
+            {
+            titleId = existing->first;
+            }
+        else
+            {
+            titleId = static_cast<GroupIdType>(titles.size());
+            titles.insert({ titleId, title });
+            }
+        dictionary.AddCategoricalColumn(L"varTitle", titles);
+        dictionary.AddRow(RowInfo{}.Id(code).Categoricals({ titleId }));
+    };
+
+    // returns the new name for a column, or an empty string if it isn't renamed
+    const auto findRename = [](const auto& renames, const wxString& colName)
+    {
+        const auto found = std::ranges::find_if(renames, [&colName](const auto& rename)
+                                                { return rename.first == colName; });
+        return (found != renames.cend()) ? found->second : wxString{};
+    };
+
+    SECTION("Codes are replaced with titles")
+        {
+        addEntry(L"UNITID", L"Unique identification number of the institution");
+        addEntry(L"F2A01", L"Long-term investments");
+        addEntry(L"F2A02", L"Total assets");
+        const auto renames =
+            data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"varTitle", {}, {});
+        CHECK(renames.size() == 3);
+        CHECK(findRename(renames, L"UNITID") == L"Unique identification number of the institution");
+        CHECK(findRename(renames, L"F2A01") == L"Long-term investments");
+        CHECK(findRename(renames, L"F2A02") == L"Total assets");
+        // columns not in the dictionary aren't renamed
+        CHECK(findRename(renames, L"XF2A01").empty());
+        CHECK(findRename(renames, L"F2A19").empty());
+        }
+
+    SECTION("Codes and titles are trimmed and codes are matched regardless of case")
+        {
+        addEntry(L" f2a19 ", L"Property, Plant, and Equipment, net of accumulated depreciation ");
+        const auto renames =
+            data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"varTitle", {}, {});
+        REQUIRE(renames.size() == 1);
+        CHECK(renames[0].first == L"F2A19");
+        CHECK(renames[0].second ==
+              L"Property, Plant, and Equipment, net of accumulated depreciation");
+        }
+
+    SECTION("Duplicate titles are made unique")
+        {
+        addEntry(L"F2A02", L"Total assets");
+        addEntry(L"F2A03", L"Total assets");
+        const auto renames =
+            data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"varTitle", {}, {});
+        REQUIRE(renames.size() == 2);
+        CHECK(renames[0].second != renames[1].second);
+        CHECK((findRename(renames, L"F2A02") == L"Total assets" ||
+               findRename(renames, L"F2A03") == L"Total assets"));
+        CHECK((findRename(renames, L"F2A02") == L"Total assets (2)" ||
+               findRename(renames, L"F2A03") == L"Total assets (2)"));
+        }
+
+    SECTION("Titles that match an existing column are made unique")
+        {
+        addEntry(L"F2A01", L"XF2A01");
+        const auto renames =
+            data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"varTitle", {}, {});
+        REQUIRE(renames.size() == 1);
+        CHECK(renames[0].second == L"XF2A01 (2)");
+        }
+
+    SECTION("Empty and unchanged titles are skipped")
+        {
+        addEntry(L"F2A01", wxString{});
+        addEntry(L"F2A02", L"F2A02");
+        CHECK(data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"varTitle", {}, {})
+                  .empty());
+        }
+
+    SECTION("The first entry for a code is used")
+        {
+        addEntry(L"F2A01", L"Long-term investments");
+        addEntry(L"F2A01", L"Investments");
+        const auto renames =
+            data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"varTitle", {}, {});
+        REQUIRE(renames.size() == 1);
+        CHECK(renames[0].second == L"Long-term investments");
+        }
+
+    SECTION("Renames can be applied in order")
+        {
+        addEntry(L"UNITID", L"Unique identification number of the institution");
+        addEntry(L"F2A02", L"Total assets");
+        addEntry(L"F2A03", L"Total assets");
+        addEntry(L"F2A19", L"Property, Plant, and Equipment");
+        for (const auto& [oldName, newName] :
+             data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"varTitle", {}, {}))
+            {
+            CHECK_NOTHROW(data.RenameColumn(oldName, newName));
+            }
+        CHECK(data.GetIdColumn().GetName() == L"Unique identification number of the institution");
+        CHECK(data.ContainsColumn(L"Total assets"));
+        CHECK(data.ContainsColumn(L"Total assets (2)"));
+        CHECK(data.ContainsColumn(L"Property, Plant, and Equipment"));
+        CHECK(data.ContainsColumn(L"F2A01"));
+        CHECK_FALSE(data.ContainsColumn(L"F2A02"));
+        }
+
+    SECTION("Skipped columns keep their names")
+        {
+        addEntry(L"F2A02", L"Total assets");
+        addEntry(L"F2A03", L"Total assets");
+        // takes the name of a skipped column
+        addEntry(L"F2A19", L"f2a02");
+        const auto renames = data.GetColumnRenamesFromDictionary(dictionary, L"varName",
+                                                                 L"varTitle", { L"f2a02" }, {});
+        REQUIRE(renames.size() == 2);
+        CHECK(findRename(renames, L"F2A02").empty());
+        // the skipped column's title doesn't count as taken
+        CHECK(findRename(renames, L"F2A03") == L"Total assets");
+        CHECK(findRename(renames, L"F2A19") == L"f2a02 (2)");
+        for (const auto& [oldName, newName] : renames)
+            {
+            CHECK_NOTHROW(data.RenameColumn(oldName, newName));
+            }
+        }
+
+    SECTION("Reserved names count as taken")
+        {
+        // e.g., a column in the file that wasn't imported
+        addEntry(L"F2A02", L"Total assets");
+        addEntry(L"F2A03", L"Total liabilities");
+        const auto renames = data.GetColumnRenamesFromDictionary(
+            dictionary, L"varName", L"varTitle", {}, { L"total ASSETS" });
+        REQUIRE(renames.size() == 2);
+        CHECK(findRename(renames, L"F2A02") == L"Total assets (2)");
+        CHECK(findRename(renames, L"F2A03") == L"Total liabilities");
+        }
+
+    SECTION("Missing dictionary columns throw")
+        {
+        addEntry(L"F2A01", L"Long-term investments");
+        CHECK_THROWS(data.GetColumnRenamesFromDictionary(dictionary, L"Code", L"varTitle", {}, {}));
+        CHECK_THROWS(data.GetColumnRenamesFromDictionary(dictionary, L"varName", L"Title", {}, {}));
         }
     }
 
