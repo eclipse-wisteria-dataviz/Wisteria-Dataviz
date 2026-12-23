@@ -225,6 +225,7 @@ namespace Wisteria::UI
             {
             ApplyExcludedColumnStyling();
             }
+        UpdateColumnTypeControls();
         m_previewGrid->ForceRefresh();
         }
 
@@ -1025,15 +1026,9 @@ namespace Wisteria::UI
     //----------------------------------------------
     void DatasetImportDlg::OnColumnHeaderClick(wxGridEvent& event)
         {
-        const int col = event.GetCol();
-        if (col < 0 || std::cmp_greater_equal(col, m_columnInfo.size()))
-            {
             event.Skip();
-            return;
-            }
-
-        m_previewGrid->SelectCol(col);
-        UpdateColumnTypeControls();
+        // defer so the grid's selection state is updated first
+        CallAfter([this]() { UpdateColumnTypeControls(); });
         }
 
     //----------------------------------------------
@@ -1055,36 +1050,44 @@ namespace Wisteria::UI
             return;
             }
 
-        const auto col = static_cast<size_t>(selectedCols[0]);
-        const auto& colInfo = m_columnInfo[col];
-
-        m_columnTypeChoice->Enable();
+        const auto getTypeIndex = [this](const int col)
+        {
+            const auto& colInfo = m_columnInfo[static_cast<size_t>(col)];
         if (colInfo.m_excluded)
             {
-            m_columnTypeChoice->SetSelection(4); // "Do not import"
+                return 4; // "Do not import"
             }
-        else
-            {
             switch (colInfo.m_type)
                 {
             case Data::Dataset::ColumnImportType::String:
                 [[fallthrough]];
             case Data::Dataset::ColumnImportType::DichotomousString:
-                m_columnTypeChoice->SetSelection(0);
-                break;
+                return 0;
             case Data::Dataset::ColumnImportType::Discrete:
                 [[fallthrough]];
             case Data::Dataset::ColumnImportType::DichotomousDiscrete:
-                m_columnTypeChoice->SetSelection(1);
-                break;
+                return 1;
             case Data::Dataset::ColumnImportType::Numeric:
-                m_columnTypeChoice->SetSelection(2);
-                break;
+                return 2;
             case Data::Dataset::ColumnImportType::Date:
-                m_columnTypeChoice->SetSelection(3);
+                return 3;
+                }
+            return wxNOT_FOUND;
+        };
+
+        // blank if the selected columns have different types
+        int typeIndex{ getTypeIndex(selectedCols[0]) };
+        for (const auto col : selectedCols)
+            {
+            if (std::cmp_less(col, m_columnInfo.size()) && getTypeIndex(col) != typeIndex)
+                {
+                typeIndex = wxNOT_FOUND;
                 break;
                 }
             }
+
+        m_columnTypeChoice->Enable();
+        m_columnTypeChoice->SetSelection(typeIndex);
         }
 
     //----------------------------------------------

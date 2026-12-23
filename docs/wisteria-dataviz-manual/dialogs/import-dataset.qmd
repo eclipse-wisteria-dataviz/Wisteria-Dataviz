@@ -58,6 +58,9 @@ Select **(None)** if the data does not have an ID column.
 **Column data type**: Select a column in the preview grid, then select its data type from this list.
 The program deduces each column's type when the file is read, but you can override it here.
 
+To change multiple columns at once, hold down `r keys("Ctrl")` (or `r keys("Shift")` for a range) while clicking them, then select a data type.
+The list is blank if the selected columns have different types.
+
 :::: {.optionssection data-latex=""}
 ::: {.optionssectiontitle data-latex=""}
 Data types
