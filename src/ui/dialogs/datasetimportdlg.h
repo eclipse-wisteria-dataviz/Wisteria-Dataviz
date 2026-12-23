@@ -26,6 +26,7 @@
 #include <wx/filename.h>
 #include <wx/grid.h>
 #include <wx/spinctrl.h>
+#include <wx/srchctrl.h>
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
 #include <wx/timer.h>
@@ -186,6 +187,10 @@ namespace Wisteria::UI
         void OnRefreshFromFile(wxCommandEvent& event);
         void OnBrowseForFile(wxCommandEvent& event);
         void UpdateColumnTypeControls();
+        /// @brief Selects the preview columns whose names match a regular expression.
+        /// @param pattern The (case-sensitive) regular expression.
+        ///     An empty string clears the selection.
+        void SelectMatchingColumns(const wxString& pattern);
         void ReadWorksheetNames();
         void WarnAboutColumnChanges(const std::vector<wxString>& previousNames,
                                     const wxString& previousId);
@@ -223,6 +228,7 @@ namespace Wisteria::UI
         wxStaticText* m_fileLabel{ nullptr };
         wxStaticText* m_worksheetLabel{ nullptr };
         wxChoice* m_worksheetChoice{ nullptr };
+        wxStaticText* m_findColumnsStatus{ nullptr };
 
         wxGrid* m_previewGrid{ nullptr };
 

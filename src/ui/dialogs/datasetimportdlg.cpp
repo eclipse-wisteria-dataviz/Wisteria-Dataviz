@@ -9,6 +9,7 @@
 #include "datasetimportdlg.h"
 #include "../../data/clone.h"
 #include <wx/artprov.h>
+#include <wx/regex.h>
 #include <wx/sizer.h>
 #include <wx/valgen.h>
 
@@ -216,6 +217,8 @@ namespace Wisteria::UI
     //----------------------------------------------
     void DatasetImportDlg::FinalizeGridDisplay(DatasetGridTable* table, bool applyExcludedStyling)
         {
+        // installing a new table clears the grid's selection
+        m_findColumnsStatus->SetLabel(wxString{});
         m_previewGrid->SetTable(table, true);
         m_previewGrid->SetSelectionMode(wxGrid::wxGridSelectColumns);
         ApplyColumnHeaderIcons(table);
@@ -354,6 +357,24 @@ namespace Wisteria::UI
 
         // preview grid
         auto* previewBox = new wxStaticBoxSizer(wxVERTICAL, this, _(L"Preview"));
+
+        // column finder
+        auto* findColumnsSizer = new wxBoxSizer(wxHORIZONTAL);
+        findColumnsSizer->Add(
+            new wxStaticText(previewBox->GetStaticBox(), wxID_ANY, _(L"Find columns:")),
+            wxSizerFlags{}.CenterVertical());
+        auto* findColumnsCtrl = new wxSearchCtrl(previewBox->GetStaticBox(), wxID_ANY, wxString{},
+                                                 wxDefaultPosition, wxSize{ FromDIP(300), -1 });
+        findColumnsCtrl->SetDescriptiveText(_(L"Regular expression"));
+        findColumnsCtrl->ShowCancelButton(true);
+        findColumnsSizer->Add(findColumnsCtrl, wxSizerFlags{}.CenterVertical().Border(wxLEFT));
+        m_findColumnsStatus =
+            new wxStaticText(previewBox->GetStaticBox(), wxID_ANY, wxString{}, wxDefaultPosition,
+                             wxDefaultSize, wxST_NO_AUTORESIZE);
+        findColumnsSizer->Add(m_findColumnsStatus,
+                              wxSizerFlags{ 1 }.CenterVertical().Border(wxLEFT));
+        previewBox->Add(findColumnsSizer, wxSizerFlags{}.Expand().Border());
+
         m_previewGrid = new wxGrid(previewBox->GetStaticBox(), wxID_ANY, wxDefaultPosition,
                                    FromDIP(wxSize{ 1000, 400 }));
         m_previewGrid->SetDoubleBuffered(true);
@@ -388,7 +409,18 @@ namespace Wisteria::UI
         m_previewGrid->Bind(wxEVT_GRID_LABEL_LEFT_CLICK, &DatasetImportDlg::OnColumnHeaderClick,
                             this);
         m_previewGrid->Bind(wxEVT_GRID_SELECT_CELL, &DatasetImportDlg::OnColumnSelected, this);
+        m_previewGrid->Bind(wxEVT_GRID_RANGE_SELECTED,
+                            [this](wxGridRangeSelectEvent& evt)
+                            {
+                                evt.Skip();
+                                CallAfter([this]() { UpdateColumnTypeControls(); });
+                            });
         m_columnTypeChoice->Bind(wxEVT_CHOICE, &DatasetImportDlg::OnColumnTypeChanged, this);
+        const auto onFindColumns = [this, findColumnsCtrl]([[maybe_unused]]
+                                                           wxCommandEvent& evt)
+        { SelectMatchingColumns(findColumnsCtrl->GetValue()); };
+        findColumnsCtrl->Bind(wxEVT_TEXT, onFindColumns);
+        findColumnsCtrl->Bind(wxEVT_SEARCH, onFindColumns);
         refreshButton->Bind(wxEVT_BUTTON, &DatasetImportDlg::OnRefreshFromFile, this);
         browseButton->Bind(wxEVT_BUTTON, &DatasetImportDlg::OnBrowseForFile, this);
         Bind(wxEVT_TIMER, &DatasetImportDlg::OnDebounceTimer, this);
@@ -1026,7 +1058,7 @@ namespace Wisteria::UI
     //----------------------------------------------
     void DatasetImportDlg::OnColumnHeaderClick(wxGridEvent& event)
         {
-            event.Skip();
+        event.Skip();
         // defer so the grid's selection state is updated first
         CallAfter([this]() { UpdateColumnTypeControls(); });
         }
@@ -1037,6 +1069,57 @@ namespace Wisteria::UI
         event.Skip();
         // defer so the grid's selection state is updated first
         CallAfter([this]() { UpdateColumnTypeControls(); });
+        }
+
+    //----------------------------------------------
+    void DatasetImportDlg::SelectMatchingColumns(const wxString& pattern)
+        {
+        m_previewGrid->ClearSelection();
+
+        wxString status;
+        if (!pattern.empty())
+            {
+            // incomplete expressions are expected while typing, so don't log syntax errors
+            const wxLogNull noLog;
+            const wxRegEx columnRE{ pattern };
+            if (!columnRE.IsValid())
+                {
+                status = _(L"Invalid regular expression");
+                }
+            else
+                {
+                int firstMatch{ wxNOT_FOUND };
+                int matchCount{ 0 };
+                    {
+                    const wxGridUpdateLocker gridLocker{ m_previewGrid };
+                    for (int col = 0; col < m_previewGrid->GetNumberCols(); ++col)
+                        {
+                        if (columnRE.Matches(m_previewGrid->GetColLabelValue(col)))
+                            {
+                            m_previewGrid->SelectCol(col, true);
+                            ++matchCount;
+                            if (firstMatch == wxNOT_FOUND)
+                                {
+                                firstMatch = col;
+                                }
+                            }
+                        }
+                    }
+                if (firstMatch != wxNOT_FOUND)
+                    {
+                    // scroll horizontally only
+                    m_previewGrid->MakeCellVisible(-1, firstMatch);
+                    }
+                status = (matchCount == 0) ?
+                             _(L"No matching columns") :
+                             wxString::Format(wxPLURAL(L"%d matching column",
+                                                       L"%d matching columns", matchCount),
+                                              matchCount);
+                }
+            }
+
+        m_findColumnsStatus->SetLabel(status);
+        UpdateColumnTypeControls();
         }
 
     //----------------------------------------------
@@ -1053,10 +1136,10 @@ namespace Wisteria::UI
         const auto getTypeIndex = [this](const int col)
         {
             const auto& colInfo = m_columnInfo[static_cast<size_t>(col)];
-        if (colInfo.m_excluded)
-            {
+            if (colInfo.m_excluded)
+                {
                 return 4; // "Do not import"
-            }
+                }
             switch (colInfo.m_type)
                 {
             case Data::Dataset::ColumnImportType::String:

@@ -82,6 +82,12 @@ Data types
 The preview grid shows the data as it will be imported with the current settings.
 Columns that will not be imported are shown in a different style.
 
+**Find columns**: Enter a regular expression to select all columns with matching names.
+The columns are selected as you type, and the search is case sensitive.
+(Begin the expression with `(?i)` to ignore letter casing.)
+For example, `^Q[0-9]+` selects columns such as *Q1* and *Q12*, and `date$` selects columns ending with *date*.
+Once the columns are selected, use **Column data type** to change (or exclude) all of them at once.
+
 ::: {.notesection data-latex=""}
 The preview only shows the first 300 rows of the file.
 All rows are imported when you click `r keys("OK")`.
