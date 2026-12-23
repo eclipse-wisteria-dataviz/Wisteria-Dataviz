@@ -559,6 +559,8 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
                   ID_JOIN_DATASET);
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnRecodeColumn, this,
                   ID_RECODE_COLUMN);
+    m_frame->Bind(wxEVT_RIBBONBUTTONBAR_CLICKED, &WisteriaView::OnRenameColumns, this,
+                  ID_RENAME_COLUMNS);
 
     // bind analysis buttons
     m_frame->Bind(wxEVT_RIBBONBUTTONBAR_DROPDOWN_CLICKED,
@@ -695,6 +697,7 @@ bool WisteriaView::OnCreate(wxDocument* doc, long flags)
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnJoinDataset, this, ID_JOIN_DATASET);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnRecodeColumn, this, ID_RECODE_COLUMN);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnEditRecodes, this, ID_EDIT_RECODES);
+    m_frame->Bind(wxEVT_MENU, &WisteriaView::OnRenameColumns, this, ID_RENAME_COLUMNS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnDescriptiveStatistics, this,
                   ID_DESCRIPTIVE_STATISTICS);
     m_frame->Bind(wxEVT_MENU, &WisteriaView::OnFrequencies, this, ID_FREQUENCIES);

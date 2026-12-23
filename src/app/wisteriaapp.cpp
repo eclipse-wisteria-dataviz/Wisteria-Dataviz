@@ -139,6 +139,7 @@ const std::vector<std::pair<const wchar_t*, wxWindowID>>& WisteriaApp::GetComman
         { L"ID_PIVOT_LONGER", ID_PIVOT_LONGER },
         { L"ID_RECODE_COLUMN", ID_RECODE_COLUMN },
         { L"ID_EDIT_RECODES", ID_EDIT_RECODES },
+        { L"ID_RENAME_COLUMNS", ID_RENAME_COLUMNS },
         { L"ID_DESCRIPTIVE_STATISTICS", ID_DESCRIPTIVE_STATISTICS },
         { L"ID_FREQUENCIES", ID_FREQUENCIES },
         { L"ID_CROSS_TABULATION", ID_CROSS_TABULATION },
@@ -1822,6 +1823,10 @@ wxRibbonBar* WisteriaApp::CreateRibbon(wxWindow* parent, const wxDocument* doc)
                                       ReadSvgIcon(L"images/recode.svg"),
                                       _(L"Change or combine a column's values"));
         transformButtonBar->SetKeyTip(ID_RECODE_COLUMN, _DT(L"RC"));
+        transformButtonBar->AddButton(ID_RENAME_COLUMNS, _(L"Rename"),
+                                      ReadSvgIcon(L"images/label.svg"),
+                                      _(L"Rename columns from a data dictionary"));
+        transformButtonBar->SetKeyTip(ID_RENAME_COLUMNS, _DT(L"RN"));
 
         // Constants panel
         auto* constantsPanel = new wxRibbonPanel(dataPage, wxID_ANY, _(L"Constants"));

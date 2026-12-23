@@ -129,6 +129,12 @@
                 <object class="wxMenuItem" name="ID_PIVOT_LONGER">
                     <label>Pivot Longer...</label>
                 </object>
+                <object class="wxMenuItem" name="ID_RECODE_COLUMN">
+                    <label>Recode...</label>
+                </object>
+                <object class="wxMenuItem" name="ID_RENAME_COLUMNS">
+                    <label>Rename...</label>
+                </object>
             </object>
             <object class="wxMenu" name="project_constants_menu">
                 <label>Constants</label>

@@ -9,7 +9,7 @@ listctrlex[.]cpp|listctrlexdataprovider[.]cpp|searchpanel[.]cpp|tellmectrl[.]cpp
 screenshot[.]cpp|idhelpers[.]cpp|mainframe[.]cpp|insertpagedlg[.]cpp|objectgallery[.]cpp|warningmessagesdlg[.]cpp|warningmessagebox[.]cpp|startpage[.]cpp|\
 htmltablepanel[.]cpp|htmltablewinprintout[.]cpp|listctrlitemviewdlg[.]cpp|listdlg[.]cpp|\
 listctrlsortdlg[.]cpp|filelistdlg[.]cpp|functionbrowserdlg[.]cpp|getdirdlg[.]cpp|projectsettingsdlg[.]cpp|optionsdlg[.]cpp|\
-gridexportdlg[.]cpp|datasetimportdlg[.]cpp|archivedlg[.]cpp|edittextdlg[.]cpp|excelpreviewdlg[.]cpp|sidebar[.]cpp|\
+gridexportdlg[.]cpp|datasetimportdlg[.]cpp|renamecolumnsdlg[.]cpp|archivedlg[.]cpp|edittextdlg[.]cpp|excelpreviewdlg[.]cpp|sidebar[.]cpp|\
 sidebarbook[.]cpp|downloadfile[.]cpp|formattedtextctrl[.]cpp|gtktextview-helper[.]cpp|\
 demo[.]cpp|main[.]cpp|src/app/|src/lua-scripting/|utfcpp/tests/|utfcpp/samples/|utfcpp/extern|wxpdfdoc/|\
 menu_strings[.]cpp)")

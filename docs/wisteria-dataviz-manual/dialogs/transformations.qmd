@@ -16,10 +16,11 @@ These transformations are available from `r menu(c("Data", "Transformations"))`:
 - `r keys("Pivot Longer")`: Pivots a dataset longer (i.e., stacks it).
 - `r keys("Recode")`: Changes or combines the values of a categorical column.
   Existing recodes can also be edited or removed from this dialog.
+- `r keys("Rename")`: Renames a dataset's columns from a data dictionary.
 
-Except for `r keys("Recode")`, the original dataset is not changed.
+Except for `r keys("Recode")` and `r keys("Rename")`, the original dataset is not changed.
 Instead, the result is added to the project as a new dataset, which can then be used by analyses.
-`r keys("Recode")` changes a dataset that is already in the project.
+`r keys("Recode")` and `r keys("Rename")` change a dataset that is already in the project.
 (The dataset's file is never changed.)
 
 The dialogs which create a new dataset include the following:
@@ -253,3 +254,32 @@ Then, select the recode from the list and click one of the following:
 
 A dataset's recodes are applied in the order that they are listed.
 If you edit a recode, review any later recodes and subsets which use its values.
+
+\newpage
+
+## Rename Columns from Dictionary {#sec-rename-columns-dlg}
+
+This dialog replaces a dataset's column names with the titles from a data dictionary.
+
+**Dataset**: Select the dataset to edit.
+
+**Dictionary file**: Click **Browse...** to select the dictionary's file.
+The file is then opened in the **Import Dataset** dialog (see @sec-import-dataset-dlg), where you can select a worksheet and the columns to import.
+The dictionary is only used to rename the columns; it is not added to the project.
+
+**Code column**: Select the dictionary's column of column names (e.g., *varName*).
+
+**Title column**: Select the dictionary's column of new names (e.g., *varTitle*).
+
+**Preview**: Lists each column in the dataset and its new name.
+Codes are matched to column names regardless of case, and extra spaces around the codes and titles are removed.
+If a title is used more than once, then a number is added to the end of it (e.g., *Total assets (2)*).
+Columns that are not in the dictionary keep their names.
+Columns used by recodes, formulas, or column selections in the project file also keep their names.
+So do columns used by subsets, pivots, or joins made from the dataset.
+
+The new names are saved with the project and are applied each time the dataset is loaded.
+If the dictionary changes later, then rename the columns again.
+
+Graphs and analyses that use the old column names will no longer load.
+For this reason, it is best to rename the columns right after importing the dataset.

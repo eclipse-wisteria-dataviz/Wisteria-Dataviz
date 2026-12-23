@@ -499,6 +499,7 @@ constexpr wxWindowID ID_SUBSET_DATASET{ wxID_HIGHEST + 51 };
 constexpr wxWindowID ID_JOIN_DATASET{ wxID_HIGHEST + 54 };
 constexpr wxWindowID ID_RECODE_COLUMN{ wxID_HIGHEST + 283 };
 constexpr wxWindowID ID_EDIT_RECODES{ wxID_HIGHEST + 284 };
+constexpr wxWindowID ID_RENAME_COLUMNS{ wxID_HIGHEST + 285 };
 
 // Analyses
 constexpr wxWindowID ID_DESCRIPTIVE_STATISTICS{ wxID_HIGHEST + 100 };

@@ -47,6 +47,7 @@
 #include "../ui/dialogs/editors/pivotwiderrdlg.h"
 #include "../ui/dialogs/editors/recodedlg.h"
 #include "../ui/dialogs/editors/recodelistdlg.h"
+#include "../ui/dialogs/editors/renamecolumnsdlg.h"
 #include "../ui/dialogs/editors/subsetdlg.h"
 #include "../ui/dialogs/pdfexportdlg.h"
 #include "../ui/dialogs/projectsettingsdlg.h"
@@ -460,14 +461,34 @@ void WisteriaView::OnEditDataset([[maybe_unused]] wxCommandEvent& event)
     if (foundDsImportOptions != GetReportBuilder().GetDatasetImportOptions().cend())
         {
         // edit an imported dataset
-        // (lazy preview of existing dataset)
-        const auto existingDataset = foundDs->second;
-        Wisteria::UI::DatasetImportDlg importDlg(m_frame, foundDsImportOptions->second.m_filePath,
-                                                 foundDsImportOptions->second.m_importInfo,
-                                                 foundDsImportOptions->second.m_columnPreviewInfo,
-                                                 foundDsImportOptions->second.m_worksheet,
-                                                 existingDataset, wxID_ANY,
-                                                 _(L"Edit Import Options"));
+        // (lazy preview of existing dataset, unless its columns were renamed,
+        //  as the import options use the names from the file)
+        const auto transformOptions =
+            GetReportBuilder().GetDatasetTransformOptions().find(selectedDatasetName);
+        const bool hasRenames{ transformOptions !=
+                                   GetReportBuilder().GetDatasetTransformOptions().cend() &&
+                               !transformOptions->second.m_columnRenames.empty() };
+        const auto existingDataset = hasRenames ? nullptr : foundDs->second;
+        // The stored column info uses the renamed names (which other dialogs rely on),
+        // so give the import dialog a copy with the names from the file.
+        // Excluded columns aren't imported, so they already have their names from the file.
+        auto columnPreviewInfo = foundDsImportOptions->second.m_columnPreviewInfo;
+        if (hasRenames)
+            {
+            for (auto& column : columnPreviewInfo)
+                {
+                if (!column.m_excluded)
+                    {
+                    column.m_name = Wisteria::ReportBuilder::GetOriginalColumnName(
+                        transformOptions->second.m_columnRenames, column.m_name);
+                    }
+                }
+            }
+        Wisteria::UI::DatasetImportDlg importDlg(
+            m_frame, foundDsImportOptions->second.m_filePath,
+            foundDsImportOptions->second.m_importInfo, std::move(columnPreviewInfo),
+            foundDsImportOptions->second.m_worksheet, existingDataset, wxID_ANY,
+            _(L"Edit Import Options"));
         SetDialogHelpTopic(importDlg, L"online/dialogs/import-dataset.html");
         if (importDlg.ShowModal() != wxID_OK)
             {
@@ -497,8 +518,40 @@ void WisteriaView::OnEditDataset([[maybe_unused]] wxCommandEvent& event)
                 filePath, foundDsImportOptions->second.m_importer, worksheet, fullColumnPreview,
                 importInfo
             };
-            m_reportBuilder.GetDatasetTransformOptions()[selectedDatasetName].m_columnNamesSort =
-                importInfo.GetColumnNamesSort();
+            auto& transforms = m_reportBuilder.GetDatasetTransformOptions()[selectedDatasetName];
+            transforms.m_columnNamesSort = importInfo.GetColumnNamesSort();
+
+            // remove renames of columns that are no longer imported,
+            // following the names through the earlier renames
+            std::vector<wxString> columnNames;
+            if (!dataset->GetIdColumn().GetName().empty())
+                {
+                columnNames.push_back(dataset->GetIdColumn().GetName());
+                }
+            for (const auto& colNames :
+                 { dataset->GetCategoricalColumnNames(), dataset->GetContinuousColumnNames(),
+                   dataset->GetDateColumnNames() })
+                {
+                columnNames.insert(columnNames.end(), colNames.cbegin(), colNames.cend());
+                }
+            std::erase_if(transforms.m_columnRenames,
+                          [&columnNames](const auto& rename)
+                          {
+                              // regex renames are left as-is
+                              if (rename.m_name.empty())
+                                  {
+                                  return false;
+                                  }
+                              const auto column = std::ranges::find_if(
+                                  columnNames, [&rename](const auto& colName)
+                                  { return colName.CmpNoCase(rename.m_name) == 0; });
+                              if (column == columnNames.end())
+                                  {
+                                  return true;
+                                  }
+                              *column = rename.m_newName;
+                              return false;
+                          });
 
             ReloadProject();
             }
@@ -1298,6 +1351,40 @@ void WisteriaView::OnEditRecodes([[maybe_unused]] wxCommandEvent& event)
         recodes.erase(recodeIter);
         }
 
+    ReloadProject();
+    }
+
+//-------------------------------------------
+void WisteriaView::OnRenameColumns([[maybe_unused]] wxCommandEvent& event)
+    {
+    if (m_reportBuilder.GetDatasets().empty())
+        {
+        wxMessageBox(_(L"Please import a dataset first."), _(L"No Datasets"),
+                     wxOK | wxICON_INFORMATION, m_frame);
+        return;
+        }
+
+    Wisteria::UI::RenameColumnsDlg dlg(
+        &m_reportBuilder, IsDatasetSelected() ? m_sideBar->GetSelectedLabel() : wxString{},
+        m_frame);
+    SetDialogHelpTopic(dlg, L"online/dialogs/transformations.html");
+    if (dlg.ShowModal() != wxID_OK)
+        {
+        return;
+        }
+
+    const UndoScope undo{ this, _(L"Rename Columns") };
+    auto& renames =
+        m_reportBuilder.GetDatasetTransformOptions()[dlg.GetSelectedDatasetName()].m_columnRenames;
+    for (const auto& [oldName, newName] : dlg.GetRenames())
+        {
+        Wisteria::ReportBuilder::DatasetColumnRename rename;
+        rename.m_name = oldName;
+        rename.m_newName = newName;
+        renames.push_back(std::move(rename));
+        }
+
+    // the renames are applied when the dataset is reloaded
     ReloadProject();
     }
 

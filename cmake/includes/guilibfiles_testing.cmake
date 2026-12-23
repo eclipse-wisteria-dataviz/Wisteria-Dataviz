@@ -161,6 +161,7 @@ SET(WISTERIA_SRC
     ../../src/ui/dialogs/editors/pivotwiderrdlg.cpp
     ../../src/ui/dialogs/editors/recodedlg.cpp
     ../../src/ui/dialogs/editors/recodelistdlg.cpp
+    ../../src/ui/dialogs/editors/renamecolumnsdlg.cpp
     ../../src/ui/dialogs/editors/subsetdlg.cpp
     ../../src/ui/dialogs/excelpreviewdlg.cpp
     ../../src/ui/dialogs/filelistdlg.cpp
