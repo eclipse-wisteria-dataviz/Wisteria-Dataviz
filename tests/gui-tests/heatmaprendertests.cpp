@@ -11,22 +11,21 @@
 // per observation). The assertions are invariance based; a separate exact-value
 // guard compares against a recorded baseline.
 
+#include "../../src/graphs/heatmap.h"
+#include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
-
+#include <catch2/generators/catch_generators.hpp>
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
 #include <wx/txtstrm.h>
 #include <wx/wfstream.h>
-
-#include <memory>
-#include <optional>
-#include <sstream>
-#include <string>
-#include <utility>
-#include <vector>
-
-#include "../../src/graphs/heatmap.h"
-#include "graphrenderharness.h"
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -70,11 +69,10 @@ namespace
     [[nodiscard]]
     std::shared_ptr<HeatMap> BuildChart(Canvas* canvas, const ChartSpec& spec)
         {
-        auto dataset =
-            spec.m_groupCodes.empty() ?
-                MakeContinuousDataset(L"values", spec.m_values) :
-                MakeGroupedContinuousDataset(L"values", spec.m_values, L"group",
-                                             spec.m_groupCodes, spec.m_groupLabels);
+        auto dataset = spec.m_groupCodes.empty() ?
+                           MakeContinuousDataset(L"values", spec.m_values) :
+                           MakeGroupedContinuousDataset(L"values", spec.m_values, L"group",
+                                                        spec.m_groupCodes, spec.m_groupLabels);
 
         auto chart = std::make_shared<HeatMap>(canvas);
         chart->SetData(dataset, L"values",
@@ -104,18 +102,16 @@ namespace
         specs.push_back(
             { "twentyfive-ungrouped",
               ChartSpec{ .m_values = { 2,  4,  6,  8,  10, 12, 14, 16, 18, 20, 22, 24, 26,
-                                      28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50 } } });
+                                       28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50 } } });
         specs.push_back(
-            { "two-groups",
-              ChartSpec{ .m_values = { 1, 3, 5, 7, 9, 11, 2, 4, 6, 8, 10, 12 },
-                         .m_groupCodes = { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1 },
-                         .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
-        specs.push_back(
-            { "three-groups-two-cols",
-              ChartSpec{ .m_values = { 1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12 },
-                         .m_groupCodes = { 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2 },
-                         .m_groupLabels = { { 0, L"A" }, { 1, L"B" }, { 2, L"C" } },
-                         .m_groupColumnCount = size_t{ 2 } } });
+            { "two-groups", ChartSpec{ .m_values = { 1, 3, 5, 7, 9, 11, 2, 4, 6, 8, 10, 12 },
+                                       .m_groupCodes = { 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1 },
+                                       .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
+        specs.push_back({ "three-groups-two-cols",
+                          ChartSpec{ .m_values = { 1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12 },
+                                     .m_groupCodes = { 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2 },
+                                     .m_groupLabels = { { 0, L"A" }, { 1, L"B" }, { 2, L"C" } },
+                                     .m_groupColumnCount = size_t{ 2 } } });
         return specs;
         }
 
@@ -129,32 +125,121 @@ namespace
         //         object count
         if (specName == "twelve-ungrouped")
             {
-            return LayoutFingerprint{ { 0, 10, 1, 0, false, 11 },
-                                      { 0, 10, 1, 0, false, 11 },
-                                      28 };
+            return LayoutFingerprint{ { 0, 10, 1, 0, false, 11 }, { 0, 10, 1, 0, false, 11 }, 28 };
             }
         if (specName == "twentyfive-ungrouped")
             {
-            return LayoutFingerprint{ { 0, 10, 1, 0, false, 11 },
-                                      { 0, 10, 1, 0, false, 11 },
-                                      54 };
+            return LayoutFingerprint{ { 0, 10, 1, 0, false, 11 }, { 0, 10, 1, 0, false, 11 }, 54 };
             }
         if (specName == "two-groups")
             {
-            return LayoutFingerprint{ { 0, 10, 1, 0, false, 11 },
-                                      { 0, 10, 1, 0, false, 11 },
-                                      31 };
+            return LayoutFingerprint{ { 0, 10, 1, 0, false, 11 }, { 0, 10, 1, 0, false, 11 }, 31 };
             }
         if (specName == "three-groups-two-cols")
             {
-            return LayoutFingerprint{ { 0, 10, 1, 0, false, 11 },
-                                      { 0, 10, 1, 0, false, 11 },
-                                      33 };
+            return LayoutFingerprint{ { 0, 10, 1, 0, false, 11 }, { 0, 10, 1, 0, false, 11 }, 33 };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
+
+    // four students (as IDs) in two groups, with a week for each score (one is missing)
+    [[nodiscard]]
+    std::shared_ptr<Dataset> MakeLabeledDataset(const bool includeIds)
+        {
+        auto dataset = std::make_shared<Dataset>();
+        dataset->AddContinuousColumn(L"Score");
+        dataset->AddCategoricalColumn(L"Class", { { 0, L"Math" }, { 1, L"Science" } });
+        dataset->AddCategoricalColumn(L"Week", { { 0, L"" }, { 1, L"week 1" }, { 2, L"week 2" } });
+        dataset->GetIdColumn().SetName(L"Student");
+        const std::vector<wxString> students{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+        const std::vector<GroupIdType> classes{ 0, 0, 1, 1 };
+        const std::vector<GroupIdType> weeks{ 1, 2, 1, 0 };
+        for (size_t idx = 0; idx < students.size(); ++idx)
+            {
+            dataset->AddRow(RowInfo()
+                                .Continuous({ static_cast<double>(80 + idx) })
+                                .Categoricals({ classes[idx], weeks[idx] })
+                                .Id(includeIds ? students[idx] : wxString{}));
+            }
+        return dataset;
+        }
+
+    // the (non-empty) selection labels of the cells, in the order that they are drawn
+    [[nodiscard]]
+    std::vector<wxString> GetCellLabels(Canvas* canvas, const std::shared_ptr<HeatMap>& chart)
+        {
+        LayOutOffscreen(canvas, chart);
+
+        std::vector<wxString> labels;
+        for (const auto& object : chart->GetObjects())
+            {
+            const auto* cell = dynamic_cast<const GraphItems::Polygon*>(object.get());
+            if (cell != nullptr && !cell->GetText().empty())
+                {
+                labels.push_back(cell->GetText());
+                }
+            }
+        return labels;
+        }
     } // namespace
+
+TEST_CASE("HeatMap cell labels", "[heatmap][render][label]")
+    {
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+    // last observation has a missing week
+    const std::vector<wxString> weekLabels{ L"week 1", L"week 2", L"week 1" };
+
+    const std::optional<wxString> groupColumn =
+        GENERATE(std::optional<wxString>{}, std::optional<wxString>{ L"Class" });
+
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<HeatMap>(canvas);
+    chart->SetData(MakeLabeledDataset(true), L"Score", groupColumn, 1);
+
+    SECTION("falls back to the ID column")
+        {
+        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(GetCellLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("uses the label column over the ID column")
+        {
+        chart->SetLabelColumn(L"Week");
+        CHECK(chart->GetLabelColumnName() == L"Week");
+        CHECK(GetCellLabels(canvas, chart) == weekLabels);
+        }
+    SECTION("ID column by name")
+        {
+        chart->SetLabelColumn(L"student");
+        CHECK(GetCellLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("empty name restores the ID column")
+        {
+        chart->SetLabelColumn(L"Week");
+        chart->SetLabelColumn(wxString{});
+        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(GetCellLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("SetData resets the label column")
+        {
+        chart->SetLabelColumn(L"Week");
+        chart->SetData(MakeLabeledDataset(true), L"Score", groupColumn, 1);
+        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(GetCellLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("no label or ID column")
+        {
+        chart->SetData(MakeLabeledDataset(false), L"Score", groupColumn, 1);
+        CHECK(GetCellLabels(canvas, chart).empty());
+        }
+    SECTION("unknown column throws and keeps the labels")
+        {
+        chart->SetLabelColumn(L"Week");
+        CHECK_THROWS_AS(chart->SetLabelColumn(L"Bogus"), std::runtime_error);
+        CHECK(chart->GetLabelColumnName() == L"Week");
+        CHECK(GetCellLabels(canvas, chart) == weekLabels);
+        }
+    }
 
 TEST_CASE("HeatMap layout is deterministic and idempotent", "[heatmap][render]")
     {
@@ -232,7 +317,7 @@ TEST_CASE("HeatMap characterization dump", "[heatmap][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

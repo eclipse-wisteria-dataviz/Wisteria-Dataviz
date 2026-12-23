@@ -52,6 +52,18 @@ namespace Wisteria::UI
                    .m_values = {},
                    .m_multiple = false,
                    .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Label"),
+                   .m_types = { Data::Dataset::ColumnImportType::String,
+                                Data::Dataset::ColumnImportType::Discrete,
+                                Data::Dataset::ColumnImportType::DichotomousString,
+                                Data::Dataset::ColumnImportType::DichotomousDiscrete },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description = _(L"The text shown when a cell is selected. The dataset's ID "
+                                      "column (if it has one) is used if this is not assigned."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
                    .m_group = wxString{} } };
         }
 
@@ -66,7 +78,7 @@ namespace Wisteria::UI
               "stand out, either as one block of cells or as one row per group.");
         guide.m_requirements =
             _(L"One row per cell, holding the measurement and, optionally, the group whose "
-              "row the cell belongs to.");
+              "row the cell belongs to and a label for the cell.");
         guide.m_shape = DataGuideShape::Long;
         guide.m_parameters = GetParameters();
 
@@ -74,7 +86,7 @@ namespace Wisteria::UI
         scores.m_title = _(L"Example: weekly test scores for two students");
         scores.m_columns = { { _(L"Name"), _(L"Group") },
                              { _(L"Score"), _(L"Continuous") },
-                             { _(L"Week"), wxString{} } };
+                             { _(L"Week"), _(L"Label") } };
         scores.m_rows = { { _(L"Anna"), L"87", _(L"week 1") }, { _(L"Anna"), L"89", _(L"week 2") },
                           { _(L"Anna"), L"91", _(L"week 3") }, { _(L"Anna"), L"95", _(L"week 4") },
                           { _(L"Joe"), L"37", _(L"week 1") },  { _(L"Joe"), L"", _(L"week 2") },
@@ -132,6 +144,13 @@ namespace Wisteria::UI
         m_groupVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
         m_groupVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
         varGrid->Add(m_groupVarLabel, wxSizerFlags{}.CenterVertical());
+
+        auto* labelLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, _(L"Label:"));
+        labelLabel->SetFont(labelLabel->GetFont().Bold());
+        varGrid->Add(labelLabel, wxSizerFlags{}.CenterVertical());
+        m_labelVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
+        m_labelVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
+        varGrid->Add(m_labelVarLabel, wxSizerFlags{}.CenterVertical());
 
         varsBox->Add(varGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
@@ -191,34 +210,18 @@ namespace Wisteria::UI
         {
         m_continuousVariable.clear();
         m_groupVariable.clear();
+        m_labelVariable.clear();
         UpdateVariableLabels();
         }
 
     //-------------------------------------------
     void InsertHeatMapDlg::OnSelectVariables()
         {
-        const auto dataset = GetSelectedDataset();
-        if (dataset == nullptr)
+        if (GetSelectedDataset() == nullptr)
             {
             wxMessageBox(_(L"Please select a dataset first."), _(L"No Dataset"),
                          wxOK | wxICON_INFORMATION, this);
             return;
-            }
-
-        // prefer the stored column preview info (preserves original file order)
-        Data::Dataset::ColumnPreviewInfo columnInfo;
-        if (GetReportBuilder() != nullptr)
-            {
-            const auto& importOpts = GetReportBuilder()->GetDatasetImportOptions();
-            const auto it = importOpts.find(GetSelectedDatasetName());
-            if (it != importOpts.cend())
-                {
-                columnInfo = it->second.m_columnPreviewInfo;
-                }
-            }
-        if (columnInfo.empty())
-            {
-            columnInfo = dataset->BuildColumnPreviewInfo(false);
             }
 
         // expand any constant placeholders so the variable selection list
@@ -228,13 +231,14 @@ namespace Wisteria::UI
 
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(
-            this, columnInfo,
+            this, GetLabelColumnInfo(),
             { MakeVariableList(parameters[0], continuousDefault.empty() ?
                                                   std::vector<wxString>{} :
                                                   std::vector<wxString>{ continuousDefault }),
               MakeVariableList(parameters[1], groupDefault.empty() ?
                                                   std::vector<wxString>{} :
-                                                  std::vector<wxString>{ groupDefault }) });
+                                                  std::vector<wxString>{ groupDefault }),
+              MakeVariableList(parameters[2], GetDefaultLabelVariables(GetLabelVariable())) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
@@ -247,6 +251,9 @@ namespace Wisteria::UI
         const auto groupVars = dlg.GetSelectedVariables(1);
         m_groupVariable = groupVars.empty() ? wxString{} : groupVars.front();
 
+        const auto labelVars = dlg.GetSelectedVariables(2);
+        m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
+
         UpdateVariableLabels();
         }
 
@@ -255,6 +262,7 @@ namespace Wisteria::UI
         {
         m_continuousVarLabel->SetLabel(m_continuousVariable);
         m_groupVarLabel->SetLabel(m_groupVariable);
+        m_labelVarLabel->SetLabel(m_labelVariable);
 
         UpdateGroupControlStates();
 
@@ -318,6 +326,7 @@ namespace Wisteria::UI
         // load column names from property templates
         m_continuousVariable = heatmap->GetPropertyTemplate(L"variables.continuous");
         m_groupVariable = heatmap->GetPropertyTemplate(L"variables.group");
+        m_labelVariable = heatmap->GetPropertyTemplate(L"variables.label");
         UpdateVariableLabels();
 
         // group options
@@ -348,6 +357,7 @@ namespace Wisteria::UI
             GetGroupVariable().empty() ? std::nullopt : std::optional<wxString>(GetGroupVariable());
         plot->SetData(GetSelectedDataset(), GetContinuousVariable(), groupCol,
                       static_cast<size_t>(GetGroupColumnCount()));
+        plot->SetLabelColumn(GetLabelVariable());
         ApplyAxisOverrides(*plot);
 
         plot->ShowGroupHeaders(GetShowGroupHeaders());
@@ -367,6 +377,9 @@ namespace Wisteria::UI
                                           wxString{};
             WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"variables.group",
                                                GetGroupVariable(), oldGroupName);
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.label", GetLabelVariable(),
+                oldHeatMap != nullptr ? oldHeatMap->GetLabelColumnName() : wxString{});
             }
         else
             {
@@ -375,6 +388,10 @@ namespace Wisteria::UI
             if (!GetGroupVariable().empty())
                 {
                 plot->SetPropertyTemplate(L"variables.group", GetGroupVariable());
+                }
+            if (!GetLabelVariable().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.label", GetLabelVariable());
                 }
             }
 

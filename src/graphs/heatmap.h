@@ -33,8 +33,10 @@ namespace Wisteria::Graphs
         @par %Data:
          This plot accepts a Data::Dataset where a continuous column is the data that is color
          mapped. Also, this data series can optionally be grouped by a categorical column
-         from the dataset. Finally, an ID/label can optionally be assigned to each cell
+         from the dataset. Finally, a label can optionally be assigned to each cell
          (corresponding to the data points) that is displayed when selected by the client.
+         Labels are read from the dataset's ID column, unless another column is specified
+         with SetLabelColumn().
 
          | NAME   | TEST_SCORE | WEEK   |
          | :--    | --:        | :--    |
@@ -78,7 +80,8 @@ namespace Wisteria::Graphs
          logically appears to be the same group.
 
          @par Missing Data:
-         - Missing data in the ID column will result in an empty selection label for the cell.
+         - Missing data in the label (or ID) column will result in an empty selection label for the
+       cell.
          - Missing data in the group column will be shown as an empty row label (for the group).
          - If the value is missing data, then that will be shown as a transparent cell with a red
            'X' in the middle.\n With the above dataset, a row for the student `Joe` will only
@@ -173,6 +176,23 @@ namespace Wisteria::Graphs
                      const std::optional<wxString>& groupColumnName = std::nullopt,
                      std::optional<size_t> groupColumnCount = std::nullopt);
 
+        /** @brief Sets the column to pull the cells' selection labels from.
+            @param labelColumnName The categorical or ID column with the labels.\n
+                If empty, then the dataset's ID column (if it has one) is used.
+            @note Call this after SetData(), as that will reset the labels to the ID column.
+            @throws std::runtime_error If the column can't be found by name,
+                throws an exception.\n
+                The exception's @c what() message is UTF-8 encoded, so pass it to
+                @c wxString::FromUTF8() when formatting it for an error message.*/
+        void SetLabelColumn(const wxString& labelColumnName);
+
+        /// @returns The label column name, or empty if using the dataset's ID column.
+        [[nodiscard]]
+        const wxString& GetLabelColumnName() const noexcept
+            {
+            return m_labelColumnName;
+            }
+
         /// @returns The continuous column name used for heatmapping.
         [[nodiscard]]
         const wxString& GetContinuousColumnName() const noexcept
@@ -241,6 +261,8 @@ namespace Wisteria::Graphs
             wxString m_selectionLabel;
             wxColour m_color;
             Data::GroupIdType m_groupId{ 0 };
+            // row in the dataset (not set for the empty cells of a jagged row)
+            std::optional<size_t> m_datasetRow;
             };
 
         std::vector<std::vector<HeatCell>> m_matrix;
@@ -248,6 +270,7 @@ namespace Wisteria::Graphs
         std::pair<double, double> m_range{ 0, 0 };
         wxString m_groupHeaderPrefix{ _(L"Groups") };
         wxString m_continuousColumnName;
+        wxString m_labelColumnName;
         bool m_showGroupHeaders{ true };
         size_t m_groupColumnCount{ 1 };
         std::optional<size_t> m_requestedGroupColumnCount;

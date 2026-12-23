@@ -23,6 +23,7 @@
 #include <memory>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -149,7 +150,100 @@ namespace
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
+
+    // three students (as IDs), with a nickname for each (one is missing)
+    [[nodiscard]]
+    std::shared_ptr<Dataset> MakeLabeledDataset(const bool includeIds)
+        {
+        auto dataset = std::make_shared<Dataset>();
+        dataset->AddContinuousColumn(L"Score");
+        dataset->AddCategoricalColumn(L"Nickname", { { 0, L"" }, { 1, L"Izzy" }, { 2, L"Em" } });
+        dataset->GetIdColumn().SetName(L"Student");
+        const std::vector<wxString> students{ L"Isabelle", L"Emma", L"Luna" };
+        const std::vector<GroupIdType> nicknames{ 1, 2, 0 };
+        for (size_t idx = 0; idx < students.size(); ++idx)
+            {
+            dataset->AddRow(RowInfo()
+                                .Continuous({ static_cast<double>(80 + idx) })
+                                .Categoricals({ nicknames[idx] })
+                                .Id(includeIds ? students[idx] : wxString{}));
+            }
+        return dataset;
+        }
+
+    // the labels beneath the faces, in the order that they are drawn
+    [[nodiscard]]
+    std::vector<wxString> GetFaceLabels(Canvas* canvas,
+                                        const std::shared_ptr<ChernoffFacesPlot>& chart)
+        {
+        LayOutOffscreen(canvas, chart);
+
+        std::vector<wxString> labels;
+        for (const auto& object : chart->GetObjects())
+            {
+            const auto* label = dynamic_cast<const GraphItems::Label*>(object.get());
+            if (label != nullptr && !label->GetText().empty())
+                {
+                labels.push_back(label->GetText());
+                }
+            }
+        return labels;
+        }
     } // namespace
+
+TEST_CASE("ChernoffFacesPlot face labels", "[chernoffplot][render][label]")
+    {
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna" };
+    // last observation has a missing nickname
+    const std::vector<wxString> nicknameLabels{ L"Izzy", L"Em" };
+
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<ChernoffFacesPlot>(canvas);
+    chart->SetData(MakeLabeledDataset(true), L"Score");
+
+    SECTION("falls back to the ID column")
+        {
+        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(GetFaceLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("uses the label column over the ID column")
+        {
+        chart->SetLabelColumn(L"Nickname");
+        CHECK(chart->GetLabelColumnName() == L"Nickname");
+        CHECK(GetFaceLabels(canvas, chart) == nicknameLabels);
+        }
+    SECTION("ID column by name")
+        {
+        chart->SetLabelColumn(L"student");
+        CHECK(GetFaceLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("empty name restores the ID column")
+        {
+        chart->SetLabelColumn(L"Nickname");
+        chart->SetLabelColumn(wxString{});
+        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(GetFaceLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("SetData resets the label column")
+        {
+        chart->SetLabelColumn(L"Nickname");
+        chart->SetData(MakeLabeledDataset(true), L"Score");
+        CHECK(chart->GetLabelColumnName().empty());
+        CHECK(GetFaceLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("no label or ID column")
+        {
+        chart->SetData(MakeLabeledDataset(false), L"Score");
+        CHECK(GetFaceLabels(canvas, chart).empty());
+        }
+    SECTION("unknown column throws and keeps the labels")
+        {
+        chart->SetLabelColumn(L"Nickname");
+        CHECK_THROWS_AS(chart->SetLabelColumn(L"Bogus"), std::runtime_error);
+        CHECK(chart->GetLabelColumnName() == L"Nickname");
+        CHECK(GetFaceLabels(canvas, chart) == nicknameLabels);
+        }
+    }
 
 TEST_CASE("ChernoffFacesPlot layout is deterministic and idempotent", "[chernoffplot][render]")
     {

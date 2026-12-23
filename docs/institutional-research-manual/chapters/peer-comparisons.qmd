@@ -29,7 +29,9 @@ Select the following and click `r keys("OK")`:
 - **Face color**: **Percent Pell**
 - **Ear size**: **Percent First-Generation**
 
-Under **Appearance**, check **Show labels (from ID column)**.
+**Institution** is already selected as the **Label**, because it is the dataset's ID column.
+
+Under **Appearance**, check **Show labels**.
 On the **Legend** page, check **Use enhanced legend**.
 Click `r keys("OK")`.
 

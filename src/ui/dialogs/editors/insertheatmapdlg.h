@@ -24,7 +24,7 @@ namespace Wisteria::UI
         @details Extends InsertGraphDlg with an "Options" page containing:
             - A dataset selector (from the project's datasets).
             - A "Variables..." button that opens a VariableSelectDlg
-              for selecting a continuous column and an optional grouping column.
+              for selecting a continuous column and optional grouping and label columns.
             - Labels showing the current variable selections.
             - A group column count spin control (1-5).
             - A checkbox for showing group headers.
@@ -68,6 +68,14 @@ namespace Wisteria::UI
         wxString GetGroupVariable() const
             {
             return ExpandVariable(m_groupVariable);
+            }
+
+        /// @returns The label variable name (with any constant placeholders
+        ///     expanded), or empty if none.
+        [[nodiscard]]
+        wxString GetLabelVariable() const
+            {
+            return ExpandVariable(m_labelVariable);
             }
 
         /// @returns The group column count (1-5).
@@ -125,6 +133,7 @@ namespace Wisteria::UI
 
         wxStaticText* m_continuousVarLabel{ nullptr };
         wxStaticText* m_groupVarLabel{ nullptr };
+        wxStaticText* m_labelVarLabel{ nullptr };
 
         wxStaticText* m_groupColumnCountLabel{ nullptr };
         wxSpinCtrl* m_groupColumnCountSpin{ nullptr };
@@ -139,6 +148,7 @@ namespace Wisteria::UI
 
         wxString m_continuousVariable;
         wxString m_groupVariable;
+        wxString m_labelVariable;
         };
     } // namespace Wisteria::UI
 

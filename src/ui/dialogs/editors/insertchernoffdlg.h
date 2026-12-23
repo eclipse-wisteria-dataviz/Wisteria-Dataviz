@@ -123,6 +123,13 @@ namespace Wisteria::UI
         [[nodiscard]]
         wxString GetFeatureVariable(Graphs::ChernoffFacesPlot::FeatureId feature) const;
 
+        /// @returns The label variable name, or empty if none.
+        [[nodiscard]]
+        const wxString& GetLabelVariable() const noexcept
+            {
+            return m_labelVariable;
+            }
+
         /// @brief Populates all dialog controls from an existing Chernoff Faces plot.
         /// @param graph The graph to read settings from.
         void LoadFromGraph(const Graphs::Graph2D& graph);
@@ -164,6 +171,7 @@ namespace Wisteria::UI
         constexpr static wxWindowID ID_SELECT_VARS_BUTTON{ wxID_HIGHEST + 4 };
 
         std::array<wxStaticText*, FEATURE_COUNT> m_featureVarLabels{};
+        wxStaticText* m_labelVarLabel{ nullptr };
 
         // DDX data members
         int m_gender{ 0 };
@@ -183,6 +191,7 @@ namespace Wisteria::UI
 
         // feature-to-variable mappings (indexed by FeatureId)
         std::map<Graphs::ChernoffFacesPlot::FeatureId, wxString> m_featureVariables;
+        wxString m_labelVariable;
 
         // cached dataset names (parallel to choice box indices)
         };

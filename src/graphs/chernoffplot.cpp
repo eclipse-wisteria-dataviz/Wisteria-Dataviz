@@ -1197,6 +1197,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
         m_faces.clear();
         m_hairStyleLabels.clear();
         m_hairAdditionLabels.clear();
+        m_labelColumnName.clear();
         SetDataset(data);
 
         if (GetDataset() == nullptr)
@@ -1493,13 +1494,26 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::ChernoffFacesPlot, Wisteria::Graphs:
                 face.m_allDataMissing = allMissing;
                 }
 
-            // get label from ID column if available
-            if (GetDataset()->GetIdColumn().GetRowCount() > i)
-                {
-                face.m_label = GetDataset()->GetIdColumn().GetValue(i);
-                }
-
             m_faces.push_back(std::move(face));
+            }
+
+        // use the ID column (if available) until the client specifies a label column
+        SetLabelColumn(wxString{});
+        }
+
+    //----------------------------------------------------------------
+    void ChernoffFacesPlot::SetLabelColumn(const wxString& labelColumnName)
+        {
+        if (GetDataset() == nullptr)
+            {
+            return;
+            }
+
+        const auto labels = GetObservationLabels(labelColumnName);
+        m_labelColumnName = labelColumnName;
+        for (size_t i = 0; i < m_faces.size() && i < labels.size(); ++i)
+            {
+            m_faces[i].m_label = labels[i];
             }
         }
 

@@ -174,6 +174,9 @@ Each row becomes one cell, colored by its value.
 
 **Group** (optional): Arranges the cells into a separate row for each unique value (e.g., one row per student).
 
+**Label** (optional): The text shown when a cell is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
+
 ### Options {-}
 
 These options only apply when a group is used.
@@ -342,6 +345,9 @@ Features that are not assigned keep their default look, so only assign the varia
   This overrides the **Hair style** selected below.
 - **Hair addition** (categorical): Each category is given its own addition (e.g., a beard or mustache on male faces, a flower or star on female faces).
 
+**Label** (optional): The text shown beneath each face.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
+
 ### Appearance {-}
 
 **Gender**: Select whether the faces are drawn as **Female** or **Male**.
@@ -357,7 +363,7 @@ The **Face color** variable maps its values within this range.
 
 **Lipstick color**: Select the color of the lipstick (female faces only).
 
-**Show labels (from ID column)**: Check this option to label each face (beneath it) with the dataset's ID column.
+**Show labels**: Check this option to show the **Label** variable beneath each face.
 
 **Use enhanced legend** (on the **Legend** page): Check this option to use a legend that includes a face graphic with its features labeled.
 

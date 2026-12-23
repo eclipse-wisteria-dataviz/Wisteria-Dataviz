@@ -44,6 +44,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
         ResetGrouping();
         GetSelectedIds().clear();
         m_continuousColumnName = continuousColumnName;
+        m_labelColumnName.clear();
         m_requestedGroupColumnCount = groupColumnCount;
 
         if (GetDataset() == nullptr)
@@ -75,6 +76,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
         const auto cellColors = cb.BrewColors(continuousColumn->GetValues().cbegin(),
                                               continuousColumn->GetValues().cend());
         m_range = cb.GetRange();
+
+        const auto selectionLabels = GetObservationLabels(m_labelColumnName);
 
         const wxString crossedOutSymbolForNaN{ L"❌" };
         if (IsUsingGrouping())
@@ -142,8 +145,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
                          crossedOutSymbolForNaN :
                          wxNumberFormatter::ToString(continuousColumn->GetValue(i), 1,
                                                      Settings::GetDefaultNumberFormat()));
-                m_matrix[currentRow][currentColumn].m_selectionLabel =
-                    GetDataset()->GetIdColumn().GetValue(i);
+                m_matrix[currentRow][currentColumn].m_selectionLabel = selectionLabels[i];
+                m_matrix[currentRow][currentColumn].m_datasetRow = i;
                 m_matrix[currentRow][currentColumn].m_groupId = groupColumn->GetValue(i);
                 ++currentColumn;
                 }
@@ -190,12 +193,35 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::HeatMap, Wisteria::Graphs::GroupGrap
                          crossedOutSymbolForNaN :
                          wxNumberFormatter::ToString(continuousColumn->GetValue(i), 1,
                                                      Settings::GetDefaultNumberFormat()));
-                m_matrix[currentRow][currentColumn].m_selectionLabel =
-                    GetDataset()->GetIdColumn().GetValue(i);
+                m_matrix[currentRow][currentColumn].m_selectionLabel = selectionLabels[i];
+                m_matrix[currentRow][currentColumn].m_datasetRow = i;
                 // ignored, just default to zero
                 m_matrix[currentRow][currentColumn].m_groupId =
                     Data::ColumnWithStringTable::MISSING_DATA_CODE;
                 ++currentColumn;
+                }
+            }
+        }
+
+    //----------------------------------------------------------------
+    void HeatMap::SetLabelColumn(const wxString& labelColumnName)
+        {
+        if (GetDataset() == nullptr)
+            {
+            return;
+            }
+
+        const auto selectionLabels = GetObservationLabels(labelColumnName);
+        m_labelColumnName = labelColumnName;
+        for (auto& row : m_matrix)
+            {
+            for (auto& cell : row)
+                {
+                if (cell.m_datasetRow.has_value() &&
+                    cell.m_datasetRow.value() < selectionLabels.size())
+                    {
+                    cell.m_selectionLabel = selectionLabels[cell.m_datasetRow.value()];
+                    }
                 }
             }
         }

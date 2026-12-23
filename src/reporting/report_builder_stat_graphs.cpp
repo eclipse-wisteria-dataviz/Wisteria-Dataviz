@@ -336,6 +336,7 @@ namespace Wisteria
                 getOptionalColumn(L"mouth-width"), getOptionalColumn(L"mouth-curvature"),
                 getOptionalColumn(L"face-saturation"), getOptionalColumn(L"ear-size"),
                 getOptionalColumn(L"hair-style"), getOptionalColumn(L"hair-addition"));
+            chernoffPlot->SetLabelColumn(getOptionalColumn(L"label").value_or(wxString{}));
 
             // appearance options
             if (graphNode->HasProperty(L"show-labels"))
@@ -490,6 +491,12 @@ namespace Wisteria
                                variablesNode->GetProperty(L"continuous")->AsString()),
                 (!groupVarName.empty() ? std::optional<wxString>(groupVarName) : std::nullopt),
                 graphNode->GetProperty(L"group-column-count")->AsDouble(5));
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
+            if (!labelVarNameRaw.empty())
+                {
+                heatmap->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
+                }
+            heatmap->SetLabelColumn(ExpandConstants(labelVarNameRaw));
 
             heatmap->ShowGroupHeaders(graphNode->GetProperty(L"show-group-header")->AsBool(true));
             heatmap->SetGroupHeaderPrefix(

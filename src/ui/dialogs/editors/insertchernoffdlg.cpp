@@ -85,7 +85,20 @@ namespace Wisteria::UI
                    .m_values = {},
                    .m_multiple = false,
                    .m_condition = wxString{},
-                   .m_group = _(L"Hair") } };
+                   .m_group = _(L"Hair") },
+                 { .m_name = _(L"Label"),
+                   .m_types = { Data::Dataset::ColumnImportType::String,
+                                Data::Dataset::ColumnImportType::Discrete,
+                                Data::Dataset::ColumnImportType::DichotomousString,
+                                Data::Dataset::ColumnImportType::DichotomousDiscrete },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description =
+                       _(L"The text shown beneath each face. The dataset's ID column (if it has "
+                         "one) is used if this is not assigned."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
+                   .m_group = _(L"Observation") } };
         }
 
     //-------------------------------------------
@@ -105,7 +118,7 @@ namespace Wisteria::UI
 
         DataGuideExample cities;
         cities.m_title = _(L"Example: comparing cities");
-        cities.m_columns = { { _(L"City"), wxString{} },
+        cities.m_columns = { { _(L"City"), _(L"Label") },
                              { _(L"Population"), _(L"Face width") },
                              { _(L"Income ($)"), _(L"Face height") },
                              { _(L"Rainfall (in)"), _(L"Eye size") },
@@ -118,13 +131,13 @@ namespace Wisteria::UI
         guide.m_missingData = {
             _(L"Feature columns: a missing value is drawn as the midpoint of the feature. A "
               "row with every feature missing is not drawn."),
-            _(L"Hair style and hair addition: a missing category uses the default.")
+            _(L"Hair style and hair addition: a missing category uses the default."),
+            _(L"Label: a face with a missing label is drawn without one.")
         };
         guide.m_notes = {
             _(L"Only the first 36 rows are drawn, so filter or aggregate larger datasets first."),
             _(L"Features that are not assigned stay at their default look, so only assign the "
-              "variables you want to compare."),
-            _(L"Faces are labeled beneath with the dataset's ID column when labels are shown.")
+              "variables you want to compare.")
         };
         return guide;
         }
@@ -179,6 +192,13 @@ namespace Wisteria::UI
                 Wisteria::Settings::GetHighlightedLabelColor());
             featureGrid->Add(m_featureVarLabels[i], wxSizerFlags{}.CenterVertical());
             }
+
+        auto* labelLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, _(L"Label:"));
+        labelLabel->SetFont(labelLabel->GetFont().Bold());
+        featureGrid->Add(labelLabel, wxSizerFlags{}.CenterVertical());
+        m_labelVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
+        m_labelVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
+        featureGrid->Add(m_labelVarLabel, wxSizerFlags{}.CenterVertical());
 
         varsBox->Add(featureGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
@@ -269,7 +289,7 @@ namespace Wisteria::UI
         optionsSizer->Add(cosmeticBox, wxSizerFlags{}.Border().Expand());
 
         // show labels
-        optionsSizer->Add(new wxCheckBox(optionsPage, wxID_ANY, _(L"Show labels (from ID column)"),
+        optionsSizer->Add(new wxCheckBox(optionsPage, wxID_ANY, _(L"Show labels"),
                                          wxDefaultPosition, wxDefaultSize, 0,
                                          wxGenericValidator{ &m_showLabels }),
                           wxSizerFlags{}.Border());
@@ -298,35 +318,18 @@ namespace Wisteria::UI
     void InsertChernoffDlg::OnDatasetChanged()
         {
         m_featureVariables.clear();
+        m_labelVariable.clear();
         UpdateFeatureLabels();
         }
 
     //-------------------------------------------
     void InsertChernoffDlg::OnSelectVariables()
         {
-        const auto dataset = GetSelectedDataset();
-        if (dataset == nullptr)
+        if (GetSelectedDataset() == nullptr)
             {
             wxMessageBox(_(L"Please select a dataset first."), _(L"No Dataset"),
                          wxOK | wxICON_INFORMATION, this);
             return;
-            }
-
-        // prefer the stored column preview info (preserves original file order)
-        // over rebuilding it from the dataset's internal column grouping
-        Data::Dataset::ColumnPreviewInfo columnInfo;
-        if (GetReportBuilder() != nullptr)
-            {
-            const auto& importOpts = GetReportBuilder()->GetDatasetImportOptions();
-            const auto it = importOpts.find(GetSelectedDatasetName());
-            if (it != importOpts.cend())
-                {
-                columnInfo = it->second.m_columnPreviewInfo;
-                }
-            }
-        if (columnInfo.empty())
-            {
-            columnInfo = dataset->BuildColumnPreviewInfo(false);
             }
 
         using FID = Graphs::ChernoffFacesPlot::FeatureId;
@@ -339,7 +342,7 @@ namespace Wisteria::UI
 
         const auto parameters = GetParameters();
         std::vector<VariableSelectDlg::VariableListInfo> variableLists;
-        for (size_t paramIndex = 0; paramIndex < parameters.size(); ++paramIndex)
+        for (size_t paramIndex = 0; paramIndex < std::size(featureOrder); ++paramIndex)
             {
             const auto foundPos = m_featureVariables.find(featureOrder[paramIndex]);
             const bool isAssigned =
@@ -348,7 +351,10 @@ namespace Wisteria::UI
                 parameters[paramIndex],
                 isAssigned ? std::vector<wxString>{ foundPos->second } : std::vector<wxString>{}));
             }
-        VariableSelectDlg dlg(this, columnInfo, variableLists);
+        // the label follows the facial features
+        variableLists.push_back(
+            MakeVariableList(parameters.back(), GetDefaultLabelVariables(m_labelVariable)));
+        VariableSelectDlg dlg(this, GetLabelColumnInfo(), variableLists);
 
         if (dlg.ShowModal() != wxID_OK)
             {
@@ -365,6 +371,8 @@ namespace Wisteria::UI
                 m_featureVariables[featureOrder[i]] = vars.front();
                 }
             }
+        const auto labelVars = dlg.GetSelectedVariables(std::size(featureOrder));
+        m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
 
         UpdateFeatureLabels();
 
@@ -392,6 +400,7 @@ namespace Wisteria::UI
             m_featureVarLabels[i]->SetLabel((it != m_featureVariables.cend()) ? it->second :
                                                                                 wxString{});
             }
+        m_labelVarLabel->SetLabel(m_labelVariable);
 
         GetSideBarBook()->GetCurrentPage()->Layout();
         }
@@ -528,6 +537,7 @@ namespace Wisteria::UI
                 m_featureVariables[fid] = var;
                 }
             }
+        m_labelVariable = chernoff->GetLabelColumnName();
         UpdateFeatureLabels();
 
         // appearance options
@@ -607,6 +617,7 @@ namespace Wisteria::UI
                       optVar(FID::EyebrowSlant), optVar(FID::PupilDirection), optVar(FID::NoseSize),
                       optVar(FID::MouthWidth), optVar(FID::SmileFrown), optVar(FID::FaceColor),
                       optVar(FID::EarSize), optVar(FID::HairStyle), optVar(FID::HairAddition));
+        plot->SetLabelColumn(GetLabelVariable());
 
         const std::pair<FID, wxString> featureProps[] = {
             { FID::FaceWidth, L"face-width" },       { FID::FaceHeight, L"face-height" },
@@ -634,6 +645,9 @@ namespace Wisteria::UI
                 WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"variables." + propName, var,
                                                    oldExpanded);
                 }
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.label", GetLabelVariable(),
+                (oldChernoff != nullptr) ? oldChernoff->GetLabelColumnName() : wxString{});
             }
         else
             {
@@ -645,6 +659,10 @@ namespace Wisteria::UI
                     {
                     plot->SetPropertyTemplate(L"variables." + propName, var);
                     }
+                }
+            if (!GetLabelVariable().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.label", GetLabelVariable());
                 }
             }
 
