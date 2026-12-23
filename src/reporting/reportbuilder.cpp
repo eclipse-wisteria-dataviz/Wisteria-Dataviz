@@ -2292,9 +2292,11 @@ namespace Wisteria
                             sectionNode->GetProperty(L"end-label")->AsString();
                         subsetOpts.m_sectionIncludeSentinelLabels =
                             sectionNode->GetProperty(L"include-sentinel-labels")->AsBool(true);
+                        // the labels are stored as entered, but can contain constants
                         subsettedDataset = dataSubsetter.SubsetSection(
                             parentToSubset, subsetOpts.m_sectionColumn,
-                            subsetOpts.m_sectionStartLabel, subsetOpts.m_sectionEndLabel,
+                            ExpandConstants(subsetOpts.m_sectionStartLabel),
+                            ExpandConstants(subsetOpts.m_sectionEndLabel),
                             subsetOpts.m_sectionIncludeSentinelLabels);
                         }
 

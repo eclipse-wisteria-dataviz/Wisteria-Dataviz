@@ -1466,6 +1466,67 @@ TEST_CASE("Join with a dataset that doesn't exist", "[reportbuilder][merge]")
     CHECK(errors[0].m_message.Contains(L"Nonexistent"));
     }
 
+TEST_CASE("Section subset labels expand constants", "[reportbuilder][subset]")
+    {
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-section-constants-test.csv" };
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"Name,Day\nIsabelle,Monday\nEmma,Tuesday\nLuna,Wednesday\n"
+                      "Mizzy,Thursday\nSalem,Friday\n");
+        }
+
+    const wxString config{ LR"({
+  "name": "Section constants test",
+  "datasets": [
+    {
+      "name": "Students",
+      "path": "wisteria-section-constants-test.csv",
+      "categorical-columns": [ { "name": "Name" }, { "name": "Day" } ],
+      "formulas": [
+        { "name": "StartDay", "value": "Tuesday" },
+        { "name": "EndDay", "value": "Thursday" }
+      ],
+      "subsets": [
+        {
+          "name": "Midweek",
+          "section": {
+            "column": "Day",
+            "start-label": "{{StartDay}}",
+            "end-label": "{{EndDay}}"
+          }
+        }
+      ]
+    }
+  ],
+  "pages": []
+})" };
+
+    const wxLogNull noLog;
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfiguration(
+        config, tempDir + L"wisteria-section-constants-test.json", wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    CHECK(pages.empty());
+    CHECK(builder.UnloadPendingErrorMessages().empty());
+
+    const auto& datasets = builder.GetDatasets();
+    REQUIRE(datasets.contains(L"Midweek"));
+    const auto midweek = datasets.find(L"Midweek")->second;
+    REQUIRE(midweek->GetRowCount() == 3);
+    const auto dayColumn = midweek->GetCategoricalColumn(L"Day");
+    REQUIRE(dayColumn != midweek->GetCategoricalColumns().cend());
+    CHECK(dayColumn->GetValueAsLabel(0) == L"Tuesday");
+    CHECK(dayColumn->GetValueAsLabel(2) == L"Thursday");
+
+    // the labels are saved as entered, not expanded
+    const auto subsetOpts = builder.GetDatasetSubsetOptions().find(L"Midweek");
+    REQUIRE(subsetOpts != builder.GetDatasetSubsetOptions().cend());
+    CHECK(subsetOpts->second.m_sectionStartLabel == L"{{StartDay}}");
+    CHECK(subsetOpts->second.m_sectionEndLabel == L"{{EndDay}}");
+    }
+
 SCENARIO("Add categorical variables", "[data]")
     {
     Data::Dataset ds;
