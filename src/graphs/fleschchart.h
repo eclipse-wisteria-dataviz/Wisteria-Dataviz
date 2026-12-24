@@ -27,6 +27,7 @@ namespace Wisteria::Graphs
          \n
          The ID column's labels will be associated with each point,
          so it is recommended to fill this column with the documents' (or samples') names.
+         Call SetObservationLabelColumn() after SetData() to use a different column.
 
          A categorical column can also optionally be used as a grouping variable.
 
@@ -70,8 +71,9 @@ namespace Wisteria::Graphs
             @param groupColumnName The (optional) categorical column to use for grouping.
             @param includeSyllableRulerDocumentGroups Sets whether to include brackets along
                 the syllables-per-word ruler, showing the document names under each bracket.\n
-                This will only be applied if there are 1-50 documents on the
-                graph, and the document names must be in the dataset's ID column.
+                This will only be applied if there are 2-50 documents on the
+                graph, and the document names must be in the dataset's ID column
+                (or the column passed to SetObservationLabelColumn()).
             @note Call the parent canvas's `CalcAllSizes()` when setting to a new dataset to
                 re-plot the data.
             @throws std::runtime_error If any columns can't be found, throws an exception.\n
@@ -100,6 +102,9 @@ namespace Wisteria::Graphs
         void RecalcSizes(wxDC& dc) final;
         void SetAutoAccessibilityAttributes() final;
 
+        /// @brief Rebuilds the brackets showing the document names along the syllable ruler.
+        void UpdateSyllableRulerBrackets();
+
         wxString m_wordsPerSentenceColumn;
         wxString m_scoresColumn;
         wxString m_syllablesPerWordColumn;
@@ -108,6 +113,7 @@ namespace Wisteria::Graphs
         Data::Jitter m_jitterScores{ Wisteria::AxisType::LeftYAxis };
         Data::Jitter m_jitterSyllables{ Wisteria::AxisType::LeftYAxis };
         bool m_showConnectionLine{ true };
+        bool m_includeSyllableRulerDocumentGroups{ false };
         };
     } // namespace Wisteria::Graphs
 

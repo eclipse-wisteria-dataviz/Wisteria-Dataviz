@@ -14,22 +14,19 @@
 // them. The assertions are invariance based; a separate exact-value guard
 // compares against a recorded baseline.
 
+#include "../../src/graphs/fleschchart.h"
+#include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/fleschchart.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -133,20 +130,19 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "single-band", ChartSpec{} });
-        specs.push_back({ "spread",
-                          ChartSpec{ .m_wordsPerSentence = { 10, 14, 18, 22, 25 },
-                                     .m_scores = { 85, 72, 60, 50, 42 },
-                                     .m_syllablesPerWord = { 1.3, 1.4, 1.5, 1.6, 1.68 } } });
-        specs.push_back({ "two-groups",
-                          ChartSpec{ .m_wordsPerSentence = { 12, 20, 15, 22, 13, 19 },
-                                     .m_scores = { 78, 55, 70, 50, 75, 58 },
-                                     .m_syllablesPerWord = { 1.35, 1.55, 1.42, 1.6, 1.38, 1.52 },
-                                     .m_groupCodes = { 0, 1, 0, 1, 0, 1 },
-                                     .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
-        specs.push_back({ "tight",
-                          ChartSpec{ .m_wordsPerSentence = { 17, 17.5, 18 },
-                                     .m_scores = { 62, 61, 60 },
-                                     .m_syllablesPerWord = { 1.5, 1.51, 1.52 } } });
+        specs.push_back(
+            { "spread", ChartSpec{ .m_wordsPerSentence = { 10, 14, 18, 22, 25 },
+                                   .m_scores = { 85, 72, 60, 50, 42 },
+                                   .m_syllablesPerWord = { 1.3, 1.4, 1.5, 1.6, 1.68 } } });
+        specs.push_back(
+            { "two-groups", ChartSpec{ .m_wordsPerSentence = { 12, 20, 15, 22, 13, 19 },
+                                       .m_scores = { 78, 55, 70, 50, 75, 58 },
+                                       .m_syllablesPerWord = { 1.35, 1.55, 1.42, 1.6, 1.38, 1.52 },
+                                       .m_groupCodes = { 0, 1, 0, 1, 0, 1 },
+                                       .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
+        specs.push_back({ "tight", ChartSpec{ .m_wordsPerSentence = { 17, 17.5, 18 },
+                                              .m_scores = { 62, 61, 60 },
+                                              .m_syllablesPerWord = { 1.5, 1.51, 1.52 } } });
         return specs;
         }
 
@@ -160,26 +156,109 @@ namespace
         //         using-grouping, group count, object count
         if (specName == "single-band" || specName == "tight")
             {
-            return LayoutFingerprint{ { 0, 110, 10, 0, false, 12 },
-                                      { 0, 4, 1, 0, false, 5 },
-                                      false, 0, 16 };
+            return LayoutFingerprint{
+                { 0, 110, 10, 0, false, 12 }, { 0, 4, 1, 0, false, 5 }, false, 0, 16
+            };
             }
         if (specName == "spread")
             {
-            return LayoutFingerprint{ { 0, 110, 10, 0, false, 12 },
-                                      { 0, 4, 1, 0, false, 5 },
-                                      false, 0, 20 };
+            return LayoutFingerprint{
+                { 0, 110, 10, 0, false, 12 }, { 0, 4, 1, 0, false, 5 }, false, 0, 20
+            };
             }
         if (specName == "two-groups")
             {
-            return LayoutFingerprint{ { 0, 110, 10, 0, false, 12 },
-                                      { 0, 4, 1, 0, false, 5 },
-                                      true, 2, 22 };
+            return LayoutFingerprint{
+                { 0, 110, 10, 0, false, 12 }, { 0, 4, 1, 0, false, 5 }, true, 2, 22
+            };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
     } // namespace
+
+TEST_CASE("FleschChart labels", "[fleschchart][render][label]")
+    {
+    const auto makeChart = [](Canvas* canvas, const bool includeIds)
+    {
+        auto chart = std::make_shared<FleschChart>(canvas);
+        chart->SetData(
+            MakeStudentDataset({ L"wps", L"score", L"spw" },
+                               { { 14, 18, 20, 22 }, { 70, 60, 55, 50 }, { 1.3, 1.45, 1.35, 1.7 } },
+                               includeIds),
+            L"wps", L"score", L"spw", std::nullopt, true);
+        return chart;
+    };
+
+    // lays the chart out and gets the labels on the syllable ruler's brackets
+    const auto collectBracketLabels = [](Canvas* canvas, const std::shared_ptr<FleschChart>& flesch)
+    {
+        LayOutOffscreen(canvas, flesch);
+        std::vector<wxString> labels;
+        for (const auto& bracket : flesch->GetCustomAxes().at(2).GetBrackets())
+            {
+            labels.push_back(bracket.GetLabel().GetText());
+            }
+        return labels;
+    };
+
+    auto* canvas = MakeCanvas();
+
+    SECTION("points")
+        {
+        const auto chart = makeChart(canvas, true);
+        // each student has a point on all three rulers
+        const std::vector<wxString> studentLabels{
+            L"Isabelle", L"Isabelle", L"Isabelle", L"Emma",  L"Emma",  L"Emma",
+            L"Luna",     L"Luna",     L"Luna",     L"Mizzy", L"Mizzy", L"Mizzy"
+        };
+        CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+
+        chart->SetObservationLabelColumn(L"City");
+        CHECK(CollectPointLabels(canvas, chart) ==
+              std::vector<wxString>{ L"Akron", L"Akron", L"Akron", L"Dayton", L"Dayton", L"Dayton",
+                                     L"Akron", L"Akron", L"Akron", L"", L"", L"" });
+
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("syllable ruler brackets")
+        {
+        const auto chart = makeChart(canvas, true);
+        const std::vector<wxString> studentLabels{ L"Isabelle\nLuna", L"Emma", L"Mizzy", L"" };
+        CHECK(collectBracketLabels(canvas, chart) == studentLabels);
+
+        chart->SetObservationLabelColumn(L"City");
+        CHECK(collectBracketLabels(canvas, chart) ==
+              std::vector<wxString>{ L"Akron\nAkron", L"Dayton", L"", L"" });
+
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(collectBracketLabels(canvas, chart) == studentLabels);
+        }
+    SECTION("syllable ruler brackets use the ruler's font color")
+        {
+        const wxColour navy{ 0, 0, 128 };
+        const auto chart = makeChart(canvas, true);
+        chart->GetCustomAxes().at(2).SetFontColor(navy);
+        LayOutOffscreen(canvas, chart);
+
+        const auto& brackets = chart->GetCustomAxes().at(2).GetBrackets();
+        REQUIRE(brackets.size() == 4);
+        for (const auto& bracket : brackets)
+            {
+            CHECK(bracket.GetLabel().GetFontColor() == navy);
+            }
+        }
+    SECTION("syllable ruler brackets without IDs")
+        {
+        const auto chart = makeChart(canvas, false);
+        CHECK(collectBracketLabels(canvas, chart).empty());
+
+        chart->SetObservationLabelColumn(L"City");
+        CHECK(collectBracketLabels(canvas, chart) ==
+              std::vector<wxString>{ L"Akron\nAkron", L"Dayton", L"", L"" });
+        }
+    }
 
 TEST_CASE("FleschChart layout is deterministic and idempotent", "[fleschchart][render]")
     {
@@ -276,7 +355,7 @@ TEST_CASE("FleschChart characterization dump", "[fleschchart][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

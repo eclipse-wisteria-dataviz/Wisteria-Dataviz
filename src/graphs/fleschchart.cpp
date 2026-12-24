@@ -202,61 +202,81 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::FleschChart, Wisteria::Graphs::Group
                 }
             m_jitterSyllables.CalcSpread(jitterPoints);
 
-            auto& syllableRuler{ GetCustomAxes()[2] };
-            syllableRuler.ClearBrackets();
-            if (includeSyllableRulerDocumentGroups && data->HasValidIdData() && // needed for labels
-                data->GetRowCount() > 1 && data->GetRowCount() <= 50)
+            GetCustomAxes()[2].ClearBrackets();
+            }
+        m_includeSyllableRulerDocumentGroups = includeSyllableRulerDocumentGroups;
+        }
+
+    //----------------------------------------------------------------
+    void FleschChart::UpdateSyllableRulerBrackets()
+        {
+        if (!m_includeSyllableRulerDocumentGroups || GetDataset() == nullptr)
+            {
+            return;
+            }
+
+        auto& syllableRuler{ GetCustomAxes()[2] };
+        syllableRuler.ClearBrackets();
+
+        const auto documentLabels = GetObservationLabels();
+        if (documentLabels.size() <= 1 || documentLabels.size() > 50 ||
+            std::ranges::all_of(documentLabels, [](const auto& label) { return label.empty(); }))
+            {
+            return;
+            }
+
+        const auto syllablesPerWordColumn = GetContinuousColumn(m_syllablesPerWordColumn);
+
+        struct RulerBucket
+            {
+            double m_start{ 0 };
+            double m_end{ 0 };
+            wxString m_label;
+            };
+
+        std::array<RulerBucket, 4> buckets{ { { 120.0, 139.0, wxString{} },
+                                              { 140.0, 159.0, wxString{} },
+                                              { 160.0, 179.0, wxString{} },
+                                              { 180.0, 200.0, wxString{} } } };
+
+        for (size_t i = 0; i < GetDataset()->GetRowCount(); ++i)
+            {
+            if (std::isnan(syllablesPerWordColumn->GetValue(i)))
                 {
-                struct RulerBucket
+                continue;
+                }
+            const auto currentValue{ static_cast<size_t>(
+                std::clamp(syllablesPerWordColumn->GetValue(i) * 100, 120.0, 200.0)) };
+
+            for (auto& bucket : buckets)
+                {
+                if (currentValue >= bucket.m_start && currentValue <= bucket.m_end)
                     {
-                    double m_start{ 0 };
-                    double m_end{ 0 };
-                    wxString m_label;
-                    };
-
-                std::array<RulerBucket, 4> buckets{ { { 120.0, 139.0, wxString{} },
-                                                      { 140.0, 159.0, wxString{} },
-                                                      { 160.0, 179.0, wxString{} },
-                                                      { 180.0, 200.0, wxString{} } } };
-
-                for (size_t i = 0; i < GetDataset()->GetRowCount(); ++i)
-                    {
-                    if (std::isnan(syllablesPerWordColumn->GetValue(i)))
-                        {
-                        continue;
-                        }
-                    const auto currentValue{ static_cast<size_t>(
-                        std::clamp(syllablesPerWordColumn->GetValue(i) * 100, 120.0, 200.0)) };
-
-                    for (auto& bucket : buckets)
-                        {
-                        if (currentValue >= bucket.m_start && currentValue <= bucket.m_end)
-                            {
-                            bucket.m_label.append(GetDataset()->GetIdColumn().GetValue(i))
-                                .append(L'\n');
-                            break;
-                            }
-                        }
-                    }
-
-                syllableRuler.MirrorBracketsWhenDoubleSided(false);
-                for (auto& bucket : buckets)
-                    {
-                    bucket.m_label.Trim();
-                    syllableRuler.AddBracket(GraphItems::Axis::AxisBracket(
-                        bucket.m_start, bucket.m_end,
-                        bucket.m_start + ((bucket.m_end - bucket.m_start) * math_constants::half),
-                        bucket.m_label));
-                    syllableRuler.GetBrackets().back().GetLabel().SetLineSpacing(0);
-                    syllableRuler.GetBrackets().back().GetLabel().SetRightPadding(5);
+                    bucket.m_label.append(documentLabels[i]).append(L'\n');
+                    break;
                     }
                 }
+            }
+
+        syllableRuler.MirrorBracketsWhenDoubleSided(false);
+        for (auto& bucket : buckets)
+            {
+            bucket.m_label.Trim();
+            syllableRuler.AddBracket(GraphItems::Axis::AxisBracket(
+                bucket.m_start, bucket.m_end,
+                bucket.m_start + ((bucket.m_end - bucket.m_start) * math_constants::half),
+                bucket.m_label));
+            syllableRuler.GetBrackets().back().GetLabel().SetLineSpacing(0);
+            syllableRuler.GetBrackets().back().GetLabel().SetRightPadding(5);
+            syllableRuler.GetBrackets().back().GetLabel().SetFontColor(
+                syllableRuler.GetUserFontColor());
             }
         }
 
     //----------------------------------------------------------------
     void FleschChart::RecalcSizes(wxDC & dc)
         {
+        UpdateSyllableRulerBrackets();
         Graph2D::RecalcSizes(dc);
 
         // axis headers manage their own font, so update these to be the main axis font
@@ -358,6 +378,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::FleschChart, Wisteria::Graphs::Group
         const auto wordsPerSentenceColumn = GetContinuousColumn(m_wordsPerSentenceColumn);
         const auto scoresColumn = GetContinuousColumn(m_scoresColumn);
         const auto syllablesPerWordColumn = GetContinuousColumn(m_syllablesPerWordColumn);
+        const auto pointLabels = GetObservationLabels();
 
         // plot the points
         const auto& wordsRuler{ GetCustomAxes()[0] };
@@ -431,36 +452,36 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::FleschChart, Wisteria::Graphs::Group
                     IsUsingGrouping() ? GetSchemeIndexFromGroupId(groupColumn->GetValue(i)) : 0;
 
                 // points on the rulers
-                points->AddPoint(
-                    GraphItems::Point2D(
-                        GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
-                            .AnchorPoint(pt1)
-                            .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
-                                GetPlotOrCanvasColor()))
-                            .Scaling(GetScaling())
-                            .Brush(GetColorScheme()->GetColor(colorIndex)),
-                        Settings::GetPointRadius(), GetShapeScheme()->GetShape(colorIndex)),
-                    dc);
-                points->AddPoint(
-                    GraphItems::Point2D(
-                        GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
-                            .AnchorPoint(pt2)
-                            .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
-                                GetPlotOrCanvasColor()))
-                            .Scaling(GetScaling())
-                            .Brush(GetColorScheme()->GetColor(colorIndex)),
-                        Settings::GetPointRadius(), GetShapeScheme()->GetShape(colorIndex)),
-                    dc);
-                points->AddPoint(
-                    GraphItems::Point2D(
-                        GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
-                            .AnchorPoint(pt3)
-                            .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
-                                GetPlotOrCanvasColor()))
-                            .Scaling(GetScaling())
-                            .Brush(GetColorScheme()->GetColor(colorIndex)),
-                        Settings::GetPointRadius(), GetShapeScheme()->GetShape(colorIndex)),
-                    dc);
+                points->AddPoint(GraphItems::Point2D(
+                                     GraphItems::GraphItemInfo{ pointLabels[i] }
+                                         .AnchorPoint(pt1)
+                                         .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
+                                             GetPlotOrCanvasColor()))
+                                         .Scaling(GetScaling())
+                                         .Brush(GetColorScheme()->GetColor(colorIndex)),
+                                     Settings::GetPointRadius(),
+                                     GetShapeScheme()->GetShape(colorIndex)),
+                                 dc);
+                points->AddPoint(GraphItems::Point2D(
+                                     GraphItems::GraphItemInfo{ pointLabels[i] }
+                                         .AnchorPoint(pt2)
+                                         .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
+                                             GetPlotOrCanvasColor()))
+                                         .Scaling(GetScaling())
+                                         .Brush(GetColorScheme()->GetColor(colorIndex)),
+                                     Settings::GetPointRadius(),
+                                     GetShapeScheme()->GetShape(colorIndex)),
+                                 dc);
+                points->AddPoint(GraphItems::Point2D(
+                                     GraphItems::GraphItemInfo{ pointLabels[i] }
+                                         .AnchorPoint(pt3)
+                                         .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
+                                             GetPlotOrCanvasColor()))
+                                         .Scaling(GetScaling())
+                                         .Brush(GetColorScheme()->GetColor(colorIndex)),
+                                     Settings::GetPointRadius(),
+                                     GetShapeScheme()->GetShape(colorIndex)),
+                                 dc);
                 }
             }
         AddObject(std::move(points));
