@@ -284,6 +284,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LinePlot, Wisteria::Graphs::GroupGra
         const auto groupColumn = GetGroupColumn();
         const auto yColumn = GetContinuousColumn(m_yColumnName);
         const auto xColumns = GetXColumns();
+        const auto pointLabels = GetObservationLabels();
 
         // refresh each line's shape from the current scheme
         // (the scheme may have changed since SetData() was called)
@@ -344,7 +345,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LinePlot, Wisteria::Graphs::GroupGra
                     isLineGhosted);
                 points->AddPoint(
                     GraphItems::Point2D{
-                        GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
+                        GraphItems::GraphItemInfo{ pointLabels[i] }
                             .AnchorPoint(pt)
                             .Pen(GetMaybeGhostedColor(line.GetPen().GetColour(), isLineGhosted))
                             .Brush((ptColor.IsOk() ? ptColor :

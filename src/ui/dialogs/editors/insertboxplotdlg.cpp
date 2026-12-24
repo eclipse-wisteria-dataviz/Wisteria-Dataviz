@@ -452,7 +452,11 @@ namespace Wisteria::UI
         m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
 
         UpdateVariableLabels();
-        ResetAxisOptions();
+
+        if (m_continuousVariable != continuousDefault || m_groupVariable != groupDefault)
+            {
+            ResetAxisOptions();
+            }
         }
 
     //-------------------------------------------

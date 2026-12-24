@@ -25,6 +25,7 @@ namespace Wisteria::Graphs
          score(s) and another holds the syllables per 100 words for respective
          document (or samples). The ID column's labels will be associated with each point,
          so it is recommended to fill this column with the documents' (or samples') names.
+         (Call SetObservationLabelColumn() to use a different column.)
 
          A categorical column can also optionally be used as a grouping variable.
 

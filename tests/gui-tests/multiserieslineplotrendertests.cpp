@@ -13,22 +13,19 @@
 // assertions are invariance based; a separate exact-value guard compares against
 // a recorded baseline.
 
-#include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
+#include "../../src/graphs/multi_series_lineplot.h"
+#include "graphrenderharness.h"
 #include <algorithm>
+#include <catch2/catch_test_macros.hpp>
 #include <memory>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/multi_series_lineplot.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -106,7 +103,7 @@ namespace
 
     [[nodiscard]]
     LayoutFingerprint LayOutAndCapture(Canvas* canvas,
-                                      const std::shared_ptr<MultiSeriesLinePlot>& chart)
+                                       const std::shared_ptr<MultiSeriesLinePlot>& chart)
         {
         LayOutOffscreen(canvas, chart);
 
@@ -145,23 +142,19 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "two-series", ChartSpec{} });
-        specs.push_back(
-            { "three-series",
-              ChartSpec{ .m_yColumnNames = { L"y1", L"y2", L"y3" },
-                         .m_ySeries = { { 3, 8, 5, 11, 7, 14, 9, 6 },
-                                        { 5, 6, 9, 8, 12, 10, 15, 13 },
-                                        { 1, 4, 2, 7, 5, 9, 6, 3 } },
-                         .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
-        specs.push_back({ "single-series",
-                          ChartSpec{ .m_yColumnNames = { L"y1" },
-                                     .m_ySeries = { { 3, 8, 5, 11, 7, 14, 9, 6 } },
+        specs.push_back({ "three-series", ChartSpec{ .m_yColumnNames = { L"y1", L"y2", L"y3" },
+                                                     .m_ySeries = { { 3, 8, 5, 11, 7, 14, 9, 6 },
+                                                                    { 5, 6, 9, 8, 12, 10, 15, 13 },
+                                                                    { 1, 4, 2, 7, 5, 9, 6, 3 } },
+                                                     .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
+        specs.push_back({ "single-series", ChartSpec{ .m_yColumnNames = { L"y1" },
+                                                      .m_ySeries = { { 3, 8, 5, 11, 7, 14, 9, 6 } },
+                                                      .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
+        specs.push_back({ "wide-range-series",
+                          ChartSpec{ .m_yColumnNames = { L"y1", L"y2" },
+                                     .m_ySeries = { { 2, 90, 15, 400, 60, 720, 33, 210 },
+                                                    { 50, 300, 120, 650, 210, 800, 140, 500 } },
                                      .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
-        specs.push_back(
-            { "wide-range-series",
-              ChartSpec{ .m_yColumnNames = { L"y1", L"y2" },
-                         .m_ySeries = { { 2, 90, 15, 400, 60, 720, 33, 210 },
-                                        { 50, 300, 120, 650, 210, 800, 140, 500 } },
-                         .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
         return specs;
         }
 
@@ -175,32 +168,49 @@ namespace
         //         line count, object count
         if (specName == "two-series")
             {
-            return LayoutFingerprint{ { 0, 16, 2, 0, false, 9 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      2, 7 };
+            return LayoutFingerprint{ { 0, 16, 2, 0, false, 9 }, { 1, 8, 1, 0, false, 8 }, 2, 7 };
             }
         if (specName == "three-series")
             {
-            return LayoutFingerprint{ { 0, 16, 2, 0, false, 9 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      3, 8 };
+            return LayoutFingerprint{ { 0, 16, 2, 0, false, 9 }, { 1, 8, 1, 0, false, 8 }, 3, 8 };
             }
         if (specName == "single-series")
             {
-            return LayoutFingerprint{ { 0, 14, 2, 0, false, 8 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 6 };
+            return LayoutFingerprint{ { 0, 14, 2, 0, false, 8 }, { 1, 8, 1, 0, false, 8 }, 1, 6 };
             }
         if (specName == "wide-range-series")
             {
-            return LayoutFingerprint{ { 0, 800, 80, 0, false, 11 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      2, 7 };
+            return LayoutFingerprint{
+                { 0, 800, 80, 0, false, 11 }, { 1, 8, 1, 0, false, 8 }, 2, 7
+            };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
     } // namespace
+
+TEST_CASE("MultiSeriesLinePlot point labels", "[multiserieslineplot][render][label]")
+    {
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<MultiSeriesLinePlot>(canvas);
+    chart->SetData(MakeStudentDataset({ L"Fall", L"Spring", L"Week" },
+                                      { { 80, 85, 82, 88 }, { 70, 75, 72, 78 }, { 1, 2, 3, 4 } },
+                                      true),
+                   { L"Fall", L"Spring" }, L"Week");
+
+    // each line has a point for every observation
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna", L"Mizzy",
+                                               L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+    CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+
+    chart->SetObservationLabelColumn(L"City");
+    CHECK(CollectPointLabels(canvas, chart) == std::vector<wxString>{ L"Akron", L"Dayton", L"Akron",
+                                                                      L"", L"Akron", L"Dayton",
+                                                                      L"Akron", L"" });
+
+    chart->SetObservationLabelColumn(wxString{});
+    CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+    }
 
 TEST_CASE("MultiSeriesLinePlot layout is deterministic and idempotent",
           "[multiserieslineplot][render]")
@@ -302,7 +312,7 @@ TEST_CASE("MultiSeriesLinePlot characterization dump", "[multiserieslineplot][re
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

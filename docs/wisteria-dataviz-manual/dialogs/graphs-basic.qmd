@@ -221,6 +221,9 @@ The dataset should have one row per point, holding the measurement, its position
 **Grouping** (optional): Draws a separate line for each unique value (e.g., one line per gender).
 Without it, a single line is drawn.
 
+**Label** (optional): The text shown when a point is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
+
 ::: {.notesection data-latex=""}
 Row order matters.
 Each line is drawn through its points in the order that they appear in the dataset, not sorted by the x axis.
@@ -252,6 +255,9 @@ Each column you select is drawn as its own line.
 
 **X (axis)**: The position of each point along the x axis (e.g., a quarter or a year).
 All the lines share it.
+
+**Label** (optional): The text shown when a point is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
 
 ### Options {-}
 

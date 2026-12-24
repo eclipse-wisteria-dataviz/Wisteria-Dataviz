@@ -48,6 +48,12 @@ namespace Wisteria
                 ExpandAndCache(linePlot.get(), L"variables.x",
                                variablesNode->GetProperty(L"x")->AsString()),
                 (!groupVarName.empty() ? std::optional<wxString>(groupVarName) : std::nullopt));
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
+            if (!labelVarNameRaw.empty())
+                {
+                linePlot->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
+                }
+            linePlot->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
             LoadGraph(graphNode, canvas, currentRow, currentColumn, linePlot);
             LoadLinePlotBaseOptions(graphNode, linePlot.get());
 
@@ -107,6 +113,12 @@ namespace Wisteria
                                              variablesNode->GetProperty(L"y")->AsStrings()),
                               ExpandAndCache(linePlot.get(), L"variables.x",
                                              variablesNode->GetProperty(L"x")->AsString()));
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
+            if (!labelVarNameRaw.empty())
+                {
+                linePlot->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
+                }
+            linePlot->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
             LoadGraph(graphNode, canvas, currentRow, currentColumn, linePlot);
             LoadLinePlotBaseOptions(graphNode, linePlot.get());
 

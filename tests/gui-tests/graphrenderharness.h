@@ -19,18 +19,16 @@
 #ifndef WISTERIA_GRAPH_RENDER_HARNESS_H
 #define WISTERIA_GRAPH_RENDER_HARNESS_H
 
-#include <wx/wx.h>
-#include <wx/dcgraph.h>
-#include <wx/dcmemory.h>
-
+#include "../../src/base/canvas.h"
+#include "../../src/data/dataset.h"
+#include "../../src/graphs/graph2d.h"
 #include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
-
-#include "../../src/base/canvas.h"
-#include "../../src/data/dataset.h"
-#include "../../src/graphs/graph2d.h"
+#include <wx/dcgraph.h>
+#include <wx/dcmemory.h>
+#include <wx/wx.h>
 
 namespace wisteria_render_tests
     {
@@ -64,6 +62,70 @@ namespace wisteria_render_tests
         wxMemoryDC memDc{ bmp };
         wxGCDC gcdc{ memDc };
         canvas->CalcAllSizes(gcdc);
+        }
+
+    /// @brief Lays the graph out and gets its points' selection labels.
+    /// @param canvas The canvas to lay out on.
+    /// @param graph The graph to lay out.
+    /// @returns The labels, in the order that the points are drawn.
+    [[nodiscard]]
+    inline std::vector<wxString>
+    CollectPointLabels(Wisteria::Canvas* canvas,
+                       const std::shared_ptr<Wisteria::Graphs::Graph2D>& graph)
+        {
+        LayOutOffscreen(canvas, graph);
+
+        std::vector<wxString> labels;
+        for (const auto& object : graph->GetObjects())
+            {
+            const auto* points = dynamic_cast<const Wisteria::GraphItems::Points2D*>(object.get());
+            if (points != nullptr)
+                {
+                for (const auto& point : points->GetPoints())
+                    {
+                    labels.push_back(point.GetText());
+                    }
+                }
+            }
+        return labels;
+        }
+
+    /// @returns A dataset with four students (Isabelle, Emma, Luna, and Mizzy) as the IDs,
+    ///     a "Section" column (A, A, B, B), and a "City" column (Akron, Dayton, Akron, missing).
+    /// @param columnNames The names of the continuous columns.
+    /// @param columnValues The values for each continuous column (four for each).
+    /// @param includeIds @c false to leave the IDs blank.
+    [[nodiscard]]
+    inline std::shared_ptr<Wisteria::Data::Dataset>
+    MakeStudentDataset(const std::vector<wxString>& columnNames,
+                       const std::vector<std::vector<double>>& columnValues, const bool includeIds)
+        {
+        wxASSERT_MSG(columnNames.size() == columnValues.size(),
+                     L"column name and value counts differ in MakeStudentDataset()");
+        auto dataset = std::make_shared<Wisteria::Data::Dataset>();
+        for (const auto& columnName : columnNames)
+            {
+            dataset->AddContinuousColumn(columnName);
+            }
+        dataset->AddCategoricalColumn(L"Section", { { 0, L"A" }, { 1, L"B" } });
+        dataset->AddCategoricalColumn(L"City", { { 0, L"" }, { 1, L"Akron" }, { 2, L"Dayton" } });
+        dataset->GetIdColumn().SetName(L"Student");
+        const std::vector<wxString> students{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+        const std::vector<Wisteria::Data::GroupIdType> sections{ 0, 0, 1, 1 };
+        const std::vector<Wisteria::Data::GroupIdType> cities{ 1, 2, 1, 0 };
+        for (size_t idx = 0; idx < students.size(); ++idx)
+            {
+            std::vector<double> rowValues;
+            for (const auto& values : columnValues)
+                {
+                rowValues.push_back(values.at(idx));
+                }
+            dataset->AddRow(Wisteria::Data::RowInfo()
+                                .Continuous(rowValues)
+                                .Categoricals({ sections[idx], cities[idx] })
+                                .Id(includeIds ? students[idx] : wxString{}));
+            }
+        return dataset;
         }
 
     /// @brief One drawn snapshot of everything a test observes about a single axis.
@@ -132,8 +194,7 @@ namespace wisteria_render_tests
     [[nodiscard]]
     inline std::shared_ptr<Wisteria::Data::Dataset> MakeGroupedContinuousDataset(
         const wxString& columnName, const std::vector<double>& values,
-        const wxString& groupColumnName,
-        const std::vector<Wisteria::Data::GroupIdType>& groupCodes,
+        const wxString& groupColumnName, const std::vector<Wisteria::Data::GroupIdType>& groupCodes,
         const Wisteria::Data::ColumnWithStringTable::StringTableType& groupLabels)
         {
         wxASSERT_MSG(values.size() == groupCodes.size(),
@@ -156,7 +217,7 @@ namespace wisteria_render_tests
     [[nodiscard]]
     inline std::shared_ptr<Wisteria::Data::Dataset>
     MakeXYDataset(const wxString& yColumnName, const std::vector<double>& yValues,
-                 const wxString& xColumnName, const std::vector<double>& xValues)
+                  const wxString& xColumnName, const std::vector<double>& xValues)
         {
         wxASSERT_MSG(yValues.size() == xValues.size(),
                      L"y and x value counts differ in MakeXYDataset()");
@@ -175,12 +236,12 @@ namespace wisteria_render_tests
     /// @returns A dataset with two continuous columns and one categorical group
     ///     column. All three value vectors must be the same length.
     [[nodiscard]]
-    inline std::shared_ptr<Wisteria::Data::Dataset> MakeGroupedXYDataset(
-        const wxString& yColumnName, const std::vector<double>& yValues,
-        const wxString& xColumnName, const std::vector<double>& xValues,
-        const wxString& groupColumnName,
-        const std::vector<Wisteria::Data::GroupIdType>& groupCodes,
-        const Wisteria::Data::ColumnWithStringTable::StringTableType& groupLabels)
+    inline std::shared_ptr<Wisteria::Data::Dataset>
+    MakeGroupedXYDataset(const wxString& yColumnName, const std::vector<double>& yValues,
+                         const wxString& xColumnName, const std::vector<double>& xValues,
+                         const wxString& groupColumnName,
+                         const std::vector<Wisteria::Data::GroupIdType>& groupCodes,
+                         const Wisteria::Data::ColumnWithStringTable::StringTableType& groupLabels)
         {
         wxASSERT_MSG(yValues.size() == xValues.size() && yValues.size() == groupCodes.size(),
                      L"value counts differ in MakeGroupedXYDataset()");

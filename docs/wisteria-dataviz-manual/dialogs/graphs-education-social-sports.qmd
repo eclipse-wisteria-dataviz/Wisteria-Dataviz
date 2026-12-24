@@ -153,6 +153,9 @@ Values should start at 1 and usually go up to 4, although up to 12 is supported.
 **Grouping**: The name or ID of each observation (e.g., a student).
 Each one is drawn as its own line.
 
+**Label** (optional): The text shown when a point is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
+
 ### Options {-}
 
 **Time interval label**: Enter the label for the time intervals (e.g., *semester* or *year*).

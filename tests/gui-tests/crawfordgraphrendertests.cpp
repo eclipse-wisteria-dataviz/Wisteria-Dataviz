@@ -14,22 +14,19 @@
 // invariance based; a separate exact-value guard compares against a recorded
 // baseline.
 
+#include "../../src/graphs/crawfordgraph.h"
+#include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/crawfordgraph.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -130,17 +127,15 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "single-band", ChartSpec{} });
-        specs.push_back({ "spread",
-                          ChartSpec{ .m_scores = { 2.2, 2.8, 3.5, 4.0, 4.6 },
-                                     .m_syllables = { 175, 185, 198, 208, 220 } } });
-        specs.push_back({ "two-groups",
-                          ChartSpec{ .m_scores = { 3.0, 4.2, 3.4, 4.5, 2.9, 4.0 },
-                                     .m_syllables = { 190, 210, 195, 215, 185, 205 },
-                                     .m_groupCodes = { 0, 1, 0, 1, 0, 1 },
-                                     .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
-        specs.push_back({ "tight",
-                          ChartSpec{ .m_scores = { 3.5, 3.6, 3.7 },
-                                     .m_syllables = { 200, 201, 202 } } });
+        specs.push_back({ "spread", ChartSpec{ .m_scores = { 2.2, 2.8, 3.5, 4.0, 4.6 },
+                                               .m_syllables = { 175, 185, 198, 208, 220 } } });
+        specs.push_back(
+            { "two-groups", ChartSpec{ .m_scores = { 3.0, 4.2, 3.4, 4.5, 2.9, 4.0 },
+                                       .m_syllables = { 190, 210, 195, 215, 185, 205 },
+                                       .m_groupCodes = { 0, 1, 0, 1, 0, 1 },
+                                       .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
+        specs.push_back({ "tight", ChartSpec{ .m_scores = { 3.5, 3.6, 3.7 },
+                                              .m_syllables = { 200, 201, 202 } } });
         return specs;
         }
 
@@ -154,20 +149,39 @@ namespace
         //         using-grouping, group count, object count
         if (specName == "two-groups")
             {
-            return LayoutFingerprint{ { 166, 222, 2, 0, false, 29 },
-                                      { 0.5, 7, 0.5, 1, false, 14 },
-                                      true, 2, 145 };
+            return LayoutFingerprint{
+                { 166, 222, 2, 0, false, 29 }, { 0.5, 7, 0.5, 1, false, 14 }, true, 2, 145
+            };
             }
         if (specName == "single-band" || specName == "spread" || specName == "tight")
             {
-            return LayoutFingerprint{ { 166, 222, 2, 0, false, 29 },
-                                      { 0.5, 7, 0.5, 1, false, 14 },
-                                      false, 0, 145 };
+            return LayoutFingerprint{
+                { 166, 222, 2, 0, false, 29 }, { 0.5, 7, 0.5, 1, false, 14 }, false, 0, 145
+            };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
     } // namespace
+
+TEST_CASE("CrawfordGraph point labels", "[crawfordgraph][render][label]")
+    {
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<CrawfordGraph>(canvas);
+    chart->SetData(MakeStudentDataset({ L"Score", L"Syllables" },
+                                      { { 3.0, 3.8, 4.2, 4.5 }, { 195, 205, 212, 215 } }, true),
+                   L"Score", L"Syllables", std::nullopt);
+
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+    CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+
+    chart->SetObservationLabelColumn(L"City");
+    CHECK(CollectPointLabels(canvas, chart) ==
+          std::vector<wxString>{ L"Akron", L"Dayton", L"Akron", L"" });
+
+    chart->SetObservationLabelColumn(wxString{});
+    CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+    }
 
 TEST_CASE("CrawfordGraph layout is deterministic and idempotent", "[crawfordgraph][render]")
     {
@@ -266,7 +280,7 @@ TEST_CASE("CrawfordGraph characterization dump", "[crawfordgraph][render][.dump]
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

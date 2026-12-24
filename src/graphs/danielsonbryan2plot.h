@@ -27,6 +27,7 @@ namespace Wisteria::Graphs
          This plot accepts a Data::Dataset where one continuous column contains the DB score(s)
          for document (or samples). The ID column's labels will be associated with each point,
          so it is recommended to fill this column with the documents' (or samples') names.
+         (Call SetObservationLabelColumn() to use a different column.)
 
          A categorical column can also optionally be used as a grouping variable.
 

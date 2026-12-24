@@ -153,6 +153,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MultiSeriesLinePlot, Wisteria::Graph
 
         const auto yColumns = LoadYColumns();
         const auto xColumns = GetXColumns();
+        const auto pointLabels = GetObservationLabels();
 
         for (size_t colCounter = 0; colCounter < yColumns.size(); ++colCounter)
             {
@@ -203,7 +204,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::MultiSeriesLinePlot, Wisteria::Graph
                     isLineGhosted);
                 points->AddPoint(
                     GraphItems::Point2D{
-                        GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
+                        GraphItems::GraphItemInfo{ pointLabels[i] }
                             .AnchorPoint(pt)
                             .Pen(GetMaybeGhostedColor(GetLines()[colCounter].GetPen().GetColour(),
                                                       isLineGhosted))

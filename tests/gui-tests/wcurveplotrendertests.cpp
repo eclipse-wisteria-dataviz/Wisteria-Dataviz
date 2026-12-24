@@ -12,23 +12,20 @@
 // groups the data into one line per observation. The assertions are invariance
 // based; a separate exact-value guard compares against a recorded baseline.
 
-#include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
+#include "../../src/graphs/wcurveplot.h"
+#include "graphrenderharness.h"
 #include <algorithm>
+#include <catch2/catch_test_macros.hpp>
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/wcurveplot.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -120,24 +117,21 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "two-students", ChartSpec{} });
+        specs.push_back({ "three-students",
+                          ChartSpec{ .m_yValues = { 6, 2, 5, 5, 2, 2.5, 3.2, 5.25, 5.75, 1, 4, 2 },
+                                     .m_xValues = { 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4 },
+                                     .m_groupCodes = { 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2 },
+                                     .m_groupLabels = {
+                                         { 0, L"Nancy" }, { 1, L"Tina" }, { 2, L"Sharry" } } } });
+        specs.push_back({ "single-student", ChartSpec{ .m_yValues = { 4, 1, 3, 2 },
+                                                       .m_xValues = { 1, 2, 3, 4 },
+                                                       .m_groupCodes = { 0, 0, 0, 0 },
+                                                       .m_groupLabels = { { 0, L"Frank" } } } });
         specs.push_back(
-            { "three-students",
-              ChartSpec{ .m_yValues = { 6, 2, 5, 5, 2, 2.5, 3.2, 5.25, 5.75, 1, 4, 2 },
-                         .m_xValues = { 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4 },
-                         .m_groupCodes = { 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2 },
-                         .m_groupLabels = { { 0, L"Nancy" }, { 1, L"Tina" }, { 2, L"Sharry" } } } });
-        specs.push_back(
-            { "single-student",
-              ChartSpec{ .m_yValues = { 4, 1, 3, 2 },
-                         .m_xValues = { 1, 2, 3, 4 },
-                         .m_groupCodes = { 0, 0, 0, 0 },
-                         .m_groupLabels = { { 0, L"Frank" } } } });
-        specs.push_back(
-            { "four-periods-wide",
-              ChartSpec{ .m_yValues = { 7, 1, 6, 2, 3, 7, 2, 6 },
-                         .m_xValues = { 1, 2, 3, 4, 1, 2, 3, 4 },
-                         .m_groupCodes = { 0, 0, 0, 0, 1, 1, 1, 1 },
-                         .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
+            { "four-periods-wide", ChartSpec{ .m_yValues = { 7, 1, 6, 2, 3, 7, 2, 6 },
+                                              .m_xValues = { 1, 2, 3, 4, 1, 2, 3, 4 },
+                                              .m_groupCodes = { 0, 0, 0, 0, 1, 1, 1, 1 },
+                                              .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
         return specs;
         }
 
@@ -151,32 +145,43 @@ namespace
         //         line count, object count
         if (specName == "two-students")
             {
-            return LayoutFingerprint{ { 0, 6, 1, 1, false, 7 },
-                                      { 1, 4, 1, 0, false, 4 },
-                                      2, 6 };
+            return LayoutFingerprint{ { 0, 6, 1, 1, false, 7 }, { 1, 4, 1, 0, false, 4 }, 2, 6 };
             }
         if (specName == "three-students")
             {
-            return LayoutFingerprint{ { 0, 6, 1, 1, false, 7 },
-                                      { 1, 4, 1, 0, false, 4 },
-                                      3, 7 };
+            return LayoutFingerprint{ { 0, 6, 1, 1, false, 7 }, { 1, 4, 1, 0, false, 4 }, 3, 7 };
             }
         if (specName == "single-student")
             {
-            return LayoutFingerprint{ { 0, 4, 1, 0, false, 5 },
-                                      { 1, 4, 1, 0, false, 4 },
-                                      1, 5 };
+            return LayoutFingerprint{ { 0, 4, 1, 0, false, 5 }, { 1, 4, 1, 0, false, 4 }, 1, 5 };
             }
         if (specName == "four-periods-wide")
             {
-            return LayoutFingerprint{ { 0, 7, 1, 0, false, 8 },
-                                      { 1, 4, 1, 0, false, 4 },
-                                      2, 6 };
+            return LayoutFingerprint{ { 0, 7, 1, 0, false, 8 }, { 1, 4, 1, 0, false, 4 }, 2, 6 };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
     } // namespace
+
+TEST_CASE("WCurvePlot point labels", "[wcurveplot][render][label]")
+    {
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<WCurvePlot>(canvas);
+    chart->SetData(
+        MakeStudentDataset({ L"Belong", L"Year" }, { { 6, 2, 5, 3 }, { 1, 2, 1, 2 } }, true),
+        L"Belong", L"Year", std::optional<wxString>{ L"Section" });
+
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+    CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+
+    chart->SetObservationLabelColumn(L"City");
+    CHECK(CollectPointLabels(canvas, chart) ==
+          std::vector<wxString>{ L"Akron", L"Dayton", L"Akron", L"" });
+
+    chart->SetObservationLabelColumn(wxString{});
+    CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+    }
 
 TEST_CASE("WCurvePlot layout is deterministic and idempotent", "[wcurveplot][render]")
     {
@@ -278,7 +283,7 @@ TEST_CASE("WCurvePlot characterization dump", "[wcurveplot][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

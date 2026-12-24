@@ -287,6 +287,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::CrawfordGraph, Wisteria::Graphs::Gro
         const auto groupColumn = GetGroupColumn();
         const auto scoresColumn = GetContinuousColumn(m_scoresColumn);
         const auto syllablesPer100WordsColumn = GetContinuousColumn(m_syllablesPer100WordsColumn);
+        const auto pointLabels = GetObservationLabels();
 
         // plot the data
         auto points = std::make_unique<GraphItems::Points2D>(wxNullPen);
@@ -314,13 +315,13 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::CrawfordGraph, Wisteria::Graphs::Gro
             if (GetPhysicalCoordinates(currentScore, currentSyllableCount, pt))
                 {
                 points->AddPoint(
-                    GraphItems::Point2D(
-                        GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
-                            .AnchorPoint(pt)
-                            .Pen(
-                                Colors::ColorContrast::BlackOrWhiteContrast(GetPlotOrCanvasColor()))
-                            .Brush(GetColorScheme()->GetColor(colorIndex)),
-                        Settings::GetPointRadius(), GetShapeScheme()->GetShape(colorIndex)),
+                    GraphItems::Point2D(GraphItems::GraphItemInfo{ pointLabels[i] }
+                                            .AnchorPoint(pt)
+                                            .Pen(Colors::ColorContrast::BlackOrWhiteContrast(
+                                                GetPlotOrCanvasColor()))
+                                            .Brush(GetColorScheme()->GetColor(colorIndex)),
+                                        Settings::GetPointRadius(),
+                                        GetShapeScheme()->GetShape(colorIndex)),
                     dc);
                 }
             }

@@ -306,6 +306,11 @@ namespace Wisteria::UI
             return;
             }
 
+        const wxString previousXVariable{ m_xVariable };
+        const wxString previousYVariable{ m_yVariable };
+        const wxString previousSizeVariable{ m_sizeVariable };
+        const wxString previousGroupVariable{ m_groupVariable };
+
         const auto xVars = dlg.GetSelectedVariables(0);
         m_xVariable = xVars.empty() ? wxString{} : xVars.front();
 
@@ -322,7 +327,12 @@ namespace Wisteria::UI
         m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
 
         UpdateVariableLabels();
-        ResetAxisOptions();
+
+        if (m_xVariable != previousXVariable || m_yVariable != previousYVariable ||
+            m_sizeVariable != previousSizeVariable || m_groupVariable != previousGroupVariable)
+            {
+            ResetAxisOptions();
+            }
         }
 
     //-------------------------------------------

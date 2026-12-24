@@ -808,6 +808,8 @@ Properties for `"line-plot"` nodes:
   - `"x"`: The X column.
   - `"y"`: The Y column.
   - `"group"`: The grouping column (this is optional).
+  - `"label"`: The categorical or ID column with the text shown when a point is selected (this is optional). \
+    If not specified, then the dataset's ID column (if it has one) is used.
 - `"auto-spline"`: `true` to draw lines that zigzag back and forth along the X axis as splines (default is `true`).
 - `"ghost-opacity"`: A number specifying the opacity level of non-showcased lines.
 - `"showcase-lines"`: An array of strings specifying which lines to showcase.
@@ -822,6 +824,8 @@ Properties for `"multi-series-line-plot"` nodes:
 - `"variables"`: An item containing the following properties:
   - `"x"`: The X column.
   - `"y"`: The Y column(s) (an array of strings).
+  - `"label"`: The categorical or ID column with the text shown when a point is selected (this is optional). \
+    If not specified, then the dataset's ID column (if it has one) is used.
 - Some base properties available to [graphs](#graph-properties) and [line plots](#line-plot-properties).
 :::
 
@@ -1964,6 +1968,8 @@ Properties for `"w-curve-plot"` nodes:
   - `"x"`: The X column.
   - `"y"`: The Y column.
   - `"group"`: The grouping column (this is optional).
+  - `"label"`: The categorical or ID column with the text shown when a point is selected (this is optional). \
+    If not specified, then the dataset's ID column (if it has one) is used.
 - `"time-interval-label"`: The label for the major time intervals used in the data collection (e.g., `"semester"` or `"year"`).
 - Some base properties available to [graphs](#graph-properties).
 :::

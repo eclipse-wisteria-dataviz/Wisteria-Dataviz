@@ -321,6 +321,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LixGaugeGerman, Wisteria::Graphs::Gr
             }
         const auto groupColumn = GetGroupColumn();
         const auto scoresColumn = GetContinuousColumn(m_scoresColumn);
+        const auto pointLabels = GetObservationLabels();
 
         // start plotting the points
         const auto& middleRuler{ GetCustomAxes()[1] };
@@ -357,15 +358,15 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::LixGaugeGerman, Wisteria::Graphs::Gr
                 wxPoint pt(middleRuler.GetPhysicalCustomXPosition(), yPt);
                 m_jitter.JitterPoint(pt);
                 // points on the middle ruler
-                points->AddPoint(
-                    GraphItems::Point2D(
-                        GraphItems::GraphItemInfo{ GetDataset()->GetIdColumn().GetValue(i) }
-                            .AnchorPoint(pt)
-                            .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
-                                GetPlotOrCanvasColor()))
-                            .Brush(GetColorScheme()->GetColor(colorIndex)),
-                        Settings::GetPointRadius(), GetShapeScheme()->GetShape(colorIndex)),
-                    dc);
+                points->AddPoint(GraphItems::Point2D(
+                                     GraphItems::GraphItemInfo{ pointLabels[i] }
+                                         .AnchorPoint(pt)
+                                         .Pen(Wisteria::Colors::ColorContrast::BlackOrWhiteContrast(
+                                             GetPlotOrCanvasColor()))
+                                         .Brush(GetColorScheme()->GetColor(colorIndex)),
+                                     Settings::GetPointRadius(),
+                                     GetShapeScheme()->GetShape(colorIndex)),
+                                 dc);
                 }
             }
         AddObject(std::move(points));

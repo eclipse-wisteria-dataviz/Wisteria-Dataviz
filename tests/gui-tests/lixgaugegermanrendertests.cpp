@@ -14,22 +14,19 @@
 // assertions are invariance based; a separate exact-value guard compares against
 // a recorded baseline.
 
+#include "../../src/graphs/lixgaugegerman.h"
+#include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/lixgaugegerman.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -78,9 +75,10 @@ namespace
     std::shared_ptr<LixGaugeGerman> BuildChart(Canvas* canvas, const ChartSpec& spec)
         {
         const bool grouped{ !spec.m_groupCodes.empty() };
-        auto dataset = grouped ? MakeGroupedContinuousDataset(L"score", spec.m_scores, L"group",
-                                                             spec.m_groupCodes, spec.m_groupLabels) :
-                                 MakeContinuousDataset(L"score", spec.m_scores);
+        auto dataset = grouped ?
+                           MakeGroupedContinuousDataset(L"score", spec.m_scores, L"group",
+                                                        spec.m_groupCodes, spec.m_groupLabels) :
+                           MakeContinuousDataset(L"score", spec.m_scores);
 
         auto chart = std::make_shared<LixGaugeGerman>(canvas);
         chart->UseEnglishLabels(spec.m_useEnglishLabels);
@@ -108,12 +106,11 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "single-band", ChartSpec{} });
+        specs.push_back({ "spread", ChartSpec{ .m_scores = { 24, 33, 41, 50, 58, 45, 37 } } });
         specs.push_back(
-            { "spread", ChartSpec{ .m_scores = { 24, 33, 41, 50, 58, 45, 37 } } });
-        specs.push_back({ "two-groups",
-                          ChartSpec{ .m_scores = { 35, 55, 40, 58, 33, 52 },
-                                     .m_groupCodes = { 0, 1, 0, 1, 0, 1 },
-                                     .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
+            { "two-groups", ChartSpec{ .m_scores = { 35, 55, 40, 58, 33, 52 },
+                                       .m_groupCodes = { 0, 1, 0, 1, 0, 1 },
+                                       .m_groupLabels = { { 0, L"A" }, { 1, L"B" } } } });
         specs.push_back({ "english-labels",
                           ChartSpec{ .m_scores = { 30, 44, 52 }, .m_useEnglishLabels = true } });
         return specs;
@@ -129,21 +126,38 @@ namespace
         //         using-grouping, group count, object count
         if (specName == "two-groups")
             {
-            return LayoutFingerprint{ { 20, 70, 5, 0, true, 11 },
-                                      { 0, 2, 1, 0, false, 3 },
-                                      true, 2, 8 };
+            return LayoutFingerprint{
+                { 20, 70, 5, 0, true, 11 }, { 0, 2, 1, 0, false, 3 }, true, 2, 8
+            };
             }
-        if (specName == "single-band" || specName == "spread" ||
-            specName == "english-labels")
+        if (specName == "single-band" || specName == "spread" || specName == "english-labels")
             {
-            return LayoutFingerprint{ { 20, 70, 5, 0, true, 11 },
-                                      { 0, 2, 1, 0, false, 3 },
-                                      false, 0, 8 };
+            return LayoutFingerprint{
+                { 20, 70, 5, 0, true, 11 }, { 0, 2, 1, 0, false, 3 }, false, 0, 8
+            };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
     } // namespace
+
+TEST_CASE("LixGaugeGerman point labels", "[lixgaugegerman][render][label]")
+    {
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<LixGaugeGerman>(canvas);
+    chart->SetData(MakeStudentDataset({ L"Score" }, { { 32, 40, 48, 55 } }, true), L"Score",
+                   std::nullopt);
+
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+    CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+
+    chart->SetObservationLabelColumn(L"City");
+    CHECK(CollectPointLabels(canvas, chart) ==
+          std::vector<wxString>{ L"Akron", L"Dayton", L"Akron", L"" });
+
+    chart->SetObservationLabelColumn(wxString{});
+    CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+    }
 
 TEST_CASE("LixGaugeGerman layout is deterministic and idempotent", "[lixgaugegerman][render]")
     {
@@ -242,7 +256,7 @@ TEST_CASE("LixGaugeGerman characterization dump", "[lixgaugegerman][render][.dum
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

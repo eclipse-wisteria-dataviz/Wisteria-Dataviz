@@ -27,7 +27,7 @@ namespace Wisteria::UI
         @details Extends InsertGraphDlg with an "Options" page containing:
             - A dataset selector (from the project's datasets).
             - A "Variables..." button that opens a VariableSelectDlg
-              for selecting Y, X, and an optional grouping column.
+              for selecting Y, X, and optional grouping and label columns.
             - Labels showing the current variable selections.
             - A checkbox for auto-splining.
             - Legend placement.*/
@@ -77,6 +77,13 @@ namespace Wisteria::UI
             return m_groupVariable;
             }
 
+        /// @returns The label variable name, or empty to use the dataset's ID column.
+        [[nodiscard]]
+        const wxString& GetLabelVariable() const noexcept
+            {
+            return m_labelVariable;
+            }
+
         /// @returns Whether to enable auto-splining.
         [[nodiscard]]
         bool GetAutoSpline() const noexcept
@@ -124,6 +131,7 @@ namespace Wisteria::UI
         void OnDatasetChanged();
         void OnEditShowcasedLine();
         void UpdateVariableLabels();
+        void ClearShowcasedLines();
 
         // starts at +2 to avoid collision with InsertItemDlg::ID_PAGE_SECTION (+1)
         constexpr static wxWindowID ID_OPTIONS_SECTION{ wxID_HIGHEST + 2 };
@@ -132,6 +140,7 @@ namespace Wisteria::UI
         wxStaticText* m_xVarLabel{ nullptr };
         wxStaticText* m_yVarLabel{ nullptr };
         wxStaticText* m_groupVarLabel{ nullptr };
+        wxStaticText* m_labelVarLabel{ nullptr };
         wxEditableListBox* m_showcaseListBox{ nullptr };
 
         // DDX data members
@@ -142,6 +151,7 @@ namespace Wisteria::UI
         wxString m_xVariable;
         wxString m_yVariable;
         wxString m_groupVariable;
+        wxString m_labelVariable;
         };
     } // namespace Wisteria::UI
 

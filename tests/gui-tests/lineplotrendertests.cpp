@@ -11,23 +11,20 @@
 // number of render objects produced. The assertions are invariance based; a
 // separate exact-value guard compares against a recorded baseline.
 
-#include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
+#include "../../src/graphs/lineplot.h"
+#include "graphrenderharness.h"
 #include <algorithm>
+#include <catch2/catch_test_macros.hpp>
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/lineplot.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Data;
@@ -74,11 +71,10 @@ namespace
     [[nodiscard]]
     std::shared_ptr<LinePlot> BuildChart(Canvas* canvas, const ChartSpec& spec)
         {
-        auto dataset =
-            spec.m_groupCodes.empty() ?
-                MakeXYDataset(L"y", spec.m_yValues, L"x", spec.m_xValues) :
-                MakeGroupedXYDataset(L"y", spec.m_yValues, L"x", spec.m_xValues, L"group",
-                                     spec.m_groupCodes, spec.m_groupLabels);
+        auto dataset = spec.m_groupCodes.empty() ?
+                           MakeXYDataset(L"y", spec.m_yValues, L"x", spec.m_xValues) :
+                           MakeGroupedXYDataset(L"y", spec.m_yValues, L"x", spec.m_xValues,
+                                                L"group", spec.m_groupCodes, spec.m_groupLabels);
 
         auto chart = std::make_shared<LinePlot>(canvas);
         chart->SetData(dataset, L"y", L"x",
@@ -131,12 +127,12 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "single-eight", ChartSpec{} });
-        specs.push_back({ "wide-y-range",
-                          ChartSpec{ .m_yValues = { 2, 90, 15, 400, 60, 720, 33, 210 },
-                                     .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
-        specs.push_back({ "negative-quadrant",
-                          ChartSpec{ .m_yValues = { -8, -3, -12, -1, -6, -15, -4, -9 },
-                                     .m_xValues = { -4, -3, -2, -1, 1, 2, 3, 4 } } });
+        specs.push_back(
+            { "wide-y-range", ChartSpec{ .m_yValues = { 2, 90, 15, 400, 60, 720, 33, 210 },
+                                         .m_xValues = { 1, 2, 3, 4, 5, 6, 7, 8 } } });
+        specs.push_back(
+            { "negative-quadrant", ChartSpec{ .m_yValues = { -8, -3, -12, -1, -6, -15, -4, -9 },
+                                              .m_xValues = { -4, -3, -2, -1, 1, 2, 3, 4 } } });
         specs.push_back(
             { "three-lines",
               ChartSpec{ .m_yValues = { 3, 30, 60, 5, 33, 63, 7, 36, 66, 9, 39, 69 },
@@ -156,32 +152,60 @@ namespace
         //         line count, object count
         if (specName == "single-eight")
             {
-            return LayoutFingerprint{ { 0, 14, 2, 0, false, 8 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 6 };
+            return LayoutFingerprint{ { 0, 14, 2, 0, false, 8 }, { 1, 8, 1, 0, false, 8 }, 1, 6 };
             }
         if (specName == "wide-y-range")
             {
-            return LayoutFingerprint{ { 0, 800, 80, 0, false, 11 },
-                                      { 1, 8, 1, 0, false, 8 },
-                                      1, 6 };
+            return LayoutFingerprint{
+                { 0, 800, 80, 0, false, 11 }, { 1, 8, 1, 0, false, 8 }, 1, 6
+            };
             }
         if (specName == "negative-quadrant")
             {
-            return LayoutFingerprint{ { -16, 0, 2, 0, false, 9 },
-                                      { -4, 4, 1, 0, false, 9 },
-                                      1, 6 };
+            return LayoutFingerprint{ { -16, 0, 2, 0, false, 9 }, { -4, 4, 1, 0, false, 9 }, 1, 6 };
             }
         if (specName == "three-lines")
             {
-            return LayoutFingerprint{ { 0, 70, 5, 0, false, 15 },
-                                      { 1, 4, 1, 0, false, 4 },
-                                      3, 8 };
+            return LayoutFingerprint{ { 0, 70, 5, 0, false, 15 }, { 1, 4, 1, 0, false, 4 }, 3, 8 };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
     } // namespace
+
+TEST_CASE("LinePlot point labels", "[lineplot][render][label]")
+    {
+    const std::vector<wxString> studentLabels{ L"Isabelle", L"Emma", L"Luna", L"Mizzy" };
+    // last observation has a missing city
+    const std::vector<wxString> cityLabels{ L"Akron", L"Dayton", L"Akron", L"" };
+    const std::vector<wxString> columnNames{ L"Score", L"Week" };
+    const std::vector<std::vector<double>> columnValues{ { 80, 85, 82, 88 }, { 1, 2, 3, 4 } };
+
+    for (const auto& groupColumn :
+         { std::optional<wxString>{}, std::optional<wxString>{ L"Section" } })
+        {
+        auto* canvas = MakeCanvas();
+        auto chart = std::make_shared<LinePlot>(canvas);
+        chart->SetData(MakeStudentDataset(columnNames, columnValues, true), L"Score", L"Week",
+                       groupColumn);
+        CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+
+        chart->SetObservationLabelColumn(L"City");
+        CHECK(CollectPointLabels(canvas, chart) == cityLabels);
+
+        CHECK_THROWS_AS(chart->SetObservationLabelColumn(L"Bogus"), std::runtime_error);
+        CHECK(CollectPointLabels(canvas, chart) == cityLabels);
+
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(CollectPointLabels(canvas, chart) == studentLabels);
+
+        // resetting the data goes back to the ID column
+        chart->SetObservationLabelColumn(L"City");
+        chart->SetData(MakeStudentDataset(columnNames, columnValues, false), L"Score", L"Week",
+                       groupColumn);
+        CHECK(CollectPointLabels(canvas, chart) == std::vector<wxString>(4));
+        }
+    }
 
 TEST_CASE("LinePlot layout is deterministic and idempotent", "[lineplot][render]")
     {
@@ -287,7 +311,7 @@ TEST_CASE("LinePlot characterization dump", "[lineplot][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }

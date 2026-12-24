@@ -27,7 +27,8 @@ namespace Wisteria::UI
         @details Extends InsertGraphDlg with an "Options" page containing:
             - A dataset selector (from the project's datasets).
             - A "Variables..." button that opens a VariableSelectDlg
-              for selecting multiple Y columns and a single X column.
+              for selecting multiple Y columns, a single X column,
+              and an optional label column.
             - Labels showing the current variable selections.
             - A checkbox for auto-splining.
             - Legend placement.*/
@@ -70,6 +71,13 @@ namespace Wisteria::UI
             return m_xVariable;
             }
 
+        /// @returns The label variable name, or empty to use the dataset's ID column.
+        [[nodiscard]]
+        const wxString& GetLabelVariable() const noexcept
+            {
+            return m_labelVariable;
+            }
+
         /// @returns Whether to enable auto-splining.
         [[nodiscard]]
         bool GetAutoSpline() const noexcept
@@ -110,12 +118,14 @@ namespace Wisteria::UI
 
         wxStaticText* m_xVarLabel{ nullptr };
         wxStaticText* m_yVarsLabel{ nullptr };
+        wxStaticText* m_labelVarLabel{ nullptr };
 
         // DDX data members
         bool m_autoSpline{ true };
 
         wxString m_xVariable;
         std::vector<wxString> m_yVariables;
+        wxString m_labelVariable;
         };
     } // namespace Wisteria::UI
 

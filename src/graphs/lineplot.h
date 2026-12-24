@@ -29,6 +29,9 @@ namespace Wisteria::Graphs
             A grouping column can optionally be used to create separate lines for different groups
             in the data.
 
+            The points' selection labels are from the ID column, or from the column set by
+            SetObservationLabelColumn().
+
         @par Missing Data:
             - Missing data in the group column will be shown as an empty legend label.
             - If either the X or Y value is missing data, then a gap in the line will be shown

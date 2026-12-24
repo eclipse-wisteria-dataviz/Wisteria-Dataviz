@@ -23,6 +23,9 @@ namespace Wisteria::Graphs
             (i.e., the dependent measurements) and another column is the X values.
             (X can either be a continuous or categorical column.)
 
+            The points' selection labels are from the ID column, or from the column set by
+            SetObservationLabelColumn().
+
         @par Missing Data:
               - If either the X or Y value is missing data, then a gap in a line will be shown
               where the observation appeared in the series. Because the points are drawn

@@ -55,6 +55,18 @@ namespace Wisteria::UI
                    .m_values = {},
                    .m_multiple = false,
                    .m_condition = wxString{},
+                   .m_group = wxString{} },
+                 { .m_name = _(L"Label"),
+                   .m_types = { Data::Dataset::ColumnImportType::String,
+                                Data::Dataset::ColumnImportType::Discrete,
+                                Data::Dataset::ColumnImportType::DichotomousString,
+                                Data::Dataset::ColumnImportType::DichotomousDiscrete },
+                   .m_requirement = DataGuideRequirement::Optional,
+                   .m_description = _(L"The text shown when a point is selected. The dataset's ID "
+                                      "column (if it has one) is used if this is not assigned."),
+                   .m_values = {},
+                   .m_multiple = false,
+                   .m_condition = wxString{},
                    .m_group = wxString{} } };
         }
 
@@ -68,8 +80,8 @@ namespace Wisteria::UI
             _(L"Compares several measurements across the same X axis, with a separate line "
               "for each measurement column.");
         guide.m_requirements =
-            _(L"One row per position along the X axis, with a column for the X value and a "
-              "column for each measurement to plot.");
+            _(L"One row per position along the X axis, with a column for the X value, a "
+              "column for each measurement to plot, and optionally a label for the row's points.");
         guide.m_shape = DataGuideShape::Wide;
         guide.m_parameters = GetParameters();
 
@@ -137,6 +149,13 @@ namespace Wisteria::UI
         m_xVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
         varGrid->Add(m_xVarLabel, wxSizerFlags{}.CenterVertical());
 
+        auto* labelLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, _(L"Label:"));
+        labelLabel->SetFont(labelLabel->GetFont().Bold());
+        varGrid->Add(labelLabel, wxSizerFlags{}.CenterVertical());
+        m_labelVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
+        m_labelVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
+        varGrid->Add(m_labelVarLabel, wxSizerFlags{}.CenterVertical());
+
         varsBox->Add(varGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
 
@@ -165,6 +184,7 @@ namespace Wisteria::UI
         {
         m_xVariable.clear();
         m_yVariables.clear();
+        m_labelVariable.clear();
         UpdateVariableLabels();
         ResetAxisOptions();
         }
@@ -180,28 +200,38 @@ namespace Wisteria::UI
             return;
             }
 
-        const auto columnInfo = GetNonIdColumnInfo();
-
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(
-            this, columnInfo,
+            this, GetLabelColumnInfo(),
             { MakeVariableList(parameters[0], m_yVariables),
               MakeVariableList(parameters[1], m_xVariable.empty() ?
                                                   std::vector<wxString>{} :
-                                                  std::vector<wxString>{ m_xVariable }) });
+                                                  std::vector<wxString>{ m_xVariable })
+                  .ExcludedVariables(GetIdVariables()),
+              MakeVariableList(parameters[2], GetDefaultLabelVariables(GetLabelVariable())) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
             return;
             }
 
+        const std::vector<wxString> previousYVariables{ m_yVariables };
+        const wxString previousXVariable{ m_xVariable };
+
         m_yVariables = dlg.GetSelectedVariables(0);
 
         const auto xVars = dlg.GetSelectedVariables(1);
         m_xVariable = xVars.empty() ? wxString{} : xVars.front();
 
+        const auto labelVars = dlg.GetSelectedVariables(2);
+        m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
+
         UpdateVariableLabels();
-        ResetAxisOptions();
+
+        if (m_yVariables != previousYVariables || m_xVariable != previousXVariable)
+            {
+            ResetAxisOptions();
+            }
         }
 
     //-------------------------------------------
@@ -218,6 +248,7 @@ namespace Wisteria::UI
             }
         m_yVarsLabel->SetLabel(yText);
         m_xVarLabel->SetLabel(m_xVariable);
+        m_labelVarLabel->SetLabel(m_labelVariable);
 
         GetSideBarBook()->GetCurrentPage()->Layout();
         }
@@ -274,8 +305,9 @@ namespace Wisteria::UI
                 }
             }
 
-        // load X column name
+        // load X and label column names
         m_xVariable = linePlot->GetXColumnName();
+        m_labelVariable = linePlot->GetObservationLabelColumnName();
         UpdateVariableLabels();
 
         // line-specific options
@@ -303,6 +335,7 @@ namespace Wisteria::UI
         plot->SetShapeScheme(GetShapeScheme());
 
         plot->SetData(GetSelectedDataset(), GetYVariables(), GetXVariable());
+        plot->SetObservationLabelColumn(GetLabelVariable());
 
         ApplyAxisOverrides(*plot);
 
@@ -316,6 +349,9 @@ namespace Wisteria::UI
             WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"variables.x", GetXVariable(),
                                                oldLine != nullptr ? oldLine->GetXColumnName() :
                                                                     wxString{});
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.label", GetLabelVariable(),
+                oldLine != nullptr ? oldLine->GetObservationLabelColumnName() : wxString{});
 
             // cache indexed Y variable templates
             const auto& yVars = GetYVariables();
@@ -335,6 +371,10 @@ namespace Wisteria::UI
                 plot->SetPropertyTemplate(wxString::Format(L"variables.y[%zu]", i), yVars[i]);
                 }
             plot->SetPropertyTemplate(L"variables.x", GetXVariable());
+            if (!GetLabelVariable().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.label", GetLabelVariable());
+                }
             }
 
         return plot;

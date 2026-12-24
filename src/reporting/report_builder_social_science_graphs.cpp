@@ -44,6 +44,12 @@ namespace Wisteria
                 ExpandAndCache(wcurvePlot.get(), L"variables.x",
                                variablesNode->GetProperty(L"x")->AsString()),
                 (!groupVarName.empty() ? std::optional<wxString>(groupVarName) : std::nullopt));
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
+            if (!labelVarNameRaw.empty())
+                {
+                wcurvePlot->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
+                }
+            wcurvePlot->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
             if (graphNode->HasProperty(L"time-interval-label"))
                 {
                 wcurvePlot->SetTimeIntervalLabel(
