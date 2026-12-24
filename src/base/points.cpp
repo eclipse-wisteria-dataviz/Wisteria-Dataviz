@@ -78,7 +78,7 @@ namespace Wisteria::GraphItems
         pt.SetDPIScaleFactor(GetDPIScaleFactor());
         pt.SetScaling(GetScaling());
         const wxRect ptBoundingBox = pt.GetBoundingBox(dc);
-        m_points.push_back(pt);
+        m_points.push_back(std::move(pt));
 
         if (GetPoints().size() == 1)
             {
