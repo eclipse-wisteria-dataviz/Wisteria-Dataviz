@@ -269,7 +269,8 @@ namespace Wisteria::Graphs
                 The exception's @c what() message is UTF-8 encoded, so pass it to
                 @c wxString::FromUTF8() when formatting it for an error message.
             @note Observation names are pulled from the dataset's ID column and the first few are
-                implicitly added to the bins' selection label.\n
+                implicitly added to the bins' selection label.
+                (Call SetObservationLabelColumn() to use a different column.)\n
                 Also, call the parent canvas's `CalcAllSizes()` when setting to a new dataset to
                 re-plot the data.*/
         void SetData(const std::shared_ptr<const Data::Dataset>& data,
@@ -383,6 +384,16 @@ namespace Wisteria::Graphs
 
       private:
         void SetAutoAccessibilityAttributes() override;
+        void RecalcSizes(wxDC& dc) final;
+
+        /// @brief Stores which dataset rows are in a bar block.
+        /// @param rows The indices of the rows.
+        /// @returns A blank selection label for the block. Its ID is the index of the stored rows.
+        [[nodiscard]]
+        GraphItems::Label AddBlockRows(std::vector<size_t> rows);
+
+        /// @brief Fills in the blocks' selection labels with their first few observations.
+        void UpdateSelectionLabels();
 
         /** Specifies whether the axis should display each step
                 (even if no bin is associated with a step) or if it should display steps that
@@ -438,6 +449,11 @@ namespace Wisteria::Graphs
 
         wxString m_continuousColumn;
         size_t m_validN{ 0 };
+
+        // the dataset rows in each block, indexed by the ID of the block's selection label
+        std::vector<std::vector<size_t>> m_blockRows;
+        // the label column that the selection labels were last built from
+        wxString m_selectionLabelColumnName;
 
         BinningMethod m_binningMethod{ BinningMethod::BinByIntegerRange };
         RoundingMethod m_roundingMethod{ RoundingMethod::NoRounding };

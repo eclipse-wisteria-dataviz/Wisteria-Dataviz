@@ -825,6 +825,11 @@ namespace Wisteria
                 {
                 histo->SetPropertyTemplate(L"variables.group", groupNameRaw);
                 }
+            const auto labelVarNameRaw = variablesNode->GetProperty(L"label")->AsString();
+            if (!labelVarNameRaw.empty())
+                {
+                histo->SetPropertyTemplate(L"variables.label", labelVarNameRaw);
+                }
 
             const auto bOrientation = graphNode->GetProperty(L"bar-orientation")->AsString();
             if (bOrientation.CmpNoCase(L"horizontal") == 0)
@@ -846,6 +851,7 @@ namespace Wisteria
                 graphNode->GetProperty(L"show-full-range")->AsBool(true), startBinsValue,
                 std::make_pair(suggestedBinCount, maxBinCount),
                 graphNode->GetProperty(L"neat-intervals")->AsBool(false));
+            histo->SetObservationLabelColumn(ExpandConstants(labelVarNameRaw));
 
             LoadBarChart(graphNode, histo);
             LoadGraph(graphNode, canvas, currentRow, currentColumn, histo);

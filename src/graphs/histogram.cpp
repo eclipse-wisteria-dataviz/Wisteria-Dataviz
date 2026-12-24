@@ -36,6 +36,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
         GetSelectedIds().clear();
         ClearBars();
         ClearBarGroups();
+        m_blockRows.clear();
 
         if (GetDataset() == nullptr)
             {
@@ -94,6 +95,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
             SortIntoRanges(m_suggestedBinCount);
             }
 
+        UpdateSelectionLabels();
+
         // re-build the bar labels now that the bars are ready
         SetBinLabelDisplay(blDisplay);
 
@@ -138,6 +141,91 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
         }
 
     //----------------------------------------------------------------
+    GraphItems::Label Histogram::AddBlockRows(std::vector<size_t> rows)
+        {
+        m_blockRows.push_back(std::move(rows));
+        GraphItems::Label selectionLabel{ wxString{} };
+        selectionLabel.SetId(static_cast<long>(m_blockRows.size() - 1));
+        return selectionLabel;
+        }
+
+    //----------------------------------------------------------------
+    void Histogram::UpdateSelectionLabels()
+        {
+        const auto observationLabels = GetObservationLabels();
+        for (auto& bar : GetBars())
+            {
+            for (auto& block : bar.GetBlocks())
+                {
+                auto& selectionLabel = block.GetSelectionLabel();
+                const auto blockId = selectionLabel.GetId();
+                if (blockId < 0 || std::cmp_greater_equal(blockId, m_blockRows.size()))
+                    {
+                    continue;
+                    }
+                const auto& rows = m_blockRows[blockId];
+
+                // piece the first few (unique) observations together as a display label
+                // for the block
+                std::set<wxString, Data::wxStringLessNoCase> blockObservations;
+                bool namesTruncated{ false };
+                for (const auto row : rows)
+                    {
+                    const auto& obsLabel = observationLabels.at(row);
+                    if (obsLabel.empty() || blockObservations.contains(obsLabel))
+                        {
+                        continue;
+                        }
+                    if (blockObservations.size() >= Settings::GetMaxObservationInBin())
+                        {
+                        namesTruncated = true;
+                        break;
+                        }
+                    blockObservations.insert(obsLabel);
+                    }
+
+                wxString blockLabel{ wxString::Format(
+                    // TRANSLATORS: the number of items in a bin
+                    wxPLURAL(L"%s item\n", L"%s items\n", static_cast<unsigned>(rows.size())),
+                    wxNumberFormatter::ToString(static_cast<double>(rows.size()), 0,
+                                                Settings::GetDefaultNumberFormat())) };
+                for (const auto& obsLabel : blockObservations)
+                    {
+                    blockLabel.append(obsLabel).append(L"\n");
+                    }
+                blockLabel.Trim();
+                const bool hasMultipleObservations{ blockObservations.size() > 1 };
+                // if observations are added to the selection label, but not all of them,
+                // then add ellipsis
+                if (namesTruncated && hasMultipleObservations)
+                    {
+                    blockLabel += /* TRANSLATORS: Label truncation. */ _(L"...");
+                    }
+
+                selectionLabel.SetText(blockLabel);
+                // if observations added to the selection label, then show it as a report
+                selectionLabel.SetLabelStyle(hasMultipleObservations ?
+                                                 LabelStyle::DottedLinedPaperWithMargins :
+                                                 LabelStyle::NoLabelStyle);
+                selectionLabel.GetHeaderInfo()
+                    .Enable(hasMultipleObservations)
+                    .LabelAlignment(TextAlignment::Centered);
+                }
+            }
+        m_selectionLabelColumnName = GetObservationLabelColumnName();
+        }
+
+    //----------------------------------------------------------------
+    void Histogram::RecalcSizes(wxDC & dc)
+        {
+        if (m_selectionLabelColumnName != GetObservationLabelColumnName())
+            {
+            UpdateSelectionLabels();
+            }
+        BarChart::RecalcSizes(dc);
+        }
+
+    //----------------------------------------------------------------
     void Histogram::SortIntoUniqueValues(const std::optional<size_t> binCount)
         {
         if (GetDataset() == nullptr)
@@ -148,8 +236,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
         const auto continuousColumn = GetContinuousColumn(m_continuousColumn);
 
         // calculate how many observations are in each group
-        multi_value_aggregate_map<BinBlock, wxString, std::less<>, Data::wxStringLessNoCase> groups;
-        groups.set_values_list_max_size(Settings::GetMaxObservationInBin());
+        multi_value_aggregate_map<BinBlock, size_t> groups;
         bool hasFloatingPointValue{ false };
 
         for (size_t i = 0; i < GetDataset()->GetRowCount(); ++i)
@@ -172,7 +259,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
                                     (IsUsingGrouping() ?
                                          groupColumn->GetLabelFromID(groupColumn->GetValue(i)) :
                                          wxString{}) },
-                          GetDataset()->GetIdColumn().GetValue(i).wc_str());
+                          i);
             if ((GetRoundingMethod() == RoundingMethod::NoRounding) &&
                 has_fractional_part(continuousColumn->GetValue(i)))
                 {
@@ -233,24 +320,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
                 (IsUsingGrouping() ? GetBrushScheme()->GetBrush(blockTable.first.m_schemeIndex) :
                                      GetBrushScheme()->GetBrush(0));
 
-            wxString blockLabel{ wxString::Format(
-                // TRANSLATORS: the number of items in a bin
-                wxPLURAL(L"%s item\n", L"%s items\n", blockTable.second.second),
-                wxNumberFormatter::ToString(blockTable.second.second, 0,
-                                            Settings::GetDefaultNumberFormat())) };
-            // piece the first few observations together as a display label for the block
-            for (const auto& obsLabel : blockTable.second.first)
-                {
-                blockLabel.append(obsLabel).append(L"\n");
-                }
-            blockLabel.Trim();
-            // if observations are added to the selection label, but not all of them,
-            // then add ellipsis
-            if (blockTable.second.first.size() < static_cast<size_t>(blockTable.second.second) &&
-                blockTable.second.first.size() > 1)
-                {
-                blockLabel += /* TRANSLATORS: Label truncation. */ _(L"...");
-                }
+            const auto selectionLabel =
+                AddBlockRows({ blockTable.second.first.cbegin(), blockTable.second.first.cend() });
 
             auto foundBar = std::ranges::find_if(
                 GetBars(), [&blockTable](const auto& bar)
@@ -262,7 +333,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
                                           .Tag(blockTable.first.m_groupName)
                                           .Brush(blockBrush)
                                           .Color(blockColor)
-                                          .SelectionLabel(GraphItems::Label(blockLabel))) },
+                                          .SelectionLabel(selectionLabel)) },
                            wxString{},
                            IsShowingFullRangeOfValues() ?
                                GraphItems::Label(wxString{}) :
@@ -271,17 +342,6 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
                                    (has_fractional_part(blockTable.first.m_bin)) ? 2 : 0,
                                    Settings::GetDefaultNumberFormat())),
                            GetBarEffect(), GetBarOpacity());
-                // if observations added to the selection label, then show it as a report
-                if (blockTable.second.first.size() > 1)
-                    {
-                    theBar.GetBlocks()[0]
-                        .GetSelectionLabel()
-                        .GetHeaderInfo()
-                        .Enable(true)
-                        .LabelAlignment(TextAlignment::Centered);
-                    theBar.GetBlocks()[0].GetSelectionLabel().SetLabelStyle(
-                        LabelStyle::DottedLinedPaperWithMargins);
-                    }
                 AddBar(theBar);
                 }
             else
@@ -290,14 +350,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
                                              .Tag(blockTable.first.m_groupName)
                                              .Brush(blockBrush)
                                              .Color(blockColor)
-                                             .SelectionLabel(GraphItems::Label(blockLabel))) };
-                if (blockTable.second.first.size() > 1)
-                    {
-                    block.GetSelectionLabel().SetLabelStyle(
-                        LabelStyle::DottedLinedPaperWithMargins);
-                    block.GetSelectionLabel().GetHeaderInfo().Enable(true).LabelAlignment(
-                        TextAlignment::Centered);
-                    }
+                                             .SelectionLabel(selectionLabel)) };
                 foundBar->AddBlock(block);
                 UpdateScalingAxisFromBar(*foundBar);
                 }
@@ -419,7 +472,7 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
             }
 
         // calculate how many observations are in each group
-        using valuesCounter = std::pair<double, std::set<wxString, Data::wxStringLessNoCase>>;
+        using valuesCounter = std::pair<double, std::vector<size_t>>;
         std::vector<std::vector<comparable_first_pair<Data::GroupIdType, valuesCounter>>> bins(
             numOfBins);
         for (size_t i = 0; i < GetDataset()->GetRowCount(); ++i)
@@ -439,24 +492,17 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
                     {
                     auto foundGroup = std::ranges::find(
                         bins[0],
-                        comparable_first_pair(
-                            (IsUsingGrouping() ? groupColumn->GetValue(i) : 0),
-                            valuesCounter(0.0, std::set<wxString, Data::wxStringLessNoCase>{})));
+                        comparable_first_pair((IsUsingGrouping() ? groupColumn->GetValue(i) : 0),
+                                              valuesCounter(0.0, std::vector<size_t>{})));
                     if (foundGroup != bins[0].end())
                         {
                         ++foundGroup->second.first;
-                        if (foundGroup->second.second.size() < Settings::GetMaxObservationInBin())
-                            {
-                            foundGroup->second.second.emplace(
-                                GetDataset()->GetIdColumn().GetValue(i));
-                            }
+                        foundGroup->second.second.push_back(i);
                         }
                     else
                         {
-                        std::set<wxString, Data::wxStringLessNoCase> theSet;
-                        theSet.emplace(GetDataset()->GetIdColumn().GetValue(i).c_str());
                         bins[0].emplace_back((IsUsingGrouping() ? groupColumn->GetValue(i) : 0),
-                                             valuesCounter(1.0, theSet));
+                                             valuesCounter(1.0, std::vector<size_t>{ i }));
                         }
                     break;
                     }
@@ -467,26 +513,19 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
                     {
                     auto foundGroup = std::ranges::find(
                         bins[j],
-                        comparable_first_pair(
-                            (IsUsingGrouping() ? groupColumn->GetValue(i) : 0),
-                            valuesCounter(0.0, std::set<wxString, Data::wxStringLessNoCase>{})));
+                        comparable_first_pair((IsUsingGrouping() ? groupColumn->GetValue(i) : 0),
+                                              valuesCounter(0.0, std::vector<size_t>{})));
                     if (foundGroup != bins[j].end())
                         {
                         ++foundGroup->second.first;
-                        if (foundGroup->second.second.size() < Settings::GetMaxObservationInBin())
-                            {
-                            foundGroup->second.second.emplace(
-                                GetDataset()->GetIdColumn().GetValue(i));
-                            }
+                        foundGroup->second.second.push_back(i);
                         }
                     else
                         {
-                        std::set<wxString, Data::wxStringLessNoCase> theSet;
-                        theSet.emplace(GetDataset()->GetIdColumn().GetValue(i).c_str());
                         bins[j].emplace_back((IsUsingGrouping() ?
                                                   groupColumn->GetValue(i) :
                                                   static_cast<Data::GroupIdType>(0)),
-                                             valuesCounter(1, theSet));
+                                             valuesCounter(1, std::vector<size_t>{ i }));
                         }
                     break;
                     }
@@ -559,38 +598,15 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::Histogram, Wisteria::Graphs::BarChar
 
                 currentBarBlocksTotal += block.second.first;
 
-                wxString blockLabel{ wxString::Format(
-                    // TRANSLATORS: the number of items in a bin
-                    wxPLURAL(L"%s item\n", L"%s items\n", block.second.first),
-                    wxNumberFormatter::ToString(block.second.first, 0,
-                                                Settings::GetDefaultNumberFormat())) };
-                for (const auto& obsLabel : block.second.second)
-                    {
-                    blockLabel.append(obsLabel).append(L"\n");
-                    }
-                blockLabel.Trim();
-                if (block.second.second.size() < static_cast<size_t>(block.second.first) &&
-                    block.second.second.size() > 1)
-                    {
-                    blockLabel += /* TRANSLATORS: Label truncation. */ _(L"...");
-                    }
-
                 const wxString blockTag =
                     (IsUsingGrouping() ? groupColumn->GetLabelFromID(block.first) : wxString{});
 
+                const auto selectionLabel = AddBlockRows(block.second.second);
                 BarBlock theBlock{ BarBlock(BarBlockInfo{ block.second.first }
                                                 .Tag(blockTag)
                                                 .Brush(blockBrush)
                                                 .Color(blockColor)
-                                                .SelectionLabel(GraphItems::Label{ blockLabel })) };
-                if (block.second.second.size() > 1)
-                    {
-                    theBlock.GetSelectionLabel().SetLabelStyle(
-                        LabelStyle::DottedLinedPaperWithMargins);
-                    theBlock.GetSelectionLabel().GetHeaderInfo().Enable(true).LabelAlignment(
-                        TextAlignment::Centered);
-                    }
-
+                                                .SelectionLabel(selectionLabel)) };
                 theBar.AddBlock(theBlock);
                 }
 

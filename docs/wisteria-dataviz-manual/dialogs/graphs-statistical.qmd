@@ -22,6 +22,9 @@ Its values are sorted into bins, and the bars show how many fall into each one.
 
 **Grouping** (optional): Splits each bar into stacked segments, one per unique value (e.g., the proportion of each gender within a bin).
 
+**Label** (optional): The names listed when a bar is selected.
+The dataset's ID column (if it has one) is selected by default, and is also used if this is left empty.
+
 ### Binning {-}
 
 :::: {.optionssection data-latex=""}

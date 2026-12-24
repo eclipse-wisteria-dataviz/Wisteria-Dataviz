@@ -54,6 +54,18 @@ namespace Wisteria::UI
               .m_values = {},
               .m_multiple = false,
               .m_condition = wxString{},
+              .m_group = wxString{} },
+            { .m_name = _(L"Label"),
+              .m_types = { Data::Dataset::ColumnImportType::String,
+                           Data::Dataset::ColumnImportType::Discrete,
+                           Data::Dataset::ColumnImportType::DichotomousString,
+                           Data::Dataset::ColumnImportType::DichotomousDiscrete },
+              .m_requirement = DataGuideRequirement::Optional,
+              .m_description = _(L"The names listed when a bar is selected. The dataset's ID "
+                                 "column (if it has one) is used if this is not assigned."),
+              .m_values = {},
+              .m_multiple = false,
+              .m_condition = wxString{},
               .m_group = wxString{} }
         };
         }
@@ -69,7 +81,7 @@ namespace Wisteria::UI
               "bins and counting how many fall in each one.");
         guide.m_requirements =
             _(L"One row per observation, holding the measurement and, optionally, the "
-              "group that the observation belongs to.");
+              "group that the observation belongs to and a label for it.");
         guide.m_shape = DataGuideShape::Long;
         guide.m_parameters = GetParameters();
 
@@ -130,6 +142,14 @@ namespace Wisteria::UI
         m_groupVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
         m_groupVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
         varGrid->Add(m_groupVarLabel, wxSizerFlags{}.CenterVertical());
+
+        auto* labelLabel =
+            new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, _(L"Label (optional):"));
+        labelLabel->SetFont(labelLabel->GetFont().Bold());
+        varGrid->Add(labelLabel, wxSizerFlags{}.CenterVertical());
+        m_labelVarLabel = new wxStaticText(varsBox->GetStaticBox(), wxID_ANY, wxString{});
+        m_labelVarLabel->SetForegroundColour(Wisteria::Settings::GetHighlightedLabelColor());
+        varGrid->Add(m_labelVarLabel, wxSizerFlags{}.CenterVertical());
 
         varsBox->Add(varGrid, wxSizerFlags{}.Border());
         optionsSizer->Add(varsBox, wxSizerFlags{}.Border());
@@ -422,7 +442,9 @@ namespace Wisteria::UI
         {
         m_continuousVariable.clear();
         m_groupVariable.clear();
+        m_labelVariable.clear();
         UpdateVariableLabels();
+        ClearShowcasedBars();
         ResetAxisOptions();
         }
 
@@ -437,22 +459,25 @@ namespace Wisteria::UI
             return;
             }
 
-        const auto columnInfo = GetNonIdColumnInfo();
-
         const auto parameters = GetParameters();
         VariableSelectDlg dlg(
-            this, columnInfo,
+            this, GetLabelColumnInfo(),
             { MakeVariableList(parameters[0], m_continuousVariable.empty() ?
                                                   std::vector<wxString>{} :
                                                   std::vector<wxString>{ m_continuousVariable }),
               MakeVariableList(parameters[1], m_groupVariable.empty() ?
                                                   std::vector<wxString>{} :
-                                                  std::vector<wxString>{ m_groupVariable }) });
+                                                  std::vector<wxString>{ m_groupVariable })
+                  .ExcludedVariables(GetIdVariables()),
+              MakeVariableList(parameters[2], GetDefaultLabelVariables(GetLabelVariable())) });
 
         if (dlg.ShowModal() != wxID_OK)
             {
             return;
             }
+
+        const wxString previousContinuousVariable{ m_continuousVariable };
+        const wxString previousGroupVariable{ m_groupVariable };
 
         const auto contVars = dlg.GetSelectedVariables(0);
         m_continuousVariable = contVars.empty() ? wxString{} : contVars.front();
@@ -460,8 +485,17 @@ namespace Wisteria::UI
         const auto groupVars = dlg.GetSelectedVariables(1);
         m_groupVariable = groupVars.empty() ? wxString{} : groupVars.front();
 
+        const auto labelVars = dlg.GetSelectedVariables(2);
+        m_labelVariable = labelVars.empty() ? wxString{} : labelVars.front();
+
         UpdateVariableLabels();
-        ResetAxisOptions();
+
+        if (m_continuousVariable != previousContinuousVariable ||
+            m_groupVariable != previousGroupVariable)
+            {
+            ClearShowcasedBars();
+            ResetAxisOptions();
+            }
         }
 
     //-------------------------------------------
@@ -469,15 +503,19 @@ namespace Wisteria::UI
         {
         m_continuousVarLabel->SetLabel(m_continuousVariable);
         m_groupVarLabel->SetLabel(m_groupVariable);
+        m_labelVarLabel->SetLabel(m_labelVariable);
 
-        // clear showcase if group changes
+        GetSideBarBook()->GetCurrentPage()->Layout();
+        }
+
+    //-------------------------------------------
+    void InsertHistogramDlg::ClearShowcasedBars()
+        {
         m_showcasedBars.clear();
         if (m_showcaseListBox != nullptr)
             {
             m_showcaseListBox->SetStrings(wxArrayString{});
             }
-
-        GetSideBarBook()->GetCurrentPage()->Layout();
         }
 
     //-------------------------------------------
@@ -527,6 +565,7 @@ namespace Wisteria::UI
         // load column names from the graph
         m_continuousVariable = histogram->GetContinuousColumnName();
         m_groupVariable = histogram->GetGroupColumnName().value_or(wxString{});
+        m_labelVariable = histogram->GetObservationLabelColumnName();
         UpdateVariableLabels();
 
         // binning options
@@ -581,6 +620,7 @@ namespace Wisteria::UI
                       static_cast<BinLabelDisplay>(GetBinLabelDisplay()), GetShowFullRange(),
                       GetBinsStart(), std::make_pair(GetSuggestedBinCount(), GetMaxBinCount()),
                       GetNeatIntervals());
+        plot->SetObservationLabelColumn(GetLabelVariable());
         plot->SetGhostOpacity(GetGhostOpacity());
         if (!GetShowcasedBars().empty())
             {
@@ -603,6 +643,10 @@ namespace Wisteria::UI
                                           wxString{};
             WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"variables.group",
                                                GetGroupVariable(), oldGroupName);
+            WisteriaView::CarryForwardProperty(
+                *oldGraph, *plot, L"variables.label", GetLabelVariable(),
+                oldHistogram != nullptr ? oldHistogram->GetObservationLabelColumnName() :
+                                          wxString{});
             }
         else
             {
@@ -611,6 +655,10 @@ namespace Wisteria::UI
             if (!GetGroupVariable().empty())
                 {
                 plot->SetPropertyTemplate(L"variables.group", GetGroupVariable());
+                }
+            if (!GetLabelVariable().empty())
+                {
+                plot->SetPropertyTemplate(L"variables.label", GetLabelVariable());
                 }
             }
 

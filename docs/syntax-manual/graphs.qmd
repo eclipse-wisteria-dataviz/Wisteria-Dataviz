@@ -725,6 +725,8 @@ Properties for `"histogram"` nodes:
 - `"variables"`: An item containing the following properties:
   - `"aggregate"`: The continuous data column to aggregate.
   - `"group"`: The grouping column (this is optional).
+  - `"label"`: The categorical or ID column with the names listed when a bar is selected (this is optional). \
+    If not specified, then the dataset's ID column (if it has one) is used.
 - `"binning-method"`: A string specifying how to bin the data. \
   Available options are:
   - `"bin-unique-values"`: Each unique value gets its own bin.

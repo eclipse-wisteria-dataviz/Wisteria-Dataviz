@@ -13,22 +13,20 @@
 // used by barrendertests.cpp applies here. The assertions are invariance based;
 // a separate exact-value guard compares against a recorded baseline.
 
+#include "../../src/graphs/histogram.h"
+#include "graphrenderharness.h"
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
-
-#include <wx/filename.h>
-#include <wx/stdpaths.h>
-#include <wx/txtstrm.h>
-#include <wx/wfstream.h>
-
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "../../src/graphs/histogram.h"
-#include "graphrenderharness.h"
+#include <wx/filename.h>
+#include <wx/stdpaths.h>
+#include <wx/txtstrm.h>
+#include <wx/wfstream.h>
 
 using namespace Wisteria;
 using namespace Wisteria::Graphs;
@@ -132,24 +130,21 @@ namespace
         {
         std::vector<std::pair<std::string, ChartSpec>> specs;
         specs.push_back({ "integer-range-default", ChartSpec{} });
-        specs.push_back({ "unique-values",
-                          ChartSpec{ .m_values = { 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 5, 5 },
-                                     .m_binningMethod =
-                                         Histogram::BinningMethod::BinUniqueValues } });
         specs.push_back(
-            { "wide-spread",
-              ChartSpec{ .m_values = { 1, 5, 12, 33, 47, 68, 91, 140, 200, 260 } } });
-        specs.push_back(
-            { "explicit-bin-count",
-              ChartSpec{ .m_values = { 1, 5, 12, 33, 47, 68, 91, 140, 200, 260 },
-                         .m_suggestedBins = size_t{ 4 } } });
+            { "unique-values",
+              ChartSpec{ .m_values = { 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 5, 5 },
+                         .m_binningMethod = Histogram::BinningMethod::BinUniqueValues } });
+        specs.push_back({ "wide-spread",
+                          ChartSpec{ .m_values = { 1, 5, 12, 33, 47, 68, 91, 140, 200, 260 } } });
+        specs.push_back({ "explicit-bin-count",
+                          ChartSpec{ .m_values = { 1, 5, 12, 33, 47, 68, 91, 140, 200, 260 },
+                                     .m_suggestedBins = size_t{ 4 } } });
         specs.push_back({ "no-full-range",
                           ChartSpec{ .m_values = { 1, 2, 3, 10, 11, 12 },
                                      .m_binningMethod = Histogram::BinningMethod::BinUniqueValues,
                                      .m_showFullRangeOfValues = false } });
-        specs.push_back({ "start-bins-value",
-                          ChartSpec{ .m_values = { 5, 6, 7, 8, 9, 10 },
-                                     .m_startBinsValue = 0.0 } });
+        specs.push_back({ "start-bins-value", ChartSpec{ .m_values = { 5, 6, 7, 8, 9, 10 },
+                                                         .m_startBinsValue = 0.0 } });
         return specs;
         }
 
@@ -164,44 +159,231 @@ namespace
         //         bar count, populated-bin count, object count
         if (specName == "integer-range-default")
             {
-            return LayoutFingerprint{ { 0, 7, 1, 0, false, 8 },
-                                      { -1, 13, 2, 0, false, 8 },
-                                      5, 5, 14 };
+            return LayoutFingerprint{
+                { 0, 7, 1, 0, false, 8 }, { -1, 13, 2, 0, false, 8 }, 5, 5, 14
+            };
             }
         if (specName == "unique-values")
             {
-            return LayoutFingerprint{ { 0, 5, 1, 0, false, 6 },
-                                      { 0, 6, 1, 0, false, 7 },
-                                      5, 5, 14 };
+            return LayoutFingerprint{
+                { 0, 5, 1, 0, false, 6 }, { 0, 6, 1, 0, false, 7 }, 5, 5, 14
+            };
             }
         if (specName == "wide-spread")
             {
-            return LayoutFingerprint{ { 0, 6, 1, 0, false, 7 },
-                                      { -51, 313, 52, 0, false, 8 },
-                                      5, 5, 14 };
+            return LayoutFingerprint{
+                { 0, 6, 1, 0, false, 7 }, { -51, 313, 52, 0, false, 8 }, 5, 5, 14
+            };
             }
         if (specName == "explicit-bin-count")
             {
-            return LayoutFingerprint{ { 0, 6, 1, 0, false, 7 },
-                                      { -64, 326, 65, 0, false, 7 },
-                                      4, 4, 12 };
+            return LayoutFingerprint{
+                { 0, 6, 1, 0, false, 7 }, { -64, 326, 65, 0, false, 7 }, 4, 4, 12
+            };
             }
         if (specName == "no-full-range")
             {
-            return LayoutFingerprint{ { 0, 2, 1, 1, false, 3 },
-                                      { 0, 7, 1, 0, false, 8 },
-                                      6, 6, 16 };
+            return LayoutFingerprint{
+                { 0, 2, 1, 1, false, 3 }, { 0, 7, 1, 0, false, 8 }, 6, 6, 16
+            };
             }
         if (specName == "start-bins-value")
             {
-            return LayoutFingerprint{ { 0, 4, 1, 0, false, 5 },
-                                      { -3, 15, 3, 0, false, 7 },
-                                      4, 4, 11 };
+            return LayoutFingerprint{
+                { 0, 4, 1, 0, false, 5 }, { -3, 15, 3, 0, false, 7 }, 4, 4, 11
+            };
             }
         FAIL("no recorded baseline for spec '" << specName << "'");
         return LayoutFingerprint{};
         }
     } // namespace
+
+TEST_CASE("Histogram selection labels", "[histogram][render][label]")
+    {
+    // the cities are in the same order as the students, so that swapping one for the other
+    // doesn't change the order that they are listed in
+    const std::vector<wxString> students{
+        L"Emma", L"Isabelle", L"Jim", L"Luna", L"Mizzy", L"Salem"
+    };
+    const std::vector<wxString> cities{ L"Akron",  L"Boston", L"Canton",
+                                        L"Dayton", L"Euclid", L"Findlay" };
+
+    const auto makeChart = [&students, &cities](Canvas* canvas, const std::vector<double>& scores,
+                                                const std::optional<wxString>& groupColumn,
+                                                const Histogram::BinningMethod binningMethod)
+    {
+        Data::ColumnWithStringTable::StringTableType cityLabels;
+        for (size_t idx = 0; idx < cities.size(); ++idx)
+            {
+            cityLabels.insert({ static_cast<Data::GroupIdType>(idx), cities[idx] });
+            }
+        auto dataset = std::make_shared<Data::Dataset>();
+        dataset->AddContinuousColumn(L"Score");
+        dataset->AddCategoricalColumn(L"City", cityLabels);
+        dataset->AddCategoricalColumn(L"Section", { { 0, L"A" }, { 1, L"B" } });
+        for (size_t idx = 0; idx < students.size(); ++idx)
+            {
+            dataset->AddRow(Data::RowInfo()
+                                .Id(students[idx])
+                                .Continuous({ scores.at(idx) })
+                                .Categoricals({ static_cast<Data::GroupIdType>(idx),
+                                                static_cast<Data::GroupIdType>(idx % 2) }));
+            }
+
+        auto chart = std::make_shared<Histogram>(canvas);
+        chart->SetData(dataset, L"Score", groupColumn, binningMethod);
+        return chart;
+    };
+
+    // lays the chart out and gets the selection label for each block in each bar
+    const auto collectLabels = [](Canvas* canvas, const std::shared_ptr<Histogram>& histogram)
+    {
+        LayOutOffscreen(canvas, histogram);
+        std::vector<wxString> labels;
+        for (const auto& bar : histogram->GetBars())
+            {
+            for (const auto& block : bar.GetBlocks())
+                {
+                labels.push_back(block.GetSelectionLabel().GetText());
+                }
+            }
+        return labels;
+    };
+
+    // checks that switching to the cities only changes the names in the labels
+    const auto checkLabels = [&](Canvas* canvas, const std::shared_ptr<Histogram>& chart)
+    {
+        const auto studentLabels = collectLabels(canvas, chart);
+        auto cityLabels = studentLabels;
+        for (size_t idx = 0; idx < students.size(); ++idx)
+            {
+            // each student is listed once
+            size_t foundCount{ 0 };
+            for (auto& label : cityLabels)
+                {
+                foundCount += label.Replace(students[idx], cities[idx]);
+                }
+            CHECK(foundCount == 1);
+            }
+
+        constexpr uint8_t BAR_OPACITY{ 100 };
+        chart->GetBars().front().SetOpacity(BAR_OPACITY);
+
+        chart->SetObservationLabelColumn(L"City");
+        CHECK(collectLabels(canvas, chart) == cityLabels);
+        // customizations to the bars are kept
+        CHECK(chart->GetBars().front().GetOpacity() == BAR_OPACITY);
+
+        chart->SetObservationLabelColumn(wxString{});
+        CHECK(collectLabels(canvas, chart) == studentLabels);
+    };
+
+    const std::vector<double> uniqueScores{ 1, 1, 2, 2, 3, 3 };
+    const std::vector<double> rangeScores{ 1, 2, 3, 10, 11, 12 };
+    auto* canvas = MakeCanvas();
+
+    SECTION("unique values")
+        {
+        const auto chart = makeChart(canvas, uniqueScores, std::nullopt,
+                                     Histogram::BinningMethod::BinUniqueValues);
+        CHECK(collectLabels(canvas, chart) == std::vector<wxString>{ L"2 items\nEmma\nIsabelle",
+                                                                     L"2 items\nJim\nLuna",
+                                                                     L"2 items\nMizzy\nSalem" });
+        checkLabels(canvas, chart);
+        }
+    SECTION("unique values, grouped")
+        {
+        checkLabels(canvas, makeChart(canvas, uniqueScores, L"Section",
+                                      Histogram::BinningMethod::BinUniqueValues));
+        }
+    SECTION("ranges")
+        {
+        checkLabels(canvas, makeChart(canvas, rangeScores, std::nullopt,
+                                      Histogram::BinningMethod::BinByIntegerRange));
+        }
+    SECTION("ranges, grouped")
+        {
+        checkLabels(canvas, makeChart(canvas, rangeScores, L"Section",
+                                      Histogram::BinningMethod::BinByIntegerRange));
+        }
+    }
+
+TEST_CASE("Histogram selection labels with repeated or missing names", "[histogram][render][label]")
+    {
+    // creates a chart where every observation is in the same bar
+    // and gets the bar's selection label
+    const auto getLabel = [](const std::vector<wxString>& names)
+    {
+        Data::ColumnWithStringTable::StringTableType nameLabels;
+        std::vector<Data::GroupIdType> nameCodes;
+        for (const auto& name : names)
+            {
+            const auto foundName = std::ranges::find_if(nameLabels, [&name](const auto& entry)
+                                                        { return entry.second == name; });
+            if (foundName != nameLabels.cend())
+                {
+                nameCodes.push_back(foundName->first);
+                continue;
+                }
+            const auto nextCode = static_cast<Data::GroupIdType>(nameLabels.size());
+            nameLabels.insert({ nextCode, name });
+            nameCodes.push_back(nextCode);
+            }
+
+        auto dataset = std::make_shared<Data::Dataset>();
+        dataset->AddContinuousColumn(L"Score");
+        dataset->AddCategoricalColumn(L"City", nameLabels);
+        for (const auto nameCode : nameCodes)
+            {
+            dataset->AddRow(Data::RowInfo().Continuous({ 1 }).Categoricals({ nameCode }));
+            }
+
+        auto* canvas = MakeCanvas();
+        auto chart = std::make_shared<Histogram>(canvas);
+        chart->SetData(dataset, L"Score", std::nullopt, Histogram::BinningMethod::BinUniqueValues);
+        chart->SetObservationLabelColumn(L"City");
+        LayOutOffscreen(canvas, chart);
+        REQUIRE(chart->GetBars().size() == 1);
+        return chart->GetBars().front().GetBlocks().front().GetSelectionLabel().GetText();
+    };
+
+    // unique names, as many as a label can list
+    std::vector<wxString> maxNames;
+    for (size_t idx = 0; idx < Settings::GetMaxObservationInBin(); ++idx)
+        {
+        maxNames.push_back(wxString::Format(L"City %02zu", idx));
+        }
+
+    SECTION("repeated names")
+        {
+        CHECK(getLabel({ L"Akron", L"Boston", L"Akron", L"Boston", L"Akron" }) ==
+              L"5 items\nAkron\nBoston");
+        }
+    SECTION("missing name")
+        {
+        CHECK(getLabel({ L"Akron", wxString{}, L"Boston" }) == L"3 items\nAkron\nBoston");
+        }
+    SECTION("all names missing") { CHECK(getLabel({ wxString{}, wxString{} }) == L"2 items"); }
+    SECTION("missing name doesn't count towards the limit")
+        {
+        maxNames.insert(maxNames.cbegin(), wxString{});
+        const auto label = getLabel(maxNames);
+        CHECK(label.Contains(maxNames.back()));
+        CHECK_FALSE(label.EndsWith(L"..."));
+        }
+    SECTION("full list with a repeated name")
+        {
+        maxNames.push_back(maxNames.front());
+        CHECK_FALSE(getLabel(maxNames).EndsWith(L"..."));
+        }
+    SECTION("too many names")
+        {
+        maxNames.push_back(L"Omitted");
+        const auto label = getLabel(maxNames);
+        CHECK(label.EndsWith(L"..."));
+        CHECK_FALSE(label.Contains(L"Omitted"));
+        }
+    }
 
 TEST_CASE("Histogram layout is deterministic and idempotent", "[histogram][render]")
     {
@@ -338,7 +520,7 @@ TEST_CASE("Histogram characterization dump", "[histogram][render][.dump]")
         auto chart = BuildChart(canvas, spec);
         const auto print = LayOutAndCapture(canvas, chart);
         textStream << wxString::Format(L"%s\t%s\n", wxString::FromUTF8(name),
-                                      wxString::FromUTF8(print.ToString()));
+                                       wxString::FromUTF8(print.ToString()));
         }
     SUCCEED("wrote " << outPath.ToStdString());
     }
