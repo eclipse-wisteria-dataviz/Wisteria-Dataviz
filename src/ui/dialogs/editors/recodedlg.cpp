@@ -482,8 +482,8 @@ namespace Wisteria::UI
                 {
                 continue;
                 }
-            mutation.m_replacements.emplace_back(L"^" + wxRegEx::QuoteMeta(m_labels[i]) + L"$",
-                                                 newValue);
+            mutation.m_replacements.emplace_back(
+                _DT(L"^") + wxRegEx::QuoteMeta(m_labels[i]) + _DT(L"$"), newValue);
             }
         return mutation;
         }
