@@ -126,8 +126,9 @@ namespace Wisteria::UI
         Graphs::GanttChart::TaskLabelDisplay GetTaskLabelDisplay() const noexcept;
 
         /// @returns Per-bar shape overrides keyed by axis label.
-        ///     Bars not present in this list keep their default shape
-        ///     (Arrow or ReverseArrow depending on axis orientation).
+        ///     Bars not present in this list keep their default shape.
+        ///     This is a rectangle for tasks with both a start and end date.
+        ///     Otherwise, it is an arrow (or reverse arrow if the axis is reversed).
         [[nodiscard]]
         const std::vector<std::pair<wxString, Graphs::BarChart::BarShape>>&
         GetBarShapes() const noexcept
@@ -223,7 +224,7 @@ namespace Wisteria::UI
         int m_dateInterval{ 1 };     // default: FiscalQuarterly
         int m_fyType{ 1 };           // default: USBusiness
         int m_taskLabelDisplay{ 3 }; // default: Days
-        int m_barShapeAllIndex{ 1 }; // default: Arrow (Gantt default)
+        int m_barShapeAllIndex{ 1 }; // default: Arrow
 
         wxString m_taskVariable;
         wxString m_startDateVariable;

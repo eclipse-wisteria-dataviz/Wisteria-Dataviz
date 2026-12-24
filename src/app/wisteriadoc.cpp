@@ -4371,9 +4371,43 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
                 node->Add(L"serpentine-fold-arrows", true);
                 }
             }
+        // for Gantt charts, only custom shapes and decals are saved
+        const auto* ganttChart = dynamic_cast<const Wisteria::Graphs::GanttChart*>(barChart);
         // bar-shapes: single string if all bars share a non-default shape;
         // otherwise a per-bar array keyed by axis label (Rectangle bars omitted)
-        if (!barChart->GetBars().empty())
+        if (ganttChart != nullptr)
+            {
+            wxString shapesArr;
+            for (const auto& [taskName, taskShape] : ganttChart->GetTaskShapes())
+                {
+                const auto shapeStr =
+                    Wisteria::ReportEnumConvert::ConvertBarShapeToString(taskShape);
+                if (!shapeStr.has_value())
+                    {
+                    continue;
+                    }
+                if (!shapesArr.empty())
+                    {
+                    shapesArr += L", ";
+                    }
+                shapesArr += L"{\"axis-label\": \"" + EscapeJsonStr(taskName) +
+                             L"\", \"shape\": \"" + shapeStr.value() + L"\"}";
+                }
+            if (!shapesArr.empty())
+                {
+                node->Add(L"bar-shapes", wxSimpleJSON::Create(L"[" + shapesArr + L"]"));
+                }
+            else if (ganttChart->GetCommonTaskShape().has_value())
+                {
+                const auto shapeStr = Wisteria::ReportEnumConvert::ConvertBarShapeToString(
+                    ganttChart->GetCommonTaskShape().value());
+                if (shapeStr.has_value())
+                    {
+                    node->Add(L"bar-shapes", shapeStr.value());
+                    }
+                }
+            }
+        else if (!barChart->GetBars().empty())
             {
             const auto firstShape = barChart->GetBars().front().GetShape();
             bool allSame = true;
@@ -4449,38 +4483,56 @@ wxSimpleJSON::Ptr_t WisteriaDoc::SaveGraphByType(const Wisteria::Graphs::Graph2D
 
         // decals
         wxString decalsArr;
-        for (const auto& bar : barChart->GetBars())
-            {
-            for (size_t bk = 0; bk < bar.GetBlocks().size(); ++bk)
+        const auto addDecal = [this, &decalsArr](const wxString& barLabel, const size_t blockIndex,
+                                                 const Wisteria::GraphItems::Label& decal)
+        {
+            if (!decalsArr.empty())
                 {
-                const auto& decal = bar.GetBlocks()[bk].GetDecal();
-                if (decal.GetText().empty())
+                decalsArr += L", ";
+                }
+            const auto textTmpl = decal.GetPropertyTemplate(L"text");
+            const auto& decalText = textTmpl.empty() ? decal.GetText() : textTmpl;
+            decalsArr += L"{\"bar\": \"" + EscapeJsonStr(barLabel) + L"\"";
+            if (blockIndex != 0)
+                {
+                decalsArr += L", \"block\": " + std::to_wstring(blockIndex);
+                }
+            decalsArr += L", \"decal\": {\"text\": \"" + EscapeJsonStr(decalText) + L"\"";
+            const auto& decalColor = decal.GetFontColor();
+            if (decalColor.IsOk() && decalColor != *wxBLACK)
+                {
+                decalsArr += L", \"color\": \"" + ColorToStr(decalColor) + L"\"";
+                }
+            const auto& decalBgColor = decal.GetFontBackgroundColor();
+            if (decalBgColor.IsOk())
+                {
+                decalsArr += L", \"background\": \"" + ColorToStr(decalBgColor) + L"\"";
+                }
+            decalsArr += L"}}";
+        };
+        if (ganttChart != nullptr)
+            {
+            for (const auto& [taskName, taskDecals] : ganttChart->GetTaskDecals())
+                {
+                for (const auto& [blockIndex, decal] : taskDecals)
                     {
-                    continue;
+                    // an empty decal is included, as it hides the task's default one
+                    addDecal(taskName, blockIndex, decal);
                     }
-                if (!decalsArr.empty())
+                }
+            }
+        else
+            {
+            for (const auto& bar : barChart->GetBars())
+                {
+                for (size_t blk = 0; blk < bar.GetBlocks().size(); ++blk)
                     {
-                    decalsArr += L", ";
+                    const auto& decal = bar.GetBlocks()[blk].GetDecal();
+                    if (!decal.GetText().empty())
+                        {
+                        addDecal(bar.GetAxisLabel().GetText(), blk, decal);
+                        }
                     }
-                const auto textTmpl = decal.GetPropertyTemplate(L"text");
-                const auto& decalText = textTmpl.empty() ? decal.GetText() : textTmpl;
-                decalsArr += L"{\"bar\": \"" + EscapeJsonStr(bar.GetAxisLabel().GetText()) + L"\"";
-                if (bk != 0)
-                    {
-                    decalsArr += L", \"block\": " + std::to_wstring(bk);
-                    }
-                decalsArr += L", \"decal\": {\"text\": \"" + EscapeJsonStr(decalText) + L"\"";
-                const auto& decalColor = decal.GetFontColor();
-                if (decalColor.IsOk() && decalColor != *wxBLACK)
-                    {
-                    decalsArr += L", \"color\": \"" + ColorToStr(decalColor) + L"\"";
-                    }
-                const auto& decalBgColor = decal.GetFontBackgroundColor();
-                if (decalBgColor.IsOk())
-                    {
-                    decalsArr += L", \"background\": \"" + ColorToStr(decalBgColor) + L"\"";
-                    }
-                decalsArr += L"}}";
                 }
             }
         if (!decalsArr.empty())

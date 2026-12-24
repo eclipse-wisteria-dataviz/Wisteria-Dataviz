@@ -201,6 +201,59 @@ namespace Wisteria::Graphs
                 }
             }
 
+        /// @brief Custom task shapes, keyed by task name (case-insensitive).
+        using TaskShapes = std::map<wxString, BarShape, Data::wxStringLessNoCase>;
+        /// @brief Custom task decals, keyed by task name (case-insensitive) and then block index.
+        using TaskDecals =
+            std::map<wxString, std::map<size_t, GraphItems::Label>, Data::wxStringLessNoCase>;
+
+        /// @brief Sets the shape of every task's bar.
+        /// @param shape The shape to use.
+        /// @sa GetCommonTaskShape().
+        void SetTaskShape(const BarShape shape) noexcept { m_commonTaskShape = shape; }
+
+        /// @brief Sets the shape of a task's bar.
+        ///     This takes priority over the shape set for every task.
+        /// @param taskName The name of the task.
+        /// @param shape The shape to use.
+        /// @sa GetTaskShapes().
+        void SetTaskShape(const wxString& taskName, const BarShape shape)
+            {
+            m_taskShapes.insert_or_assign(taskName, shape);
+            }
+
+        /// @returns The shape set for every task, or @c std::nullopt if not set.
+        [[nodiscard]]
+        std::optional<BarShape> GetCommonTaskShape() const noexcept
+            {
+            return m_commonTaskShape;
+            }
+
+        /// @returns The shapes set for individual tasks.
+        [[nodiscard]]
+        const TaskShapes& GetTaskShapes() const noexcept
+            {
+            return m_taskShapes;
+            }
+
+        /// @brief Sets the decal on a task's bar, replacing its default one.
+        /// @param taskName The name of the task.
+        /// @param blockIndex The index of the block within the bar.
+        ///     The decal is not shown if the bar doesn't have this block.
+        /// @param decal The decal to use.
+        void SetTaskDecal(const wxString& taskName, const size_t blockIndex,
+                          const GraphItems::Label& decal)
+            {
+            m_taskDecals[taskName].insert_or_assign(blockIndex, decal);
+            }
+
+        /// @returns The decals set by SetTaskDecal().
+        [[nodiscard]]
+        const TaskDecals& GetTaskDecals() const noexcept
+            {
+            return m_taskDecals;
+            }
+
       private:
         /// @brief Sets the graph's descriptive string for screen readers.
         /// @details Call this after all data and features have been set.
@@ -340,7 +393,13 @@ namespace Wisteria::Graphs
         void Calculate();
         void RecalcSizes(wxDC& dc) final;
 
+        /// @brief Applies the custom shapes and decals to the bars.
+        void ApplyTaskCustomizations();
+
         std::vector<TaskInfo> m_tasks;
+        std::optional<BarShape> m_commonTaskShape{ std::nullopt };
+        TaskShapes m_taskShapes;
+        TaskDecals m_taskDecals;
         TaskLabelDisplay m_labelDisplay{ TaskLabelDisplay::Days };
 
         DateInterval m_dateDisplayInterval{ DateInterval::FiscalQuarterly };

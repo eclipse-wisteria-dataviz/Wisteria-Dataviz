@@ -185,6 +185,35 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::GanttChart, Wisteria::Graphs::BarCha
         }
 
     //----------------------------------------------------------------
+    void GanttChart::ApplyTaskCustomizations()
+        {
+        for (auto& bar : GetBars())
+            {
+            const wxString& taskName = bar.GetAxisLabel().GetText();
+
+            if (const auto shapePos = m_taskShapes.find(taskName); shapePos != m_taskShapes.cend())
+                {
+                bar.SetShape(shapePos->second);
+                }
+            else if (m_commonTaskShape.has_value())
+                {
+                bar.SetShape(m_commonTaskShape.value());
+                }
+
+            if (const auto decalPos = m_taskDecals.find(taskName); decalPos != m_taskDecals.cend())
+                {
+                for (const auto& [blockIndex, decal] : decalPos->second)
+                    {
+                    if (blockIndex < bar.GetBlocks().size())
+                        {
+                        bar.GetBlocks()[blockIndex].SetDecal(decal);
+                        }
+                    }
+                }
+            }
+        }
+
+    //----------------------------------------------------------------
     void GanttChart::RecalcSizes(wxDC & dc)
         {
         ClearBars(false);
@@ -381,6 +410,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::GanttChart, Wisteria::Graphs::BarCha
                 AddBar(arrowBar, false);
                 }
             }
+
+        ApplyTaskCustomizations();
 
         // deep copy because ShowcaseBars() assigns to the list that GetShowcasedLabels() refers to
         const std::vector<wxString> showcasedLabels{ GetShowcasedLabels() };

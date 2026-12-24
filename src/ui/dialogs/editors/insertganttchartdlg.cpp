@@ -274,24 +274,25 @@ namespace Wisteria::UI
         m_shapeAllRadio =
             new wxRadioButton(shapesBox->GetStaticBox(), wxID_ANY, _(L"Same shape for all bars:"),
                               wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
-        m_shapeAllRadio->SetValue(true);
         shapesBox->Add(m_shapeAllRadio, wxSizerFlags{}.Border());
 
         const wxArrayString barShapeChoices{ _(L"Rectangle"), _(L"Arrow"), _(L"Reverse Arrow") };
         m_shapeAllChoice =
             new wxChoice(shapesBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, wxDefaultSize,
                          barShapeChoices, 0, wxGenericValidator{ &m_barShapeAllIndex });
+        m_shapeAllChoice->Enable(false);
         shapesBox->Add(m_shapeAllChoice, wxSizerFlags{}.Border(wxLEFT | wxBOTTOM));
 
+        // selected by default, as bars that aren't listed use their default shapes
         m_shapePerBarRadio =
             new wxRadioButton(shapesBox->GetStaticBox(), wxID_ANY, _(L"Custom per-bar shapes:"));
+        m_shapePerBarRadio->SetValue(true);
         shapesBox->Add(m_shapePerBarRadio, wxSizerFlags{}.Border());
 
         m_shapePerBarListBox = new wxEditableListBox(
             shapesBox->GetStaticBox(), wxID_ANY, wxString{}, wxDefaultPosition,
             wxSize{ FromDIP(300), FromDIP(150) },
             wxEL_ALLOW_NEW | wxEL_ALLOW_DELETE | wxEL_ALLOW_EDIT | wxEL_NO_REORDER);
-        m_shapePerBarListBox->Enable(false);
         shapesBox->Add(m_shapePerBarListBox, wxSizerFlags{ 1 }.Expand().Border(wxLEFT | wxBOTTOM));
 
         optionsSizer->Add(shapesBox, wxSizerFlags{}.Expand().Border());
@@ -1176,56 +1177,36 @@ namespace Wisteria::UI
             m_showcaseListBox->SetStrings(strings);
             }
 
-        // capture current bars for the per-bar shape and decal lists
+        // fill the per-bar lists with the chart's custom shapes and decals
         m_taskLabels.clear();
-        m_barShapes.clear();
-        m_barBlockDecals.clear();
         for (const auto& bar : gantt->GetBars())
             {
             m_taskLabels.push_back(bar.GetAxisLabel().GetText());
-            m_barShapes.emplace_back(bar.GetAxisLabel().GetText(), bar.GetShape());
-            for (size_t bk = 0; bk < bar.GetBlocks().size(); ++bk)
+            }
+        m_barShapes.assign(gantt->GetTaskShapes().cbegin(), gantt->GetTaskShapes().cend());
+        m_barBlockDecals.clear();
+        for (const auto& [taskName, taskDecals] : gantt->GetTaskDecals())
+            {
+            for (const auto& [blockIndex, decal] : taskDecals)
                 {
-                const auto& decal = bar.GetBlocks()[bk].GetDecal();
-                if (!decal.GetText().empty())
-                    {
-                    m_barBlockDecals.emplace_back(
-                        BarBlockDecalInfo{ bar.GetAxisLabel().GetText(), bk, decal });
-                    }
+                m_barBlockDecals.emplace_back(BarBlockDecalInfo{ taskName, blockIndex, decal });
                 }
             }
         SyncBarBlockDecalsToList();
 
         // determine bar-shape mode from the loaded chart
-        bool allSameShape = !gantt->GetBars().empty();
-        const auto firstShape =
-            gantt->GetBars().empty() ?
-                (gantt->GetScalingAxis().IsReversed() ? Graphs::BarChart::BarShape::ReverseArrow :
-                                                        Graphs::BarChart::BarShape::Arrow) :
-                gantt->GetBars().front().GetShape();
-        for (const auto& bar : gantt->GetBars())
+        const auto commonShape = gantt->GetCommonTaskShape();
+        if (commonShape.has_value() && m_barShapes.empty())
             {
-            if (bar.GetShape() != firstShape)
-                {
-                allSameShape = false;
-                break;
-                }
-            }
-        if (allSameShape)
-            {
-            m_barShapeAllIndex = BarShapeToIndex(firstShape);
+            m_barShapeAllIndex = BarShapeToIndex(commonShape.value());
             if (m_shapeAllRadio != nullptr)
                 {
                 m_shapeAllRadio->SetValue(true);
                 }
             }
-        else
+        else if (m_shapePerBarRadio != nullptr)
             {
-            m_barShapeAllIndex = BarShapeToIndex(firstShape);
-            if (m_shapePerBarRadio != nullptr)
-                {
-                m_shapePerBarRadio->SetValue(true);
-                }
+            m_shapePerBarRadio->SetValue(true);
             }
 
         TransferDataToWindow();
@@ -1312,21 +1293,6 @@ namespace Wisteria::UI
                                                oldExpanded(L"variables.completion"));
             WisteriaView::CarryForwardProperty(*oldGraph, *plot, L"variables.group",
                                                GetGroupVariable(), oldExpanded(L"variables.group"));
-
-            // restore bar-block decals
-            for (const auto& decalInfo : GetBarBlockDecals())
-                {
-                const auto barPos = plot->FindBar(decalInfo.m_barLabel);
-                if (barPos.has_value() &&
-                    decalInfo.m_blockIndex < plot->GetBars().at(barPos.value()).GetBlocks().size())
-                    {
-                    plot->GetBars()
-                        .at(barPos.value())
-                        .GetBlocks()
-                        .at(decalInfo.m_blockIndex)
-                        .SetDecal(decalInfo.m_decal);
-                    }
-                }
             }
         else
             {
@@ -1362,23 +1328,20 @@ namespace Wisteria::UI
         if (m_shapeAllRadio != nullptr && m_shapeAllRadio->GetValue())
             {
             // same shape for every bar, including bars from newly selected variables
-            const auto shape = BarShapeFromIndex(m_barShapeAllIndex);
-            for (auto& bar : plot->GetBars())
-                {
-                bar.SetShape(shape);
-                }
+            plot->SetTaskShape(BarShapeFromIndex(m_barShapeAllIndex));
             }
         else
             {
-            // restore per-bar shapes (bars not listed stay at the default shape)
+            // bars not listed stay at the default shape
             for (const auto& [label, shape] : GetBarShapes())
                 {
-                const auto barPos = plot->FindBar(label);
-                if (barPos.has_value())
-                    {
-                    plot->GetBars().at(barPos.value()).SetShape(shape);
-                    }
+                plot->SetTaskShape(label, shape);
                 }
+            }
+
+        for (const auto& decalInfo : GetBarBlockDecals())
+            {
+            plot->SetTaskDecal(decalInfo.m_barLabel, decalInfo.m_blockIndex, decalInfo.m_decal);
             }
 
         if (oldGraph != nullptr)

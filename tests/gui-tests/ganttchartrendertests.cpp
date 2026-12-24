@@ -13,6 +13,7 @@
 // guard compares against a recorded baseline.
 
 #include "../../src/graphs/ganttchart.h"
+#include "../../src/reporting/reportbuilder.h"
 #include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
 #include <memory>
@@ -21,6 +22,7 @@
 #include <utility>
 #include <vector>
 #include <wx/datetime.h>
+#include <wx/file.h>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
 #include <wx/txtstrm.h>
@@ -301,6 +303,108 @@ TEST_CASE("GanttChart ghosts nothing without showcasing", "[ganttchart][render][
         for (const auto& block : bar.GetBlocks())
             {
             CHECK_FALSE(block.IsGhosted());
+            }
+        }
+    }
+
+TEST_CASE("GanttChart bar shapes and decals from a report configuration",
+          "[ganttchart][reportbuilder]")
+    {
+    wxLogNull noLog;
+    const wxString tempDir{ wxFileName::GetTempDir() + wxFileName::GetPathSeparator() };
+    const wxString csvPath{ tempDir + L"wisteria-gantt-bars-test.csv" };
+    const wxString configPath{ tempDir + L"wisteria-gantt-bars-test.json" };
+
+    // loads a chart with the given bar properties and lays it out
+    const auto loadChart = [&csvPath, &configPath](const wxString& barProperties)
+    {
+        {
+        wxFile csvFile{ csvPath, wxFile::write };
+        REQUIRE(csvFile.IsOpened());
+        csvFile.Write(L"Task,Start,End\n"
+                      "Design,2024-01-01,2024-03-01\n"
+                      "Build,2024-03-01,2024-06-01\n"
+                      "Ship,2024-06-01,2024-09-01\n");
+        }
+        {
+        wxFile configFile{ configPath, wxFile::write };
+        REQUIRE(configFile.IsOpened());
+        configFile.Write(wxString{ LR"({
+  "name": "Gantt bars test",
+  "datasets": [
+    {
+      "name": "Tasks",
+      "path": "wisteria-gantt-bars-test.csv",
+      "date-columns": [
+        { "name": "Start", "parser": "iso-date" },
+        { "name": "End", "parser": "iso-date" }
+      ],
+      "categorical-columns": [ { "name": "Task" } ]
+    }
+  ],
+  "pages": [
+    {
+      "rows": [
+        {
+          "items": [
+            {
+              "type": "gantt-chart",
+              "dataset": "Tasks",
+              "date-interval": "monthly",
+              "variables": { "task": "Task", "start-date": "Start", "end-date": "End" },
+              )" } + barProperties +
+                         LR"(
+            }
+          ]
+        }
+      ]
+    }
+  ]
+})");
+        }
+
+    ReportBuilder builder;
+    const auto pages = builder.LoadConfigurationFile(configPath, wxTheApp->GetTopWindow());
+    wxRemoveFile(csvPath);
+    wxRemoveFile(configPath);
+
+    REQUIRE(pages.size() == 1);
+    auto chart = std::dynamic_pointer_cast<GanttChart>(pages.front()->GetFixedObject(0, 0));
+    REQUIRE(chart != nullptr);
+    LayOutOffscreen(pages.front(), chart);
+    REQUIRE(chart->GetBars().size() == 3);
+    return chart;
+    };
+
+    SECTION("shape for one task")
+        {
+        const auto chart =
+            loadChart(LR"("bar-shapes": [ { "axis-label": "Build", "shape": "arrow" } ])");
+        CHECK(chart->GetBars()[0].GetShape() == BarChart::BarShape::Rectangle);
+        CHECK(chart->GetBars()[1].GetShape() == BarChart::BarShape::Arrow);
+        CHECK(chart->GetBars()[2].GetShape() == BarChart::BarShape::Rectangle);
+        }
+    SECTION("one shape for every task")
+        {
+        const auto chart = loadChart(LR"("bar-shapes": "arrow")");
+        for (const auto& bar : chart->GetBars())
+            {
+            CHECK(bar.GetShape() == BarChart::BarShape::Arrow);
+            }
+        }
+    SECTION("decal for one task")
+        {
+        const auto chart = loadChart(
+            LR"("decals": [ { "bar": "Build", "decal": { "text": "Behind schedule" } } ])");
+        CHECK(chart->GetBars()[1].GetBlocks().at(0).GetDecal().GetText() == L"Behind schedule");
+        // the other tasks keep their default decals
+        for (const size_t barIndex : { size_t{ 0 }, size_t{ 2 } })
+            {
+            const wxString decalText{
+                chart->GetBars()[barIndex].GetBlocks().at(0).GetDecal().GetText()
+            };
+            CHECK_FALSE(decalText.empty());
+            CHECK(decalText != L"Behind schedule");
             }
         }
     }

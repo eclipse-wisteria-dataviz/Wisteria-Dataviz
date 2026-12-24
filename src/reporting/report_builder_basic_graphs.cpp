@@ -333,6 +333,9 @@ namespace Wisteria
             barChart->SetNumberDisplay(numDisplay.value());
             }
 
+        // Gantt charts build their bars during layout, so shapes and decals are set by task name
+        const auto ganttChart = std::dynamic_pointer_cast<Graphs::GanttChart>(barChart);
+
         // bar shapes
         const auto barShapes = graphNode->GetProperty(L"bar-shapes");
         // if applying one shape to all bars
@@ -341,6 +344,10 @@ namespace Wisteria
             const auto barShape = ReportEnumConvert::ConvertBarShape(barShapes->AsString());
             if (barShape.has_value())
                 {
+                if (ganttChart != nullptr)
+                    {
+                    ganttChart->SetTaskShape(barShape.value());
+                    }
                 for (auto& bar : barChart->GetBars())
                     {
                     bar.SetShape(barShape.value());
@@ -361,6 +368,12 @@ namespace Wisteria
                     ReportEnumConvert::ConvertBarShape(entry->GetProperty(L"shape")->AsString());
                 if (!barShape.has_value())
                     {
+                    continue;
+                    }
+                if (ganttChart != nullptr)
+                    {
+                    ganttChart->SetTaskShape(entry->GetProperty(L"axis-label")->AsString(),
+                                             barShape.value());
                     continue;
                     }
                 const auto barPos =
@@ -395,6 +408,18 @@ namespace Wisteria
             const auto decals = decalsNode->AsNodes();
             for (const auto& decal : decals)
                 {
+                if (ganttChart != nullptr)
+                    {
+                    const auto taskBlockIndex = decal->GetProperty(L"block")->AsDouble(0);
+                    const auto taskDecal =
+                        LoadLabel(decal->GetProperty(L"decal"), GraphItems::Label{});
+                    if (taskDecal != nullptr && taskBlockIndex >= 0)
+                        {
+                        ganttChart->SetTaskDecal(decal->GetProperty(L"bar")->AsString(),
+                                                 static_cast<size_t>(taskBlockIndex), *taskDecal);
+                        }
+                    continue;
+                    }
                 const auto barPos = barChart->FindBar(decal->GetProperty(L"bar")->AsString());
                 if (barPos.has_value())
                     {
