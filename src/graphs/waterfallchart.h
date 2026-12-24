@@ -271,6 +271,10 @@ namespace Wisteria::Graphs
         ///     computing the running total and floating offsets.
         void RebuildBars();
 
+        /// @brief Keeps a bar's signed value label, which is set when the bar is built.
+        /// @param bar The bar to update.
+        void UpdateBarLabel([[maybe_unused]] Bar& bar) final {}
+
         /// @returns An outline pen that visibly separates from @p color.
         /// @param color The bar fill color to derive the outline from.
         [[nodiscard]]

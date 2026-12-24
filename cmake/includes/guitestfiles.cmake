@@ -75,6 +75,7 @@ SET(TEST_SRC_FILES
     textclassifytests.cpp
     textstreamtests.cpp
     wafflechartrendertests.cpp
+    waterfallchartrendertests.cpp
     wcurveplotrendertests.cpp
     wilmarthbridgeplotrendertests.cpp
     winlosssparklinerendertests.cpp

@@ -24,9 +24,6 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WaterfallChart, Wisteria::Graphs::Ba
         m_decreasePen = DeriveOutlinePen(Colors::ColorBrewer::GetColor(Colors::Color::Tangerine));
         m_totalBrush = wxBrush{ Colors::ColorBrewer::GetColor(Colors::Color::BabyBlue) };
         m_totalPen = DeriveOutlinePen(Colors::ColorBrewer::GetColor(Colors::Color::BabyBlue));
-        // bar labels are managed by this class (signed values), so keep the
-        // base class from overwriting them
-        SetBinLabelDisplay(BinLabelDisplay::NoDisplay);
         ApplyAxisAppearance();
         }
 
@@ -213,8 +210,8 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::WaterfallChart, Wisteria::Graphs::Ba
         ClearBars();
         // ClearBars() resets the axes, so recreate them
         ApplyAxisAppearance();
-        // keep the base class from overwriting the signed value labels
-        SetBinLabelDisplay(BinLabelDisplay::NoDisplay);
+        // have the scaling axis leave room for the value labels
+        SetBinLabelDisplay(m_showValues ? BinLabelDisplay::BinValue : BinLabelDisplay::NoDisplay);
 
         if (m_rows.empty())
             {
