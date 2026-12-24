@@ -17,6 +17,7 @@
 #include "graphrenderharness.h"
 #include <catch2/catch_test_macros.hpp>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -303,6 +304,56 @@ TEST_CASE("GanttChart ghosts nothing without showcasing", "[ganttchart][render][
         for (const auto& block : bar.GetBlocks())
             {
             CHECK_FALSE(block.IsGhosted());
+            }
+        }
+    }
+
+TEST_CASE("GanttChart labels bars with their progress", "[ganttchart][render][progress]")
+    {
+    auto dataset = std::make_shared<Dataset>();
+    const ColumnWithStringTable::StringTableType taskLabels{
+        { 0, L"Partial" }, { 1, L"Finished" }, { 2, L"Not started" }, { 3, L"Open" }
+    };
+    dataset->AddCategoricalColumn(L"task", taskLabels);
+    dataset->AddDateColumn(L"start");
+    dataset->AddDateColumn(L"end");
+    dataset->AddContinuousColumn(L"completion");
+
+    const auto addTask =
+        [&dataset](const GroupIdType taskId, const wxDateTime& endDate, const double completion)
+    {
+        dataset->AddRow(RowInfo()
+                            .Categoricals({ taskId })
+                            .Dates({ On(1, wxDateTime::Jan, 2024), endDate })
+                            .Continuous({ completion }));
+    };
+    addTask(0, On(1, wxDateTime::Mar, 2024), 50);
+    addTask(1, On(1, wxDateTime::Mar, 2024), 100);
+    addTask(2, On(1, wxDateTime::Mar, 2024), 0);
+    addTask(3, wxInvalidDateTime, 0);
+
+    auto* canvas = MakeCanvas();
+    auto chart = std::make_shared<GanttChart>(canvas);
+    chart->SetData(dataset, DateInterval::Monthly, FiscalYear::Education, L"task", L"start", L"end",
+                   std::nullopt, std::nullopt, L"completion");
+
+    SECTION("progress is shown after the bars")
+        {
+        LayOutOffscreen(canvas, chart);
+        REQUIRE(chart->GetBars().size() == 4);
+        CHECK(chart->GetBars()[0].GetLabel().GetText() == L"50% complete");
+        CHECK(chart->GetBars()[1].GetLabel().GetText() == L"✓ Complete");
+        CHECK(chart->GetBars()[2].GetLabel().GetText().empty());
+        CHECK(chart->GetBars()[3].GetLabel().GetText().empty());
+        }
+    SECTION("progress can be hidden")
+        {
+        chart->SetBinLabelDisplay(BinLabelDisplay::NoDisplay);
+        LayOutOffscreen(canvas, chart);
+        REQUIRE(chart->GetBars().size() == 4);
+        for (const auto& bar : chart->GetBars())
+            {
+            CHECK(bar.GetLabel().GetText().empty());
             }
         }
     }

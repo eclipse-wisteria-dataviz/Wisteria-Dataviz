@@ -1603,7 +1603,7 @@ namespace Wisteria::Graphs
         /// @brief Updates the label at the top (or right) of a bar.
         ///     This is controlled by the current bin label display and will update it accordingly.
         /// @param bar The bar to update.
-        void UpdateBarLabel(Bar& bar);
+        virtual void UpdateBarLabel(Bar& bar);
 
         /// @returns The number of slots that can hold a bar.
         ///    This is used for calculating the width of the bars.

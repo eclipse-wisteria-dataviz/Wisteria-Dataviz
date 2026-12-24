@@ -393,6 +393,10 @@ namespace Wisteria::Graphs
         void Calculate();
         void RecalcSizes(wxDC& dc) final;
 
+        /// @brief Keeps a bar's progress label, unless bar labels are turned off.
+        /// @param bar The bar to update.
+        void UpdateBarLabel(Bar& bar) final;
+
         /// @brief Applies the custom shapes and decals to the bars.
         void ApplyTaskCustomizations();
 

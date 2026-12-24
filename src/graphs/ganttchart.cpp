@@ -214,6 +214,15 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::GanttChart, Wisteria::Graphs::BarCha
         }
 
     //----------------------------------------------------------------
+    void GanttChart::UpdateBarLabel(Bar & bar)
+        {
+        if (GetBinLabelDisplay() == BinLabelDisplay::NoDisplay)
+            {
+            bar.GetLabel().SetText(wxString{});
+            }
+        }
+
+    //----------------------------------------------------------------
     void GanttChart::RecalcSizes(wxDC & dc)
         {
         ClearBars(false);
