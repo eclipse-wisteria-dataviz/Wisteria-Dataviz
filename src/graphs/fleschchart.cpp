@@ -207,17 +207,17 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::FleschChart, Wisteria::Graphs::Group
             if (includeSyllableRulerDocumentGroups && data->HasValidIdData() && // needed for labels
                 data->GetRowCount() > 1 && data->GetRowCount() <= 50)
                 {
-                struct rulerBucket
+                struct RulerBucket
                     {
                     double m_start{ 0 };
                     double m_end{ 0 };
                     wxString m_label;
                     };
 
-                rulerBucket bucket1{ 120.0, 139.0, wxString{} };
-                rulerBucket bucket2{ 140.0, 159.0, wxString{} };
-                rulerBucket bucket3{ 160.0, 179.0, wxString{} };
-                rulerBucket bucket4{ 180.0, 200.0, wxString{} };
+                std::array<RulerBucket, 4> buckets{ { { 120.0, 139.0, wxString{} },
+                                                      { 140.0, 159.0, wxString{} },
+                                                      { 160.0, 179.0, wxString{} },
+                                                      { 180.0, 200.0, wxString{} } } };
 
                 for (size_t i = 0; i < GetDataset()->GetRowCount(); ++i)
                     {
@@ -228,57 +228,28 @@ wxIMPLEMENT_DYNAMIC_CLASS(Wisteria::Graphs::FleschChart, Wisteria::Graphs::Group
                     const auto currentValue{ static_cast<size_t>(
                         std::clamp(syllablesPerWordColumn->GetValue(i) * 100, 120.0, 200.0)) };
 
-                    if (currentValue >= bucket1.m_start && currentValue <= bucket1.m_end)
+                    for (auto& bucket : buckets)
                         {
-                        bucket1.m_label.append(GetDataset()->GetIdColumn().GetValue(i))
-                            .append(L'\n');
-                        }
-                    else if (currentValue >= bucket2.m_start && currentValue <= bucket2.m_end)
-                        {
-                        bucket2.m_label.append(GetDataset()->GetIdColumn().GetValue(i))
-                            .append(L'\n');
-                        }
-                    else if (currentValue >= bucket3.m_start && currentValue <= bucket3.m_end)
-                        {
-                        bucket3.m_label.append(GetDataset()->GetIdColumn().GetValue(i))
-                            .append(L'\n');
-                        }
-                    else if (currentValue >= bucket4.m_start && currentValue <= bucket4.m_end)
-                        {
-                        bucket4.m_label.append(GetDataset()->GetIdColumn().GetValue(i))
-                            .append(L'\n');
+                        if (currentValue >= bucket.m_start && currentValue <= bucket.m_end)
+                            {
+                            bucket.m_label.append(GetDataset()->GetIdColumn().GetValue(i))
+                                .append(L'\n');
+                            break;
+                            }
                         }
                     }
-                bucket1.m_label.Trim();
-                bucket2.m_label.Trim();
-                bucket3.m_label.Trim();
-                bucket4.m_label.Trim();
 
                 syllableRuler.MirrorBracketsWhenDoubleSided(false);
-                syllableRuler.AddBracket(GraphItems::Axis::AxisBracket(
-                    bucket1.m_start, bucket1.m_end,
-                    bucket1.m_start + ((bucket1.m_end - bucket1.m_start) * math_constants::half),
-                    bucket1.m_label));
-                syllableRuler.GetBrackets().back().GetLabel().SetLineSpacing(0);
-                syllableRuler.GetBrackets().back().GetLabel().SetRightPadding(5);
-                syllableRuler.AddBracket(GraphItems::Axis::AxisBracket(
-                    bucket2.m_start, bucket2.m_end,
-                    bucket2.m_start + ((bucket2.m_end - bucket2.m_start) * math_constants::half),
-                    bucket2.m_label));
-                syllableRuler.GetBrackets().back().GetLabel().SetLineSpacing(0);
-                syllableRuler.GetBrackets().back().GetLabel().SetRightPadding(5);
-                syllableRuler.AddBracket(GraphItems::Axis::AxisBracket(
-                    bucket3.m_start, bucket3.m_end,
-                    bucket3.m_start + ((bucket3.m_end - bucket3.m_start) * math_constants::half),
-                    bucket3.m_label));
-                syllableRuler.GetBrackets().back().GetLabel().SetLineSpacing(0);
-                syllableRuler.GetBrackets().back().GetLabel().SetRightPadding(5);
-                syllableRuler.AddBracket(GraphItems::Axis::AxisBracket(
-                    bucket4.m_start, bucket4.m_end,
-                    bucket4.m_start + ((bucket4.m_end - bucket4.m_start) * math_constants::half),
-                    bucket4.m_label));
-                syllableRuler.GetBrackets().back().GetLabel().SetLineSpacing(0);
-                syllableRuler.GetBrackets().back().GetLabel().SetRightPadding(5);
+                for (auto& bucket : buckets)
+                    {
+                    bucket.m_label.Trim();
+                    syllableRuler.AddBracket(GraphItems::Axis::AxisBracket(
+                        bucket.m_start, bucket.m_end,
+                        bucket.m_start + ((bucket.m_end - bucket.m_start) * math_constants::half),
+                        bucket.m_label));
+                    syllableRuler.GetBrackets().back().GetLabel().SetLineSpacing(0);
+                    syllableRuler.GetBrackets().back().GetLabel().SetRightPadding(5);
+                    }
                 }
             }
         }
